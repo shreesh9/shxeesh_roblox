@@ -50,7 +50,7 @@ if not args.only_post:
     def render_seg(i):
         out = os.path.join(clip, "segs", str(i))
         cmd = [sys.executable, os.path.join(B, "run.py"), os.path.join(clip, "story.py"), "--fps", str(FPS),
-               "--res", args.res, "--samples", str(args.samples), "--sheet-only", "--out", out]
+               "--res", args.res, "--samples", str(args.samples), "--sheet-only", "--no-watermark", "--out", out]
         if args.quality:
             cmd += ["--quality", args.quality]
         env = dict(os.environ, SEG=str(i))

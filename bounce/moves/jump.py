@@ -205,7 +205,7 @@ def _face(a, t, name):
 
 # ------------------------------------------------------------------ moves
 
-def jump(a, t, dx=0.0, dy=0.0, height=None, scene=None, crouch=True, recover=True, lead=None):
+def jump(a, t, dx=0.0, dy=0.0, height=None, scene=None, crouch=True, recover=True, lead=None, flip=0):
     """Big jump: crouch anticipation, takeoff with the arms leading, air pose (V arms or split leap, scissor
     legs, lean back), apex hang, landing sink, spring recovery. dx/dy = world travel (studs).
 
@@ -284,7 +284,21 @@ def jump(a, t, dx=0.0, dy=0.0, height=None, scene=None, crouch=True, recover=Tru
     # legs reach down for the catch ~1.5 fr before contact
     a.move(t_land - 2.0 * F, 1.5 * F, dict(_legs(lean_pitch * 0.5, 25.0, -12.0, lead),
                                           **{"lleg.raise": 6.0, "rleg.raise": 6.0}), ease="smooth")
-    return land(a, t_land, scene=scene, recover=recover, lead=lead, side=side)
+    end_t = land(a, t_land, scene=scene, recover=recover, lead=lead, side=side)
+    if flip:
+        # Spin torso.pitch 360 deg per flip in air (+ = forward, - = backward) and keep post-land keys shifted
+        rot = 360.0 * flip
+        ch = a.ch["torso.pitch"]
+        t_split = t_land - 1.5 * F
+        v0 = ch.sample(tu)
+        v1 = ch.sample(t_split) + rot
+        kept = [(tk, vk + (rot if tk >= t_split - 1e-6 else 0.0), fk)
+                for (tk, vk, fk) in ch.keys if tk <= tu + 1e-6 or tk >= t_split - 1e-6]
+        ch.keys = kept
+        ch.key(tu, v0, "smooth")
+        ch.key(tu + 0.5 * air, v0 + 0.5 * rot, "linear")
+        ch.key(t_split, v1, "out")
+    return end_t
 
 
 def land(a, t, scene=None, sink=None, recover=True, lead="l", side=0.0, heavy=1.0):  # noqa: C901

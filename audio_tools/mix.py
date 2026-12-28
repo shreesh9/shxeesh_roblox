@@ -44,34 +44,54 @@ def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. 
 vo = load('audio/vo.wav'); n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo) + int(0.35 * SR); pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]; vo = pad(vo)
 mfile = next((f for f in sorted(glob.glob('audio/music.*'))), None)
 music = pad(np.tile(load(mfile), 1 + n // max(1, len(load(mfile))))) if mfile else bed(n / SR)
-# ---- sound effects: assets/sfx samples + optional assets/sfx/custom + synth SFX fallback
+# ---- sound effects: copyright_free SFX + CC0 assets/sfx + optional assets/sfx/custom (<= use_user_sfx_under_sec)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import settings as _settings
+_acfg = _settings.load().get("audio", {})
+_max_user_sfx_sec = float(_acfg.get("use_user_sfx_under_sec", 2.0))
+CF_MUSIC = os.path.join(ROOT, _acfg.get("songs_dir", os.path.join("assets", "copyright_free", "music")))
+USER_LIB = os.path.join(ROOT, _acfg.get("sfx_dir", os.path.join("assets", "sfx", "custom")))
+CF_SFX = os.path.join(ROOT, _acfg.get("copyright_free_sfx_dir", os.path.join("assets", "copyright_free", "sfx")))
 LIB = os.path.join(ROOT, "assets", "sfx")
-USER_LIB = os.path.join(LIB, "custom")
-ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh"}
+if not mfile and os.path.exists(os.path.join(CF_MUSIC, "shxeesh_sneaky_quirk.mp3")):
+    mfile = os.path.join(CF_MUSIC, "shxeesh_sneaky_quirk.mp3")
+    music = pad(np.tile(load(mfile), 1 + n // max(1, len(load(mfile)))))
+ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh",
+         "huss": "hype_horn", "cinematic_slam": "blast", "crack": "bone_break", "scream": "alarm_neg"}
 CUSTOM = set()
+_CF_NAMES = set(os.path.splitext(f)[0] for f in os.listdir(CF_SFX)) if os.path.isdir(CF_SFX) else set()
 _lib = {}
 def sample(name, t):
-    name = ALIAS.get(name, name)
+    mapped = ALIAS.get(name, name)
     if name not in _lib:
-        fs = sorted(glob.glob(os.path.join(LIB, name + "_[0-9]*.wav"))) or sorted(glob.glob(os.path.join(LIB, name + ".wav")))
-        if not fs and os.path.isdir(USER_LIB):
+        loaded = []
+        cf_p = os.path.join(CF_SFX, mapped + ".wav")
+        if not os.path.exists(cf_p):
+            cf_p = os.path.join(CF_SFX, name + ".wav")
+        if os.path.exists(cf_p):
+            loaded = [load(cf_p)]
+        if not loaded and _max_user_sfx_sec > 0 and os.path.isdir(USER_LIB):
             fs = sorted(
                 glob.glob(os.path.join(USER_LIB, name + ".*"))
                 + glob.glob(os.path.join(USER_LIB, "*", name + ".*"))
             )
-            if fs:
+            for f in fs:
+                arr = load(f)
+                if (len(arr) / SR) <= _max_user_sfx_sec + 0.05:
+                    loaded.append(arr)
+            if loaded:
                 CUSTOM.add(name)
-        _lib[name] = [load(f) for f in fs]
+        if not loaded:
+            fs = sorted(glob.glob(os.path.join(LIB, mapped + "_[0-9]*.wav"))) or sorted(glob.glob(os.path.join(LIB, mapped + ".wav")))
+            loaded = [load(f) for f in fs]
+        _lib[name] = loaded
     v = _lib[name]
     if not v:
         return None
     return v[int(t * 1000 + 7) % len(v)]
 vr = rms(vo[np.abs(vo) > 0.01])
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
-import settings as _settings
-_acfg = _settings.load().get("audio", {})
 K_FOLEY = 10 ** ((vr + float(_acfg.get("foley_peak_db", 6.0))) / 20) / 0.9
 K_SFX = 10 ** ((vr + float(_acfg.get("sfx_peak_db", 11.5))) / 20) / 0.9
 _custom_rms_target = vr + float(_acfg.get("custom_sfx_rms_db", -1.0))
@@ -98,7 +118,8 @@ for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []):
     is_foley = name.startswith(_FOLEY_PREFIXES)
     k_use = K_FOLEY if is_foley else K_SFX
     sig = x * gain * k_use
-    if name in CUSTOM:
+    resolved = ALIAS.get(name, name)
+    if name in CUSTOM or name in _CF_NAMES or resolved in _CF_NAMES:
         act = sig[np.abs(sig) > 1e-3]
         if len(act) > 0:
             cur_rms = rms(act)

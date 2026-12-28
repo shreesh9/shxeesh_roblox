@@ -68,7 +68,8 @@ New to coding or Blender? Read **[TUTORIAL.md](TUTORIAL.md)** for a beginner-fri
 3. **Generate narration + captions sync:** `python make_video.py voice my_story --target 45`
    - Default voice: **Kokoro (`am_adam`)**, `speed: 1.3`, `pitch_semitones: 5.0`, `max_pause: 0.14` (downloads automatically into `.cache/kokoro/` during setup).
    - Optional cloud voices: set `"provider": "edge"` (free Microsoft Edge TTS) or `"provider": "elevenlabs"` (requires `ELEVENLABS_API_KEY` in `keys.env` / `.env`).
-   - Drop your own `.mp3`/`.wav` sound effects into `assets/sfx/custom/` or background music as `bounce/clips/<name>/audio/music.mp3`.
+   - **Built-in 100% copyright-free audio pack:** `assets/copyright_free/` includes 5 original mood music loops + 12 punchy viral SFX (regenerable anytime via `python audio_tools/build_copyright_free.py`). Short (`<= 2.0s`) optional `.mp3`/`.wav` clips also work in `assets/sfx/custom/`.
+   - **Built-in visual upgrades:** 34 universal Roblox face expressions (`assets/generated/faces/`), pop-in 3D reaction icons (`"do": "react"`), gold/red keyword caption highlights, automatic camera impact shake, customizable school/shop branding, and an optional bottom-middle pulsing watermark in `settings.json`.
 4. **Validate staging:** `python make_video.py check my_story` (fix all reported issues until `0 problem(s)`).
 5. **Preview & render final:**
    - Quick preview + contact sheets: `python make_video.py preview my_story`

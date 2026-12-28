@@ -8,8 +8,21 @@ Indoor rooms: every wall (with everything mounted on it) and the ceiling are sep
 Colour plan (user refs 2026-11-18): saturated, harmonious, never empty. Cool big surfaces (blue/teal lockers,
 mint walls), warm accents (wood doors, cork boards, orange/yellow posters), white trim, glossy floors.
 """
+import json
 import math
+import os
 import random
+
+
+def _brand(key, default):
+    """Read channel branding labels from settings.json without modifying sys.path inside Blender."""
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        cfg = json.load(open(os.path.join(root, "settings.json"), encoding="utf8"))
+        val = (cfg.get("branding") or {}).get(key)
+        return val if val else default
+    except Exception:
+        return default
 
 import bpy
 
@@ -615,7 +628,7 @@ def school_front(rng, lk):
         B.box((0, Y0 + 1.0 + k * 1.0, 0.25 + k * 0.4), (14.0 - k * 0.0, 2.0, 0.5 + k * 0.8), concrete)
     B.box((0, Y0 + 0.3, 15.0), (30.0, 0.3, 4.0), mat("school_sign", "#1d4ed8", 0.5))
     B.build()
-    text("MAPLE HILL SCHOOL", (0, Y0 + 0.5, 15.0), 2.2, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
+    text(_brand("school_name", "SHXEESH SCHOOL"), (0, Y0 + 0.5, 15.0), 2.2, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
     # grounds between the road and the school: hedges, flagpole, sign, trees, bike rack, bus
     flag = Batch("flag")
     flag.box((-22.0, -29.0, 9.0), (0.35, 0.35, 18.0), mat("pole", "#d9dde5", 0.3))

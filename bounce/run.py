@@ -60,6 +60,7 @@ def main():
     ap.add_argument("--frames", default=None, help="a-b (1-based) render only these")
     ap.add_argument("--curves", action="store_true", help="plot channel curves only, no render")
     ap.add_argument("--sheet-only", action="store_true")
+    ap.add_argument("--no-watermark", action="store_true", help="skip watermark burn (story_render applies it globally)")
     ap.add_argument("--quality", default=None, help="preview | final (renderer default: auto by resolution)")
     ap.add_argument("--look", default=None, help="look preset override: day | night | interior")
     args = ap.parse_args()
@@ -94,7 +95,7 @@ def main():
         print(r.stderr[-4000:])
         sys.exit("render failed")
     import post
-    post.captions(fdir, data)
+    post.captions(fdir, data, watermark=not args.no_watermark)
     post.sheet(fdir, out, data["fps"])
     if not args.sheet_only:
         post.encode(fdir, os.path.join(out, "out.mp4"), data["fps"])

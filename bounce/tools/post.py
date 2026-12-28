@@ -140,6 +140,47 @@ def _render(img, items, color, shadow=True):
                     d.text((x + cx, y), ch, font=font, anchor="ls", fill=color + (255,))
 
 
+_GOLD_WORDS = {
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "hundred", "thousand",
+    "million", "billion", "rizz", "castle", "boom", "undefeated", "gold", "win", "rich", "forever",
+    "shxeesh", "diamond", "legend", "boss", "crown",
+}
+_HOT_WORDS = {
+    "zero", "love", "dead", "die", "died", "trap", "trapped", "panic", "sink", "sinks", "sank", "fall", "falls",
+    "rumbling", "shrank", "goblin", "debt", "never", "stop", "scream", "terror", "fail", "cry", "freeze",
+    "freezes", "froze", "cursed", "doom", "doomed",
+}
+
+
+def _cap_cfg():
+    import sys
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import settings
+    return settings.load().get("captions") or {}
+
+
+def _word_accent(text, style, default_color):
+    """Highlight numeric/hype words in gold and twist/danger words in vivid red for viral word captions."""
+    if style != "word":
+        return default_color, 1.0
+    cfg = _cap_cfg()
+    if not cfg.get("keyword_highlight", True):
+        return default_color, 1.0
+    import re
+    clean = re.sub(r"[^a-z0-9:]", "", text.lower())
+    if not clean:
+        return default_color, 1.0
+    hi_scale = float(cfg.get("highlight_scale", 1.12))
+    if clean in _HOT_WORDS:
+        col = tuple(int(c) for c in cfg.get("hot_color", (255, 72, 82)))
+        return col, hi_scale
+    if any(ch.isdigit() for ch in clean) or clean in _GOLD_WORDS:
+        col = tuple(int(c) for c in cfg.get("gold_color", (250, 204, 21)))
+        return col, hi_scale
+    return default_color, 1.0
+
+
 def _draw_caps(img, live, t, fps):
     """live: [(t0, t1, text, style)] -> draws title(s) first, then subs under the last title line."""
     last_title_base = None
@@ -153,13 +194,15 @@ def _draw_caps(img, live, t, fps):
             if k < 3:
                 u = min(1.0, max(0.0, k / 3.0))
                 scale = 0.78 + 0.22 * (1 - (1 - u) ** 2)
+        color, accent_scale = _word_accent(text, style, st["color"])
+        scale *= accent_scale
         base = None
         if style == "sub" and last_title_base is not None:
             base = last_title_base + st["below"] * img.size[1]
         items, lb = _layout(img, text, style, base, scale)
         if style == "title":
             last_title_base = lb
-        _render(img, items, st["color"])
+        _render(img, items, color)
 
 
 def _flash_alpha(effects, t):
@@ -179,24 +222,111 @@ def _flash_alpha(effects, t):
     return (a if a >= 0.02 else 0.0), col
 
 
-def captions(fdir, data):
-    """Burn flash effects and captions into the rendered frames (in place)."""
+_wm_cache = {}
+
+
+def _watermark_spec(size):
+    """Build and cache the small watermark stamp image, top-left (x, y), and timing config."""
+    key = size
+    if key in _wm_cache:
+        return _wm_cache[key]
+    import sys
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import settings
+    cfg = settings.load().get("watermark") or {}
+    rel = cfg.get("path") or ""
+    path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
+    if not rel or not os.path.exists(path):
+        _wm_cache[key] = None
+        return None
+    W, H = size
+    src = Image.open(path).convert("RGBA")
+    bbox = src.getbbox()
+    if bbox:
+        src = src.crop(bbox)
+    tw = max(32, int(round(W * float(cfg.get("width_frac", 0.16)))))
+    th = max(10, int(round(tw * src.height / max(1, src.width))))
+    src = src.resize((tw, th), Image.Resampling.LANCZOS)
+    opacity = max(0.0, min(1.0, float(cfg.get("opacity", 0.36))))
+    r, g, b, a = src.split()
+    a = a.point(lambda p: int(round(p * opacity)))
+    src = Image.merge("RGBA", (r, g, b, a))
+    sh = Image.merge("RGBA", (Image.new("L", src.size, 0), Image.new("L", src.size, 0),
+                              Image.new("L", src.size, 0), a.point(lambda p: int(round(p * 0.55)))))
+    pad = max(2, W // 360)
+    margin = pad * 3
+    stamp = Image.new("RGBA", (tw + margin * 2, th + margin * 2), (0, 0, 0, 0))
+    stamp.alpha_composite(sh.filter(ImageFilter.GaussianBlur(pad)), (margin + pad, margin + pad))
+    stamp.alpha_composite(src, (margin, margin))
+    x = (W - tw) // 2 - margin
+    y = int(round(H * float(cfg.get("y_frac", 0.90)))) - margin
+    spec = (stamp, (x, y), cfg)
+    _wm_cache[key] = spec
+    return spec
+
+
+def _watermark_vis(t, cfg):
+    """Periodic appear/disappear multiplier in [0.0, 1.0] so the watermark isn't statically traceable."""
+    cycle = float(cfg.get("cycle_sec", 0.0) or 0.0)
+    show = float(cfg.get("show_sec", cycle) or 0.0)
+    if cycle <= 0.0 or show >= cycle:
+        return 1.0
+    if show <= 0.0:
+        return 0.0
+    fade = max(0.0, min(float(cfg.get("fade_sec", 0.0) or 0.0), show * 0.45))
+    u = t % cycle
+    if u >= show:
+        return 0.0
+    if fade > 0.0:
+        if u < fade:
+            return u / fade
+        if u > show - fade:
+            return max(0.0, (show - u) / fade)
+    return 1.0
+
+
+def _watermark_layer(size, t=0.0):
+    spec = _watermark_spec(size)
+    if spec is None:
+        return None
+    stamp, pos, _cfg = spec
+    layer = Image.new("RGBA", size, (0, 0, 0, 0))
+    layer.alpha_composite(stamp, pos)
+    return layer
+
+
+def captions(fdir, data, watermark=True):
+    """Burn flash effects, captions, and (optionally) global-time watermark into the rendered frames (in place)."""
     caps = data.get("captions") or []
     flashes = [e for e in (data.get("effects") or []) if e.get("kind") == "flash"]
-    if not caps and not flashes:
+    frames = sorted(glob.glob(os.path.join(fdir, "*.png")))
+    if not frames:
+        return
+    sample_sz = Image.open(frames[0]).size
+    wm_spec = _watermark_spec(sample_sz) if watermark else None
+    if not caps and not flashes and wm_spec is None:
         return
     fps = data["fps"]
-    for f in sorted(glob.glob(os.path.join(fdir, "*.png"))):
-        t = (int(os.path.basename(f)[:-4]) - 1) / fps
+    t_offset = float(data.get("t0", 0.0) or 0.0)
+    for f in frames:
+        t = t_offset + (int(os.path.basename(f)[:-4]) - 1) / fps
         live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
         fa, fcol = _flash_alpha(flashes, t)
-        if not live and fa <= 0:
+        wm_vis = _watermark_vis(t, wm_spec[2]) if wm_spec is not None else 0.0
+        if not live and fa <= 0 and wm_vis <= 0.01:
             continue
         img = Image.open(f).convert("RGBA")
         if fa > 0:
             img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
         if live:
             _draw_caps(img, live, t, fps)
+        if wm_spec is not None and wm_vis > 0.01:
+            stamp, pos, _cfg = wm_spec
+            if wm_vis < 0.999:
+                r, g, b, a = stamp.split()
+                stamp = Image.merge("RGBA", (r, g, b, a.point(lambda p: int(round(p * wm_vis)))))
+            img.alpha_composite(stamp, pos)
         img.convert("RGB").save(f)
 
 

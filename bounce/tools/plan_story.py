@@ -42,6 +42,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
+ROOT = os.path.dirname(B)
 sys.path[:0] = [os.path.join(B, "core"), os.path.join(B, "moves"), os.path.join(B, "camera")]
 import anim  # noqa: E402
 import walk as W  # noqa: E402
@@ -532,11 +533,12 @@ def build_beat(plan, i):
             straighten(a, t + 0.8)
             S.effect(t + 0.7, "sfx", name="boing", gain=0.4)
         elif verb == "jump":
-            J.jump(a, t, dx=d.get("dx", 0.0), dy=d.get("dy", 0.0), height=d.get("height"), scene=S)
+            J.jump(a, t, dx=d.get("dx", 0.0), dy=d.get("dy", 0.0), height=d.get("height"),
+                   flip=d.get("flip", 0), scene=S)
         elif verb == "hop":
             J.hop(a, t, scene=S)
         elif verb == "pose":
-            A.pose(a, t, d["pose"], face=d.get("face"))
+            A.pose(a, t, d["pose"], dur=d.get("dur"), face=d.get("face"))
             reactions.append((t, a))
         elif verb == "look":
             A.look(a, t, turn=d.get("turn", 0.0), nod=d.get("nod", 0.0))
@@ -585,6 +587,29 @@ def build_beat(plan, i):
             S.effect(t, "sfx", name="boing", gain=0.6)
             S.effect(t + 0.1, "sparkle", pos=(px, py, 4.5), n=2, area=1.0)
             reactions.append((t, a))
+        elif verb == "react":                        # {"icon": "heart"|"bang"|"question"|"sweat"|"dollar"|"lightning", "dur", "side"}
+            raw_icon = d.get("icon", "bang")
+            pname = raw_icon if raw_icon.endswith("_icon") else raw_icon + "_icon"
+            rdur = float(d.get("dur", 1.0))
+            side = -1.0 if d.get("side") == "l" else 1.0
+            rx = a.value("root.x", t) + side * float(d.get("dx", 1.35))
+            ry = a.value("root.y", t) + float(d.get("dy", 0.15))
+            rz = float(d.get("z", 5.2))
+            sc = float(d.get("scale", 1.0))
+            t_hide = min(dur, t + rdur)
+            S.props.append(dict(
+                kind="lib", prop=pname, name=pname, said=True, pos=(rx, ry, rz), yaw=0.0, scale=sc,
+                size=tuple(v * sc for v in propinfo.size(pname)),
+                vis=[[0.0, False], [t, True], [t_hide, False]],
+                path=[
+                    (t, rx, ry, 0.0, rz - 0.35, 0.0, 0.08 * sc),
+                    (min(t_hide, t + 0.14), rx, ry, 0.0, rz + 0.15, 0.0, 1.22 * sc),
+                    (min(t_hide, t + 0.24), rx, ry, 0.0, rz, 0.0, 1.0 * sc),
+                ],
+            ))
+            S.effect(t, "sparkle", pos=(rx, ry, rz + 0.3), n=3, area=0.7)
+            if d.get("sfx", "pop"):
+                S.effect(t, "sfx", name=d.get("sfx", "pop"), gain=d.get("gain", 0.55))
         elif verb == "hold":                         # {"item": any propinfo.HAND item, "until", "arm": "down"}
             t_end = at(d["until"]) if "until" in d else dur
             item = d.get("item", "phone")
@@ -799,8 +824,13 @@ def build_beat(plan, i):
         vis = [[0.0, show <= 0.0]] + ([[show, True]] if show > 0 else [])
         if "hide" in sg:
             vis.append([at(sg["hide"]), False])
-        S.props.append(dict(kind="sign", text=sg["text"], pos=pos, vis=vis, show=show, color=sg.get("color", "#facc15"),
-                            size=sg.get("size", 1.0), name="sign"))
+        img = sg.get("image")
+        if img and not os.path.isabs(img):
+            cand = os.path.join(plan.clip, img)
+            img = cand if os.path.exists(cand) else os.path.join(os.path.dirname(B), img)
+        S.props.append(dict(kind="sign", text=sg.get("text", ""), image=img, pos=pos, vis=vis, show=show,
+                            color=sg.get("color", "#facc15"), size=sg.get("size", 1.0),
+                            yaw=sg.get("yaw", 0.0), name="sign"))
         S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
     for pr in b.get("props", []):
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
@@ -894,9 +924,44 @@ def build_beat(plan, i):
                 C.kick(c, at(sh["kick"]))
             if "punch" in sh:
                 C.punch(c, at(sh["punch"]), sh.get("punch_amount", 0.13))
+            if "shake" in sh:
+                sk = sh["shake"]
+                t_s = at(sk["at"] if isinstance(sk, dict) else sk)
+                s_dur = float(sk.get("dur", 0.24)) if isinstance(sk, dict) else 0.24
+                s_amp = float(sk.get("amp", 0.022)) if isinstance(sk, dict) else 0.022
+                C.shake(c, t_s, min(dur, t_s + s_dur), amp=s_amp, vamp=s_amp * 0.6)
     else:
         _auto_shots(S, i, group, falls, walkers, reactions, dur)
+    _auto_impact_shakes(S, dur)
     return S
+
+
+def _auto_impact_shakes(S, dur):
+    """Trigger subtle impact camera shake on heavy slams/booms/rumbles (configured in settings.json camera)."""
+    try:
+        import sys
+        if ROOT not in sys.path:
+            sys.path.insert(0, ROOT)
+        import settings
+        ccfg = settings.load().get("camera") or {}
+    except Exception:
+        ccfg = {}
+    if not ccfg.get("impact_shake", True):
+        return
+    base_amp = float(ccfg.get("impact_shake_amp", 0.022))
+    base_dur = float(ccfg.get("impact_shake_dur", 0.24))
+    heavy_sfx = {"vine_boom", "blast", "rumble", "cinematic_slam", "bone_break", "slam"}
+    seen = []
+    for e in S.effects:
+        kind, nm = e.get("kind"), e.get("name")
+        if (kind == "sfx" and nm in heavy_sfx) or kind == "impact":
+            t0 = float(e["t"])
+            if any(abs(t0 - x) < 0.12 for x in seen):
+                continue
+            seen.append(t0)
+            s_dur = 0.55 if nm == "rumble" else base_dur
+            amp = base_amp * (0.8 if nm == "rumble" else 1.0)
+            C.shake(S.camera_at(t0), t0, min(dur, t0 + s_dur), amp=amp, vamp=amp * 0.6, seed=7 + len(seen))
 
 
 def _blocked(S, t, others, samples=(0.05, 0.5)):

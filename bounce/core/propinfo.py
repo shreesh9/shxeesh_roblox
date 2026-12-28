@@ -71,6 +71,19 @@ PROPS = {
     "map_pile":     dict(size=(3.0, 2.0, 0.4)),
     "pizza_box_open": dict(size=(2.4, 2.4, 2.6), hand=True),
     "finish_ribbon": dict(size=(8.4, 0.6, 4.8)),
+    # rizz house
+    "rose":         dict(size=(0.6, 0.5, 1.8), hand=True),
+    "sunglasses":   dict(size=(1.1, 0.5, 0.4), hand=True),
+    "shoebox":      dict(size=(5.8, 4.2, 3.4)),
+    "matchbox":     dict(size=(1.6, 1.1, 0.7)),
+    "castle":       dict(size=(12.0, 8.0, 10.5)),
+    # 3D pop-in reaction icons
+    "heart_icon":     dict(size=(0.95, 0.35, 0.90)),
+    "bang_icon":      dict(size=(0.45, 0.35, 1.15)),
+    "question_icon":  dict(size=(0.75, 0.35, 1.15)),
+    "sweat_icon":     dict(size=(0.60, 0.35, 0.95)),
+    "dollar_icon":    dict(size=(0.75, 0.35, 1.10)),
+    "lightning_icon": dict(size=(0.75, 0.35, 1.25)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

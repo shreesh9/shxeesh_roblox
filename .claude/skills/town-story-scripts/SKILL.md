@@ -11,8 +11,7 @@ beginners. Show them the script as plain text and ask before building.
 ## 1. Before writing
 
 1. If there's no premise, pitch ideas (section 6) and let the user pick. Ask at most one question.
-2. Length: ask, or suggest **45-60 s for a first video** (faster to render). Longer stories (90-140 s) are where this
-   format usually does best once they're comfortable.
+2. Length: **default new videos to roughly 30 s** (~95–120 words, `settings.json` `"story.target_seconds": 30`) unless asked otherwise, and end every script with a **seamless loop-back** line leading straight back into `"In this town..."` (`"story.seamless_loop": true`).
 3. Cast: always use the custom 12-character cast (`shxeesh` main character, `mom`, `dad`, `mia`, `leo`, `max`, `sam`, `zoe`, `lily`, `bob`, `grandma`, `noob`; `python make_video.py cast`, picture `assets/cast_lineup.jpg`). Use short, original names when writing lines (Shxeesh/I, Mom, Dad, Mia, Leo, Max, Sam, Zoe, Lily, Bob, Grandma, Noob).
 4. If `my-notes/what-works.md` exists, read it first: the user's own results beat anything in this file.
 

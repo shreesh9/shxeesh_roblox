@@ -606,12 +606,120 @@ def finish_ribbon(k):
         k.box((0.45, 0.22, 0.45), (x * 1.1, 0.02, 4.3), "#111827" if x % 2 else "#ffffff", rough=0.6, bevel=0.0)
 
 
+def rose(k):
+    """Red rose stem (held in the fist)."""
+    k.cyl(0.06, 1.4, (0, 0, 0.7), "#16a34a", rough=0.6)
+    k.box((0.36, 0.14, 0.05), (0.18, 0, 0.8), "#22c55e", rot=(0, -25, 0), bevel=0.01)
+    k.cyl(0.28, 0.42, (0, 0, 1.52), "#e11d48", r2=0.34, rough=0.4)
+    k.cyl(0.18, 0.30, (0, 0, 1.65), "#be123c", r2=0.22, rough=0.4)
+
+
+def sunglasses(k):
+    """Cool glossy shades (held in the hand or showcased)."""
+    for sx in (-0.28, 0.28):
+        k.box((0.44, 0.08, 0.30), (sx, 0.18, 0.2), "#0f172a", rough=0.2, bevel=0.03)
+        k.box((0.34, 0.09, 0.22), (sx, 0.19, 0.2), "#38bdf8", rough=0.1, emit=0.35, bevel=0.02)
+        k.box((0.06, 0.44, 0.06), (sx * 1.65, -0.04, 0.28), "#0f172a", rough=0.2, bevel=0.01)
+    k.box((0.20, 0.08, 0.08), (0, 0.18, 0.26), "#0f172a", rough=0.2, bevel=0.01)
+
+
+def shoebox(k):
+    """Cardboard shoebox house on the lawn: tan box, overhanging lid, tiny door & glowing window."""
+    k.box((5.6, 4.0, 2.7), (0, 0, 1.35), "#d4a373", rough=0.85, bevel=0.08)
+    k.box((5.9, 4.3, 0.65), (0, 0, 3.02), "#b07d4f", rough=0.85, bevel=0.08)
+    k.box((1.2, 0.14, 1.9), (-1.1, 2.02, 0.95), "#78350f", rough=0.7, bevel=0.04)     # door
+    k.sphere(0.08, (-0.7, 2.11, 0.95), "#facc15", rough=0.3)                           # knob
+    k.box((1.2, 0.12, 1.0), (1.3, 2.01, 1.55), "#fef08a", emit=1.6, bevel=0.03)        # lit window
+    k.box((1.8, 0.08, 0.9), (0, 2.16, 3.02), "#f8fafc", rough=0.6, bevel=0.02)         # box label
+
+
+def matchbox(k):
+    """Tiny red & yellow matchbox house with mini tray + painted door."""
+    k.box((1.55, 1.0, 0.62), (0, 0, 0.31), "#ef4444", rough=0.6, bevel=0.04)
+    k.box((1.35, 1.08, 0.50), (0.06, 0, 0.28), "#f8fafc", rough=0.7, bevel=0.03)
+    k.box((0.95, 0.10, 0.36), (0, 0.51, 0.36), "#facc15", rough=0.5, bevel=0.02)
+    k.box((0.36, 0.12, 0.44), (-0.35, 0.53, 0.22), "#1e293b", bevel=0.01)
+
+
+def castle(k):
+    """Royal stone castle with blue spires, gold flags, battlements & oak gate."""
+    st, st2, roof, gold, oak = "#cbd5e1", "#94a3b8", "#2563eb", "#facc15", "#78350f"
+    k.box((8.6, 5.4, 5.6), (0, 0, 2.8), st, rough=0.8, bevel=0.12)                     # main keep
+    k.box((4.4, 3.8, 3.2), (0, -0.3, 7.2), st2, rough=0.8, bevel=0.1)                  # upper keep
+    k.cyl(1.4, 2.8, (0, -0.3, 10.1), roof, r2=0.05, sides=16, rough=0.45)              # center spire
+    k.box((0.12, 0.12, 1.2), (0, -0.3, 11.7), gold, rough=0.3)                         # center flagpole
+    for sx in (-4.4, 4.4):                                                             # twin front towers
+        k.cyl(1.5, 6.8, (sx, 1.8, 3.4), st2, sides=16, rough=0.8)
+        k.cyl(1.85, 2.8, (sx, 1.8, 8.1), roof, r2=0.05, sides=16, rough=0.45)
+        k.box((0.8, 0.1, 0.55), (sx + 0.4, 1.8, 9.7), gold, rough=0.4, bevel=0.02)
+    for x in range(-3, 4, 2):                                                          # battlements
+        k.box((0.85, 0.6, 0.7), (x * 1.0, 2.4, 5.9), st2, rough=0.8, bevel=0.04)
+    k.box((2.4, 0.28, 3.4), (0, 2.7, 1.7), oak, rough=0.75, bevel=0.08)                # castle gate
+    for x in (-2.0, 2.0):
+        k.box((0.9, 0.16, 1.3), (x, 2.72, 4.0), "#fef08a", emit=1.8, bevel=0.04)       # lit windows
+
+
+def heart_icon(k):
+    """Chunky glossy blocky 3D heart icon."""
+    c = "#fb7185"
+    k.box((0.36, 0.30, 0.36), (-0.22, 0, 0.55), c, emit=0.5, bevel=0.05)
+    k.box((0.36, 0.30, 0.36), (0.22, 0, 0.55), c, emit=0.5, bevel=0.05)
+    k.box((0.82, 0.30, 0.34), (0, 0, 0.34), c, emit=0.5, bevel=0.05)
+    k.box((0.50, 0.30, 0.24), (0, 0, 0.16), c, emit=0.5, bevel=0.04)
+    k.box((0.24, 0.30, 0.20), (0, 0, 0.04), c, emit=0.5, bevel=0.04)
+
+
+def bang_icon(k):
+    """Bold glowing yellow exclamation mark (!) reaction icon."""
+    c = "#facc15"
+    k.box((0.34, 0.30, 0.72), (0, 0, 0.76), c, emit=0.7, bevel=0.05)
+    k.sphere(0.18, (0, 0, 0.18), c, emit=0.7)
+
+
+def question_icon(k):
+    """Sky-blue glowing question mark (?) reaction icon."""
+    c = "#38bdf8"
+    k.box((0.62, 0.28, 0.22), (0, 0, 0.96), c, emit=0.65, bevel=0.04)
+    k.box((0.22, 0.28, 0.36), (0.20, 0, 0.78), c, emit=0.65, bevel=0.04)
+    k.box((0.40, 0.28, 0.22), (0.10, 0, 0.56), c, emit=0.65, bevel=0.04)
+    k.box((0.22, 0.28, 0.24), (0, 0, 0.42), c, emit=0.65, bevel=0.04)
+    k.sphere(0.15, (0, 0, 0.14), c, emit=0.65)
+
+
+def sweat_icon(k):
+    """Anime cyan sweat drop reaction icon."""
+    c = "#38bdf8"
+    k.sphere(0.28, (0, 0, 0.28), c, emit=0.45)
+    k.cyl(0.24, 0.52, (0, 0, 0.62), c, r2=0.03, sides=14, emit=0.45)
+    k.sphere(0.08, (-0.08, 0.22, 0.34), "#ffffff", emit=1.2)
+
+
+def dollar_icon(k):
+    """Bright emerald dollar ($) reaction icon."""
+    c = "#22c55e"
+    k.box((0.18, 0.28, 1.05), (0, 0, 0.55), c, emit=0.65, bevel=0.03)
+    for z in (0.90, 0.55, 0.20):
+        k.box((0.58, 0.28, 0.18), (0, 0, z), c, emit=0.65, bevel=0.03)
+    k.box((0.18, 0.28, 0.35), (-0.20, 0, 0.72), c, emit=0.65, bevel=0.03)
+    k.box((0.18, 0.28, 0.35), (0.20, 0, 0.38), c, emit=0.65, bevel=0.03)
+
+
+def lightning_icon(k):
+    """Electric yellow lightning bolt reaction icon."""
+    c = "#fde047"
+    k.box((0.36, 0.26, 0.60), (0.08, 0, 0.88), c, rot=(0, -20, 0), emit=0.9, bevel=0.03)
+    k.box((0.48, 0.26, 0.22), (0.0, 0, 0.58), c, emit=0.9, bevel=0.03)
+    k.box((0.32, 0.26, 0.58), (-0.08, 0, 0.30), c, rot=(0, -20, 0), emit=0.9, bevel=0.03)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon "
+    "rose sunglasses shoebox matchbox castle "
+    "heart_icon bang_icon question_icon sweat_icon dollar_icon lightning_icon").split()}
 
 
 def build(name, parent=None):
