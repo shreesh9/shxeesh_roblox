@@ -214,8 +214,37 @@ def _clean_clip_dir(name):
         print("cleaned temporary clip cache ->", d)
 
 
+def _clean_exported_clips():
+    """Remove any leftover bounce/clips/<name> folder whose verified MP4 already exists in ALL SHORTS."""
+    dst_dir = os.path.join(ROOT, "ALL SHORTS")
+    if not os.path.isdir(CLIPS) or not os.path.isdir(dst_dir):
+        return
+    for item in sorted(os.listdir(CLIPS)):
+        d = os.path.join(CLIPS, item)
+        if not os.path.isdir(d):
+            continue
+        dst = os.path.join(dst_dir, item + ".mp4")
+        if not os.path.exists(dst):
+            continue
+        ok, _ = _verify_mp4(dst)
+        if not ok:
+            continue
+        # Guard against deleting an in-progress remake created after the older ALL SHORTS export
+        src_marker = max(
+            (os.path.getmtime(p) for p in (os.path.join(d, "script.txt"), os.path.join(d, "plan.json"))
+             if os.path.exists(p)),
+            default=0.0,
+        )
+        if src_marker <= os.path.getmtime(dst) + 5.0:
+            _clean_clip_dir(item)
+
+
 def _export_final(name, cleanup=True):
     import shutil
+    sys.path.insert(0, ROOT)
+    import settings
+    auto_clean = bool((settings.load().get("story") or {}).get("auto_cleanup_clips", True))
+    do_clean = cleanup and auto_clean
     src = os.path.join(clip_dir(name), "out.mp4")
     if os.path.exists(src):
         dst_dir = os.path.join(ROOT, "ALL SHORTS")
@@ -228,8 +257,9 @@ def _export_final(name, cleanup=True):
         if not ok:
             raise RuntimeError(f"Export verification failed ({msg}); keeping {clip_dir(name)}")
         print("saved final Short ->", dst)
-        if cleanup:
+        if do_clean:
             _clean_clip_dir(name)
+            _clean_exported_clips()
 
 
 def _render(a, extra):
@@ -254,10 +284,13 @@ def cmd_demo(a):
     print("3/3 drawing the video (about 1-5 minutes)...")
     if a.final:
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _export_final("demo", cleanup=not a.keep_clips)
+        print()
+        print("YOUR TEST VIDEO IS READY: " + os.path.join(ROOT, "ALL SHORTS", "demo.mp4"))
     else:
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
-    print()
-    print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
+        print()
+        print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
 
 
 def cmd_cast():
