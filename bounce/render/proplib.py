@@ -823,6 +823,236 @@ def lantern_post(k):
     k.box((1.05, 1.05, 0.22), (0, 0, 7.58), "#1f2937", bevel=0.05)
 
 
+def paint_easel(k):
+    """Wooden artist easel with bright canvas and a 3D painted bird popping forward."""
+    wood, canvas = "#92400e", "#fefce8"
+    for sx, rot_y in ((-0.85, -10), (0.85, 10)):
+        k.box((0.18, 0.18, 5.1), (sx, 0.2, 2.5), wood, rot=(-8, rot_y, 0), rough=0.7, bevel=0.03)
+    k.box((0.18, 0.18, 5.0), (0, -0.75, 2.4), wood, rot=(18, 0, 0), rough=0.7, bevel=0.03)
+    k.box((2.3, 0.35, 0.22), (0, 0.35, 2.15), wood, rough=0.7, bevel=0.03)
+    k.box((2.4, 0.16, 2.8), (0, 0.26, 3.6), "#d97706", rot=(-8, 0, 0), rough=0.6, bevel=0.05)
+    k.box((2.15, 0.18, 2.5), (0, 0.29, 3.6), canvas, rot=(-8, 0, 0), rough=0.85, bevel=0.02)
+    k.box((1.3, 0.08, 0.7), (0, 0.39, 3.0), "#22c55e", rot=(-8, 0, 0), rough=0.6)
+    k.sphere(0.38, (0, 0.45, 3.85), "#38bdf8", rough=0.3, emit=0.25)
+    k.box((0.55, 0.10, 0.28), (-0.42, 0.44, 3.92), "#facc15", rot=(-8, 18, 0), rough=0.35, emit=0.2)
+    k.box((0.55, 0.10, 0.28), (0.42, 0.44, 3.92), "#f43f5e", rot=(-8, -18, 0), rough=0.35, emit=0.2)
+
+
+def paintbrush(k):
+    """Wooden artist brush with metal ferrule and blue paint-dipped tip."""
+    k.cyl(0.06, 1.25, (0, 0, 0.65), "#b45309", rough=0.6)
+    k.cyl(0.08, 0.22, (0, 0, 1.38), "#cbd5e1", rough=0.25)
+    k.cyl(0.11, 0.34, (0, 0, 1.65), "#38bdf8", r2=0.02, rough=0.4, emit=0.2)
+
+
+def memory_jar(k):
+    """Teal swirling memory mason jar with cork stopper and glowing mist orb."""
+    k.cyl(0.48, 1.18, (0, 0, 0.59), "#bae6fd", rough=0.15, sides=16)
+    k.sphere(0.33, (0, 0, 0.58), "#38bdf8", emit=0.75)
+    k.cyl(0.42, 0.18, (0, 0, 1.22), "#facc15", rough=0.3, sides=16)
+    k.cyl(0.30, 0.24, (0, 0, 1.40), "#b45309", rough=0.85, sides=12)
+
+
+def empty_jar(k):
+    """Clear depleted jar with open lid rim."""
+    k.cyl(0.48, 1.18, (0, 0, 0.59), "#e2e8f0", rough=0.2, sides=16)
+    k.cyl(0.42, 0.14, (0, 0, 1.22), "#94a3b8", rough=0.35, sides=16)
+
+
+def glow_jar(k):
+    """Radiant golden memory jar containing Dad's prized glowing golden memory core."""
+    k.cyl(0.48, 1.20, (0, 0, 0.60), "#fef9c3", rough=0.12, sides=16, emit=0.3)
+    k.sphere(0.36, (0, 0, 0.62), "#facc15", emit=2.4)
+    k.sphere(0.18, (0, 0.22, 0.72), "#ffffff", emit=2.8)
+    k.cyl(0.44, 0.20, (0, 0, 1.28), "#f59e0b", rough=0.25, sides=16)
+    k.cyl(0.30, 0.22, (0, 0, 1.46), "#b45309", rough=0.75, sides=12)
+
+
+def bank_counter(k):
+    """Walnut wood bank teller counter with marble top and brass teller bars."""
+    k.box((7.2, 1.9, 3.0), (0, 0, 1.5), "#5c3a21", rough=0.7, bevel=0.06)
+    k.box((7.5, 2.15, 0.24), (0, 0, 3.05), "#f1f5f9", rough=0.25, bevel=0.04)
+    for x in range(-3, 4):
+        k.cyl(0.06, 1.05, (x * 1.0, 0.75, 3.65), "#facc15", rough=0.25, sides=10)
+    k.box((6.6, 0.12, 0.14), (0, 0.75, 4.12), "#facc15", rough=0.25, bevel=0.02)
+    k.box((2.2, 0.14, 0.8), (0, 0.96, 1.6), "#facc15", rough=0.3, bevel=0.03)
+
+
+def vomit_puddle(k):
+    """Chunky cartoon green splat puddle with glossy slime bubbles."""
+    k.cyl(1.55, 0.10, (0, 0, 0.05), "#84cc16", rough=0.2, sides=18)
+    k.cyl(0.85, 0.11, (0.95, 0.55, 0.055), "#a3e635", rough=0.2, sides=14)
+    k.cyl(0.65, 0.11, (-0.95, -0.45, 0.055), "#65a30d", rough=0.2, sides=14)
+    k.sphere(0.22, (0.35, 0.25, 0.14), "#bef264", rough=0.15)
+    k.sphere(0.15, (-0.4, 0.55, 0.12), "#bef264", rough=0.15)
+
+
+def heavy_boots(k):
+    """Pair of chunky iron floor boots with silver rivets and heavy sole plates."""
+    steel, rim = "#334155", "#94a3b8"
+    for sx in (-0.58, 0.58):
+        k.box((0.92, 1.45, 0.42), (sx, 0.15, 0.21), "#1e293b", rough=0.5, bevel=0.05)
+        k.box((0.86, 0.92, 0.72), (sx, -0.05, 0.76), steel, rough=0.45, bevel=0.05)
+        k.box((0.94, 0.98, 0.18), (sx, -0.05, 1.04), rim, rough=0.3, bevel=0.03)
+
+
+def cake(k):
+    """Two-tier celebration cake with cream frosting, cherries, and lit candles."""
+    k.cyl(1.0, 0.65, (0, 0, 0.33), "#78350f", rough=0.65, sides=18)
+    k.cyl(1.04, 0.16, (0, 0, 0.64), "#fef2f2", rough=0.4, sides=18)
+    k.cyl(0.68, 0.52, (0, 0, 0.92), "#f43f5e", rough=0.5, sides=18)
+    for cx, cy in ((0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5)):
+        k.sphere(0.12, (cx, cy, 1.22), "#dc2626", rough=0.25)
+    k.cyl(0.06, 0.38, (0, 0, 1.32), "#facc15", rough=0.4)
+    k.sphere(0.10, (0, 0, 1.54), "#fb923c", emit=2.2)
+
+
+def umbrella_prop(k):
+    """Classic J-handle umbrella with bright cobalt and yellow canopy segments."""
+    k.cyl(0.06, 2.35, (0, 0, 1.18), "#1e293b", rough=0.3)
+    k.cyl(0.95, 0.55, (0, 0, 2.38), "#2563eb", r2=0.14, sides=12, rough=0.45)
+    k.cyl(0.98, 0.18, (0, 0, 2.15), "#facc15", r2=0.88, sides=12, rough=0.45)
+    k.cyl(0.08, 0.25, (0, 0, 2.72), "#cbd5e1", r2=0.02, rough=0.25)
+
+
+def bandage_box(k):
+    """Crisp white first-aid kit with glowing red medical cross emblem."""
+    k.box((1.15, 0.78, 0.62), (0, 0, 0.31), "#f8fafc", rough=0.35, bevel=0.04)
+    k.box((0.46, 0.16, 0.12), (0, 0, 0.66), "#475569", rough=0.4, bevel=0.02)
+    k.box((0.48, 0.08, 0.16), (0, 0.41, 0.31), "#ef4444", rough=0.35)
+    k.box((0.16, 0.08, 0.44), (0, 0.41, 0.31), "#ef4444", rough=0.35)
+
+
+def delivery_box(k):
+    """Giant taped brown cardboard crate big enough to hide inside."""
+    k.box((3.6, 3.6, 3.8), (0, 0, 1.9), "#c89b6e", rough=0.85, bevel=0.08)
+    k.box((3.68, 0.42, 3.84), (0, 0, 1.92), "#e7d3b5", rough=0.5, bevel=0.02)
+    k.box((0.42, 3.68, 3.84), (0, 0, 1.92), "#e7d3b5", rough=0.5, bevel=0.02)
+    k.box((1.05, 0.08, 0.75), (0.85, 1.82, 2.65), "#ffffff", rough=0.55)
+    k.box((0.85, 0.10, 0.14), (0.85, 1.84, 2.75), "#ef4444", rough=0.5)
+
+
+def dad_photo(k):
+    """Framed portrait photo of Dad with brass frame and sky backdrop."""
+    k.box((0.96, 0.14, 1.20), (0, 0, 0.60), "#92400e", rough=0.45, bevel=0.03)
+    k.box((0.76, 0.16, 0.98), (0, 0, 0.60), "#bae6fd", rough=0.6)
+    k.box((0.36, 0.18, 0.40), (0, 0, 0.42), "#1e3a8a", rough=0.7)
+    k.sphere(0.18, (0, 0.02, 0.74), "#fcd34d", rough=0.5)
+
+
+def lollipop(k):
+    """Rainbow candy swirl lollipop on a clean white stick."""
+    k.cyl(0.05, 1.15, (0, 0, 0.58), "#f8fafc", rough=0.35)
+    k.cyl(0.42, 0.18, (0, 0, 1.38), "#f43f5e", rot=(90, 0, 0), sides=16, rough=0.2)
+    k.cyl(0.28, 0.20, (0, 0, 1.38), "#facc15", rot=(90, 0, 0), sides=16, rough=0.2)
+    k.cyl(0.14, 0.22, (0, 0, 1.38), "#ffffff", rot=(90, 0, 0), sides=16, rough=0.2)
+
+
+def walking_cane(k):
+    """Wooden crook walking cane with brass tip."""
+    k.cyl(0.07, 2.45, (0, 0, 1.25), "#78350f", rough=0.45)
+    k.cyl(0.08, 0.16, (0, 0, 0.08), "#facc15", rough=0.25)
+    k.box((0.14, 0.45, 0.14), (0, 0.18, 2.52), "#78350f", rough=0.45, bevel=0.04)
+    k.cyl(0.07, 0.24, (0, 0.36, 2.38), "#78350f", rough=0.45)
+
+
+def baby_crib(k):
+    """Warm pine wooden baby crib with cozy blanket and pastel star mobile."""
+    wood = "#e7c391"
+    k.box((4.4, 2.8, 0.35), (0, 0, 0.75), wood, rough=0.65, bevel=0.04)
+    k.box((4.1, 2.5, 0.45), (0, 0, 1.15), "#bae6fd", rough=0.85, bevel=0.06)
+    for sx in (-2.1, 2.1):
+        for sy in (-1.3, 1.3):
+            k.box((0.20, 0.20, 2.35), (sx, sy, 1.18), wood, rough=0.65, bevel=0.03)
+    for x in range(-4, 5):
+        k.box((0.10, 0.10, 1.4), (x * 0.46, 1.3, 1.6), wood, rough=0.65)
+        k.box((0.10, 0.10, 1.4), (x * 0.46, -1.3, 1.6), wood, rough=0.65)
+    k.box((4.4, 0.16, 0.20), (0, 1.3, 2.35), wood, rough=0.65, bevel=0.03)
+    k.box((4.4, 0.16, 0.20), (0, -1.3, 2.35), wood, rough=0.65, bevel=0.03)
+    k.cyl(0.06, 1.2, (0, 1.25, 2.85), "#ffffff", rough=0.4)
+    k.sphere(0.24, (0, 0.65, 3.1), "#facc15", emit=0.9)
+
+
+def heart_monitor(k):
+    """Hospital bedside vital monitor on a wheeled stand with glowing green ECG screen."""
+    k.box((1.5, 1.2, 0.20), (0, 0, 0.10), "#cbd5e1", rough=0.35, bevel=0.04)
+    k.cyl(0.12, 3.1, (0, 0, 1.65), "#94a3b8", rough=0.3)
+    k.box((1.65, 0.85, 1.25), (0, 0, 3.6), "#f8fafc", rough=0.35, bevel=0.05)
+    k.box((1.35, 0.10, 0.95), (0, 0.42, 3.62), "#0f172a", rough=0.2)
+    k.box((1.10, 0.12, 0.08), (0, 0.44, 3.62), "#22c55e", emit=1.8)
+    k.box((0.20, 0.12, 0.42), (-0.1, 0.44, 3.76), "#22c55e", emit=1.8)
+    k.sphere(0.12, (0.45, 0.46, 3.62), "#4ade80", emit=2.2)
+
+
+def gold_coin(k):
+    """Shiny embossed gold dollar coin."""
+    k.cyl(0.45, 0.14, (0, 0, 0.48), "#facc15", rot=(90, 0, 0), sides=18, rough=0.18, emit=0.35)
+    k.cyl(0.32, 0.16, (0, 0, 0.48), "#eab308", rot=(90, 0, 0), sides=18, rough=0.22, emit=0.2)
+    k.box((0.12, 0.18, 0.42), (0, 0, 0.48), "#fef08a", rough=0.15, emit=0.5)
+
+
+def sponge_bucket(k):
+    """Yellow wash pail with soapy white suds bubbles and bright pink sponge."""
+    k.cyl(0.75, 1.35, (0, 0, 0.68), "#facc15", r2=0.92, sides=16, rough=0.45)
+    k.cyl(0.84, 0.15, (0, 0, 1.25), "#e0f2fe", sides=16, rough=0.2)
+    for ox, oy, oz, r in ((-0.3, 0.2, 1.38, 0.28), (0.35, -0.1, 1.42, 0.24), (0.0, -0.35, 1.36, 0.26)):
+        k.sphere(r, (ox, oy, oz), "#ffffff", rough=0.2)
+    k.box((0.72, 0.48, 0.28), (0.45, 0.52, 1.42), "#fb7185", rot=(15, 0, -25), rough=0.85, bevel=0.05)
+
+
+def duffel_bag(k):
+    """Crimson and charcoal travel duffel bag with silver handles."""
+    k.box((1.7, 0.9, 0.95), (0, 0, 0.48), "#dc2626", rough=0.65, bevel=0.10)
+    k.box((1.74, 0.94, 0.22), (0, 0, 0.15), "#1e293b", rough=0.75, bevel=0.04)
+    k.box((0.65, 0.25, 0.22), (0, 0, 1.02), "#1e293b", rough=0.7, bevel=0.03)
+    k.box((1.10, 0.96, 0.08), (0, 0, 0.68), "#cbd5e1", rough=0.25)
+
+
+def sedan_car(k):
+    """Chunky glossy red Roblox-style sedan car for the driveway."""
+    body, cab, dark, glass = "#ef4444", "#dc2626", "#0f172a", "#38bdf8"
+    k.box((6.2, 12.2, 1.85), (0, 0, 1.45), body, rough=0.25, bevel=0.14)
+    k.box((5.2, 5.8, 1.65), (0, -0.5, 3.15), cab, rough=0.25, bevel=0.12)
+    k.box((4.8, 5.9, 1.15), (0, -0.5, 3.15), glass, rough=0.12, bevel=0.06)
+    for x in (-3.0, 3.0):
+        for y in (-3.8, 3.8):
+            k.cyl(1.15, 0.75, (x, y, 1.15), dark, rot=(0, 90, 0), sides=16, rough=0.8)
+            k.cyl(0.62, 0.80, (x, y, 1.15), "#cbd5e1", rot=(0, 90, 0), sides=12, rough=0.25)
+    for sx in (-2.0, 2.0):
+        k.box((1.1, 0.15, 0.55), (sx, 6.12, 1.75), "#fef08a", emit=1.5, bevel=0.02)
+
+
+def moving_truck(k):
+    """Box moving truck with white cargo box, bright orange cab, and 4 tires."""
+    k.box((5.4, 9.2, 5.0), (0, -1.8, 3.35), "#f8fafc", rough=0.5, bevel=0.12)
+    k.box((5.5, 9.3, 0.55), (0, -1.8, 5.55), "#f97316", rough=0.4)
+    k.box((5.2, 3.6, 3.8), (0, 4.4, 2.75), "#f97316", rough=0.35, bevel=0.14)
+    k.box((4.8, 0.2, 1.6), (0, 6.18, 3.55), "#38bdf8", rough=0.12, bevel=0.04)
+    for x in (-2.6, 2.6):
+        for y in (-4.2, 4.4):
+            k.cyl(1.25, 0.85, (x, y, 1.25), "#0f172a", rot=(0, 90, 0), sides=16, rough=0.8)
+            k.cyl(0.65, 0.90, (x, y, 1.25), "#cbd5e1", rot=(0, 90, 0), sides=12, rough=0.25)
+    for sx in (-1.8, 1.8):
+        k.box((0.9, 0.15, 0.5), (sx, 6.22, 1.7), "#fef08a", emit=1.6)
+
+
+def car_keys(k):
+    """Gold split keyring with two shiny silver keys."""
+    k.torus(0.24, 0.05, (0, -0.15, 0.16), "#facc15", rough=0.2)
+    for ang, ox in ((-18, -0.12), (22, 0.14)):
+        k.box((0.18, 0.62, 0.07), (ox, 0.20, 0.16), "#e2e8f0", rot=(0, 0, ang), rough=0.2, bevel=0.01)
+
+
+def anger_creature(k):
+    """Spiky crimson anger spirit blob with glowing yellow furious eyes."""
+    k.sphere(0.58, (0, 0, 0.65), "#ef4444", emit=0.55)
+    for ox, oy, ang in ((-0.38, 0, 28), (0.38, 0, -28)):
+        k.cyl(0.20, 0.65, (ox, oy, 1.22), "#b91c1c", r2=0.02, rot=(0, ang, 0), emit=0.4)
+    for sx in (-0.22, 0.22):
+        k.sphere(0.13, (sx, 0.50, 0.78), "#fef08a", emit=2.0)
+    k.box((0.50, 0.15, 0.16), (0, 0.52, 0.45), "#0f172a", bevel=0.02)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -831,7 +1061,10 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon "
     "rose sunglasses shoebox matchbox castle "
     "heart_icon bang_icon question_icon sweat_icon dollar_icon lightning_icon "
-    "power_bank gold_bank cable outlet phone phone_dead party_popper countdown_board ny_arch lantern_post").split()}
+    "power_bank gold_bank cable outlet phone phone_dead party_popper countdown_board ny_arch lantern_post "
+    "paint_easel paintbrush memory_jar empty_jar glow_jar bank_counter vomit_puddle heavy_boots cake "
+    "umbrella_prop bandage_box delivery_box dad_photo lollipop walking_cane baby_crib heart_monitor "
+    "gold_coin sponge_bucket duffel_bag sedan_car moving_truck car_keys anger_creature").split()}
 
 
 def build(name, parent=None):

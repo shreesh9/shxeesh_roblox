@@ -642,6 +642,19 @@ class Scene:
         self.prepare()
         n = int(round(self.duration * fps))
         frames = []
+
+        def _interp_keys(keys, t, init=0.0):
+            val = init
+            for (t0, target, dur) in sorted(keys):
+                if dur <= 0 or t >= t0 + dur:
+                    val = target
+                elif t > t0:
+                    val = val + (target - val) * (t - t0) / dur
+                    break
+                else:
+                    break
+            return val
+
         for i in range(n):
             t = i / fps
             fr = dict(t=round(t, 5), actors={}, cam=self.camera_at(t).sample(t),
@@ -655,27 +668,11 @@ class Scene:
                     joints={k: [round(x, 5) for x in v] for k, v in eul.items()},
                     face=a.face_at(t), vis=a.visible_at(t))
                 if getattr(a, "girth_keys", None):                    # belly size 0..1 (plan_story sink/girth)
-                    g = 0.0
-                    for (t0, val, dur) in sorted(a.girth_keys):
-                        if t >= t0 + dur:
-                            g = val
-                        elif t > t0:
-                            g = g + (val - g) * (t - t0) / dur
-                            break
-                        else:
-                            break
-                    fr["actors"][a.name]["girth"] = round(g, 4)
+                    fr["actors"][a.name]["girth"] = round(_interp_keys(a.girth_keys, t, 0.0), 4)
                 if getattr(a, "bug_keys", None):                      # cooties stage 0..3 (plan_story bug/cure)
-                    g = 0.0
-                    for (t0, val, dur) in sorted(a.bug_keys):
-                        if t >= t0 + dur:
-                            g = val
-                        elif t > t0:
-                            g = g + (val - g) * (t - t0) / dur
-                            break
-                        else:
-                            break
-                    fr["actors"][a.name]["bug"] = round(g, 4)
+                    fr["actors"][a.name]["bug"] = round(_interp_keys(a.bug_keys, t, 0.0), 4)
+                if getattr(a, "scale_keys", None):                    # uniform root scale (plan_story scale)
+                    fr["actors"][a.name]["scale"] = round(_interp_keys(a.scale_keys, t, getattr(a, "scale_start", 1.0)), 4)
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}

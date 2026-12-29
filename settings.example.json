@@ -40,10 +40,12 @@
   "cast": {
     "order": ["shxeesh", "mia", "max", "zoe", "mom", "dad", "grandma", "leo", "lily", "noob"],
     "man_idle": ["shxeesh", "max", "leo", "noob"],
-    "woman_idle": ["mia", "zoe", "mom", "lily"]
+    "girl_idle": ["mia", "zoe", "lily"],
+    "woman_idle": ["mom"]
   },
   "faces": {
     "dir": "assets/generated/faces",
+    "girl_idle": "girl_idle",
     "woman_idle": "woman_idle",
     "man_idle": "man_idle",
     "hero_originals": ["hero_shxeesh", "hero_mia", "hero_max", "hero_zoe"],
@@ -90,6 +92,7 @@
     "loop_style": "end_loops_to_in_this_town",
     "hud_rule_banner": false,
     "auto_cleanup_clips": true,
+    "numbered_exports": true,
     "bespoke_props_required": true,
     "report_build_timings": true
   },

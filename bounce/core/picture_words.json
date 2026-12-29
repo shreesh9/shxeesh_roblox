@@ -265,7 +265,9 @@
     "bed"
    ],
    "need": [
-    "set:bedroom"
+    "set:bedroom",
+    "set:doctor_office",
+    "prop:exam_bed"
    ]
   },
   {
@@ -630,7 +632,10 @@
    "need": [
     "face:cry",
     "face:sob",
-    "face:teary"
+    "face:teary",
+    "face:crying",
+    "face:crying_sob",
+    "face:worried_plead"
    ]
   },
   {
@@ -642,7 +647,9 @@
    "need": [
     "face:joy",
     "face:grin",
-    "face:happy"
+    "face:happy",
+    "face:laughing",
+    "face:xd_laugh"
    ]
   },
   {
@@ -890,7 +897,9 @@
    "need": [
     "verb:photo",
     "prop:shelf_photo",
-    "held:camera"
+    "held:camera",
+    "held:dad_photo",
+    "prop:dad_photo"
    ]
   },
   {

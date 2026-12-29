@@ -214,6 +214,31 @@ def _clean_clip_dir(name):
         print("cleaned temporary clip cache ->", d)
 
 
+def _find_exported_mp4(dst_dir, name):
+    """Return existing exported MP4 path for <name> (numbered or unnumbered), else None."""
+    import re
+    if not os.path.isdir(dst_dir):
+        return None
+    numbered = re.compile(rf"^\d+\s+{re.escape(name)}\.mp4$")
+    for fn in sorted(os.listdir(dst_dir)):
+        if fn == f"{name}.mp4" or numbered.match(fn):
+            return os.path.join(dst_dir, fn)
+    return None
+
+
+def _next_short_number(dst_dir):
+    """Return the next 1-based sequential Short prefix number in ALL SHORTS."""
+    import re
+    if not os.path.isdir(dst_dir):
+        return 1
+    max_num = 0
+    for fn in os.listdir(dst_dir):
+        m = re.match(r"^(\d+)\s+.+\.mp4$", fn)
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+    return max_num + 1
+
+
 def _clean_exported_clips():
     """Remove any leftover bounce/clips/<name> folder whose verified MP4 already exists in ALL SHORTS."""
     dst_dir = os.path.join(ROOT, "ALL SHORTS")
@@ -223,8 +248,8 @@ def _clean_exported_clips():
         d = os.path.join(CLIPS, item)
         if not os.path.isdir(d):
             continue
-        dst = os.path.join(dst_dir, item + ".mp4")
-        if not os.path.exists(dst):
+        dst = _find_exported_mp4(dst_dir, item)
+        if not dst or not os.path.exists(dst):
             continue
         ok, _ = _verify_mp4(dst)
         if not ok:
@@ -243,13 +268,20 @@ def _export_final(name, cleanup=True):
     import shutil
     sys.path.insert(0, ROOT)
     import settings
-    auto_clean = bool((settings.load().get("story") or {}).get("auto_cleanup_clips", True))
+    story_cfg = settings.load().get("story") or {}
+    auto_clean = bool(story_cfg.get("auto_cleanup_clips", True))
     do_clean = cleanup and auto_clean
     src = os.path.join(clip_dir(name), "out.mp4")
     if os.path.exists(src):
         dst_dir = os.path.join(ROOT, "ALL SHORTS")
         os.makedirs(dst_dir, exist_ok=True)
-        dst = os.path.join(dst_dir, name + ".mp4")
+        existing = _find_exported_mp4(dst_dir, name)
+        if existing:
+            dst = existing
+        elif story_cfg.get("numbered_exports", True):
+            dst = os.path.join(dst_dir, f"{_next_short_number(dst_dir)} {name}.mp4")
+        else:
+            dst = os.path.join(dst_dir, name + ".mp4")
         shutil.copy2(src, dst)
         if os.path.getsize(dst) != os.path.getsize(src):
             raise RuntimeError(f"Export size mismatch for {dst}")
