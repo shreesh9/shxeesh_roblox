@@ -11,7 +11,7 @@ beginners. Show them the script as plain text and ask before building.
 ## 1. Before writing
 
 1. If there's no premise, pitch ideas (section 6) and let the user pick. Ask at most one question.
-2. Length: **strictly 70–90 s** (`settings.json` `"story.min_seconds": 70`, `"story.max_seconds": 90`, `"story.target_seconds": 80`, ~285–370 words at `1.30x` Kokoro speed) unless the user asks for another duration, and end every script with a **seamless loop-back** line that connects syntactically back into `"In this town..."` (`"story.seamless_loop": true`).
+2. Length: **FINAL rendered Short runtime (`out.mp4` including pauses, `cut_audio`, and tail) must target 30 s and stay strictly between 30–40 s** (`settings.json` `"story.min_seconds": 30`, `"story.max_seconds": 40`, `"story.target_seconds": 30`, `"story.duration_scope": "final_video_total"`, ~120–160 words at `1.30x` Kokoro speed — never under 30s or over 40s) unless the user asks for another duration, and end every script with a **seamless loop-back** line that connects syntactically back into `"In this town..."` (`"story.seamless_loop": true`).
 3. Cast: always use the custom 12-character cast (`shxeesh` main character, `mom`, `dad`, `mia`, `leo`, `max`, `sam`, `zoe`, `lily`, `bob`, `grandma`, `noob`; `python make_video.py cast`, picture `assets/cast_lineup.jpg`). Use short, original names when writing lines (Shxeesh/I, Mom, Dad, Mia, Leo, Max, Sam, Zoe, Lily, Bob, Grandma, Noob).
 4. If `my-notes/what-works.md` exists, read it first: the user's own results beat anything in this file.
 
@@ -172,5 +172,5 @@ Then give the user just the title and the script text, and ask if they want it m
 - [ ] Every sentence's objects, places and actions are in the Pictures table, and the engine can show them (or
       they're flagged "to build").
 - [ ] Word count within 5% of the budget.
-- [ ] Strictly **70–90 s** target (~285–370 words) unless specified, with the final line looping seamlessly back into `"In this town..."`.
+- [ ] Strictly **30–40 s final video runtime** (30s target, ~120–160 words including any dramatic pauses/tails; never under 30s or over 40s) unless specified, with the final line looping seamlessly back into `"In this town..."`.
 - [ ] Kid-safe, original names, no real brands or creator names.

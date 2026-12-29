@@ -19,7 +19,7 @@ If `settings.json` is missing or a command says something isn't installed, use t
 - **They gave an idea:** write the script with the `town-story-scripts` skill. Show them the script (just the text,
   plus the title) and ask "Want me to make this, or change anything?" Wait for a yes.
 - **They have nothing:** use `town-story-scripts` to pitch 3 ideas and let them pick.
-- **Length & Loop-back (default):** new stories stay strictly between **70 to 90 seconds** (~285–370 words, `settings.json` `"story.target_seconds": 80`) unless specified otherwise, and end with a **seamless loop-back** line leading straight back into `"In this town..."`.
+- **Length & Loop-back (default):** the **FINAL rendered Short runtime (`out.mp4` total duration including pauses, `cut_audio`, and tail)** targets **30 seconds** and stays strictly between **30 to 40 seconds** (~120–160 words, `settings.json` `"story.min_seconds": 30`, `"story.max_seconds": 40`, `"story.target_seconds": 30`, `"story.duration_scope": "final_video_total"`) unless specified otherwise, and ends with a **seamless loop-back** line leading straight back into `"In this town..."`.
 - Pick a short folder name: lowercase, underscores (`nose_grows`).
 
 ## 2. Start it
@@ -59,7 +59,7 @@ python make_video.py voice <name> --target <seconds>
 ```
 
 Uses the voice in settings.json (free offline Kokoro `am_adam` by default at speed `1.30`, `+5.0` semitones, `0.14s` max pause). Keep `1.30` speed as the baseline, only slowing a specific mid-video reveal slightly when genuinely needed for dramatic effect.
-- **Audio & Copyright Safety:** includes 100% original synthesized music (`assets/copyright_free/music/` with automatic beat-matched crossfade looping + vocal-pocket EQ) and punchy viral SFX (`assets/copyright_free/sfx/`: `vine_boom`, `blast`, `rumble`, `sad_trombone`, `doom_bell`, `tick_beep`, `alarm_neg`, `hype_horn`, `record_scratch`, `snap`, `bone_break`, `gasp`) alongside CC0 `assets/sfx/*.wav`. Place only ~10–16 purposeful SFX at key story beats (`restraint_sfx_only: true`, `no_auto_ui_sfx: true`). Short (`<= 2.0s`) optional custom `.mp3`/`.wav` clips placed in `assets/sfx/custom/` are also supported.
+- **Audio & Copyright Safety:** includes 100% original synthesized music (`assets/copyright_free/music/` with automatic beat-matched crossfade looping + vocal-pocket EQ) and punchy viral SFX (`assets/copyright_free/sfx/`: `vine_boom`, `blast`, `rumble`, `sad_trombone`, `doom_bell`, `tick_beep`, `alarm_neg`, `hype_horn`, `record_scratch`, `snap`, `bone_break`, `gasp`) alongside CC0 `assets/sfx/*.wav`. Place only ~5–8 purposeful SFX per 30–40s video at key story beats (`restraint_sfx_only: true`, `no_auto_ui_sfx: true`). Short (`<= 2.0s`) optional custom `.mp3`/`.wav` clips placed in `assets/sfx/custom/` are also supported.
 - **Visual polish (`settings.json`):** 34 universal face expressions (`assets/generated/faces/`), floating 3D reaction icons (`"do": "react"`, `heart`/`bang`/`question`/`sweat`/`dollar`/`lightning`), keyword-colored captions (`"captions"`), automatic camera impact shakes (`"camera.impact_shake"`), customizable building branding (`"branding"`), and optional bottom-middle pulsing watermark (`"watermark"`).
 `--target` is the length they wanted. If the user recorded their own voice, put it at
 `bounce/clips/<name>/audio/vo_raw.mp3` first; it always wins. `--redo` makes a fresh voice after a script change.
