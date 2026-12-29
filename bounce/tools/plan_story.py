@@ -608,8 +608,8 @@ def build_beat(plan, i):
                 ],
             ))
             S.effect(t, "sparkle", pos=(rx, ry, rz + 0.3), n=3, area=0.7)
-            if d.get("sfx", "pop"):
-                S.effect(t, "sfx", name=d.get("sfx", "pop"), gain=d.get("gain", 0.55))
+            if d.get("sfx"):
+                S.effect(t, "sfx", name=d["sfx"], gain=d.get("gain", 0.55))
         elif verb == "hold":                         # {"item": any propinfo.HAND item, "until", "arm": "down"}
             t_end = at(d["until"]) if "until" in d else dur
             item = d.get("item", "phone")
@@ -831,7 +831,8 @@ def build_beat(plan, i):
         S.props.append(dict(kind="sign", text=sg.get("text", ""), image=img, pos=pos, vis=vis, show=show,
                             color=sg.get("color", "#facc15"), size=sg.get("size", 1.0),
                             yaw=sg.get("yaw", 0.0), name="sign"))
-        S.effect(show, "sfx", name=sg.get("sfx", "ding"), gain=0.5)
+        if sg.get("sfx"):
+            S.effect(show, "sfx", name=sg["sfx"], gain=sg.get("gain", 0.5))
     for pr in b.get("props", []):
         if pr.get("prop"):                           # prop library: {"prop": "cookie_jar", "on": "dining_table", "x"}
             if pr.get("on"):

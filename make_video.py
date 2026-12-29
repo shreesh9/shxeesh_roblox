@@ -187,6 +187,17 @@ def cmd_check(a):
     print("\n%d problem(s)" % bad)
 
 
+def _export_final(name):
+    import shutil
+    src = os.path.join(clip_dir(name), "out.mp4")
+    if os.path.exists(src):
+        dst_dir = os.path.join(ROOT, "ALL SHORTS")
+        os.makedirs(dst_dir, exist_ok=True)
+        dst = os.path.join(dst_dir, name + ".mp4")
+        shutil.copy2(src, dst)
+        print("saved final Short ->", dst)
+
+
 def _render(a, extra):
     d = clip_dir(a.name)
     subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
@@ -261,10 +272,13 @@ def main():
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _export_final(a.name)
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":
         _render(a, ["--only-post"])
+        if os.path.exists(os.path.join(ROOT, "ALL SHORTS", a.name + ".mp4")):
+            _export_final(a.name)
 
 
 if __name__ == "__main__":

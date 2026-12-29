@@ -65,15 +65,16 @@ New to coding or Blender? Read **[TUTORIAL.md](TUTORIAL.md)** for a beginner-fri
 
 1. **Create a clip:** `python make_video.py new my_story --text "In this town, ..."`
 2. **Stage `plan.json`:** Define `cast`, `beats` (`text`, `set`, `look`, `place`, `do`, `signs`, `turkeys`/creatures, `props`, `shots`). See [bounce/STORY_PIPELINE.md](bounce/STORY_PIPELINE.md) and [examples/demo/plan.json](examples/demo/plan.json).
-3. **Generate narration + captions sync:** `python make_video.py voice my_story --target 45`
+3. **Generate narration + captions sync:** `python make_video.py voice my_story --target 80`
+   - Default story pacing: **70–90 seconds** with seamless loop-back ending back into `"In this town..."` (`settings.json` -> `"story"`).
    - Default voice: **Kokoro (`am_adam`)**, `speed: 1.3`, `pitch_semitones: 5.0`, `max_pause: 0.14` (downloads automatically into `.cache/kokoro/` during setup).
    - Optional cloud voices: set `"provider": "edge"` (free Microsoft Edge TTS) or `"provider": "elevenlabs"` (requires `ELEVENLABS_API_KEY` in `keys.env` / `.env`).
-   - **Built-in 100% copyright-free audio pack:** `assets/copyright_free/` includes 5 original mood music loops + 12 punchy viral SFX (regenerable anytime via `python audio_tools/build_copyright_free.py`). Short (`<= 2.0s`) optional `.mp3`/`.wav` clips also work in `assets/sfx/custom/`.
-   - **Built-in visual upgrades:** 34 universal Roblox face expressions (`assets/generated/faces/`), pop-in 3D reaction icons (`"do": "react"`), gold/red keyword caption highlights, automatic camera impact shake, customizable school/shop branding, and an optional bottom-middle pulsing watermark in `settings.json`.
+   - **Built-in 100% copyright-free audio pack & seamless mix:** `assets/copyright_free/` includes 5 original mood music loops + 12 punchy viral SFX (regenerable anytime via `python audio_tools/build_copyright_free.py`). `audio_tools/mix.py` handles beat-matched cosine crossfade looping, vocal-pocket EQ, smooth fades/ducking, and restrained purposeful SFX placement. Short (`<= 2.0s`) optional `.mp3`/`.wav` clips also work in `assets/sfx/custom/`.
+   - **Built-in visual upgrades:** 34 universal Roblox face expressions (`assets/generated/faces/`), pop-in 3D reaction icons (`"do": "react"`), image-card floating signs (`"image"` + `"yaw"`), gold/red keyword caption highlights, automatic camera impact shake, customizable school/shop branding, and an optional bottom-middle pulsing watermark in `settings.json`.
 4. **Validate staging:** `python make_video.py check my_story` (fix all reported issues until `0 problem(s)`).
 5. **Preview & render final:**
    - Quick preview + contact sheets: `python make_video.py preview my_story`
-   - Full `1080x1920` MP4: `python make_video.py final my_story` -> `bounce/clips/my_story/out.mp4`
+   - Full `1080x1920` MP4: `python make_video.py final my_story` -> `bounce/clips/my_story/out.mp4` (and `ALL SHORTS/my_story.mp4`)
    - Re-mix audio/captions only: `python make_video.py post my_story`
 
 Character customization (mix-and-match offline or optional Roblox API key) is documented in **[CHARACTERS.md](CHARACTERS.md)**.

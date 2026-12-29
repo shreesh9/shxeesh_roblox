@@ -21,6 +21,7 @@ __pycache__/
 bounce/clips/*/
 !bounce/clips/.keep
 bounce/out/
+ALL SHORTS/
 cast_lineup.png
 voice_samples/
 assets/sfx/custom/

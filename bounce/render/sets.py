@@ -1214,23 +1214,62 @@ def update_cutaways(cam_pos, target=None):
                 oo.hide_render = hide
 
 
+def _screen_mat(path, strength=1.05):
+    m = bpy.data.materials.new("sign_img")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = strength
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = bpy.data.images.load(path, check_existing=True)
+    tx.extension = "EXTEND"
+    nt.links.new(tx.outputs["Color"], em.inputs["Color"])
+    nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
+    return m
+
+
 def _sign(p, fps):
-    """Floating sign (plan "signs"): bold text on a dark rounded panel, facing the +y camera side, pops in."""
+    """Floating sign (plan "signs"): bold text or image card on a dark rounded panel, facing +y, pops in."""
     import sets_school
     x, y, z = p["pos"]
     sz = p.get("size", 1.0)
     root = bpy.data.objects.new("sign", None)
     bpy.context.scene.collection.objects.link(root)
-    txt = str(p["text"])
-    w = max(2.0, 0.85 * len(txt) * sz + 1.0)
-    pan = box("sign_panel", (0, 0, 0), (w, 0.25, 1.7 * sz), emit_mat("sign_panel", "#111827", 1.0), bevel=0.35)
-    pan.parent = root
-    rim = box("sign_rim", (0, -0.03, 0), (w + 0.3, 0.2, 1.7 * sz + 0.3), emit_mat("sign_rim", p.get("color", "#facc15"), 1.5),
-              bevel=0.4)
-    rim.parent = root
-    t = sets_school.text(txt, (0, 0.2, 0.0), 1.15 * sz, "#ffffff", emit=2.5)
-    t.parent = root
+    img_path = p.get("image")
+    if img_path and os.path.exists(img_path):
+        mat_img = _screen_mat(img_path, strength=1.05)
+        img = next(n.image for n in mat_img.node_tree.nodes if n.type == "TEX_IMAGE")
+        iw, ih = max(1, img.size[0]), max(1, img.size[1])
+        h = 2.6 * sz
+        w = h * iw / ih
+        pan = box("sign_panel", (0, 0, 0), (w + 0.25, 0.22, h + 0.25), emit_mat("sign_panel", "#0f172a", 0.7), bevel=0.22)
+        pan.parent = root
+        rim = box("sign_rim", (0, -0.03, 0), (w + 0.45, 0.16, h + 0.45), emit_mat("sign_rim", p.get("color", "#38bdf8"), 1.3),
+                  bevel=0.28)
+        rim.parent = root
+        me = bpy.data.meshes.new("sign_img_quad")
+        hx, hz = w / 2, h / 2
+        me.from_pydata([(-hx, 0.13, -hz), (hx, 0.13, -hz), (hx, 0.13, hz), (-hx, 0.13, hz)], [], [(0, 1, 2, 3)])
+        uv = me.uv_layers.new().data
+        for k, co in enumerate(((1, 0), (0, 0), (0, 1), (1, 1))):
+            uv[k].uv = co
+        me.materials.append(mat_img)
+        q = _link(bpy.data.objects.new("sign_img_quad", me))
+        q.parent = root
+    else:
+        txt = str(p["text"])
+        w = max(2.0, 0.85 * len(txt) * sz + 1.0)
+        pan = box("sign_panel", (0, 0, 0), (w, 0.25, 1.7 * sz), emit_mat("sign_panel", "#111827", 1.0), bevel=0.35)
+        pan.parent = root
+        rim = box("sign_rim", (0, -0.03, 0), (w + 0.3, 0.2, 1.7 * sz + 0.3), emit_mat("sign_rim", p.get("color", "#facc15"), 1.5),
+                  bevel=0.4)
+        rim.parent = root
+        t = sets_school.text(txt, (0, 0.2, 0.0), 1.15 * sz, "#ffffff", emit=2.5)
+        t.parent = root
     root.location = (x, y, z)
+    root.rotation_euler = (0, 0, math.radians(p.get("yaw", 0)))
     s0 = p.get("show", 0.0)
     for (tt, sc) in ((max(0.0, s0 - 0.01), 0.001), (s0, 0.2), (s0 + 0.12, 1.2), (s0 + 0.22, 1.0)):
         root.scale = (sc, sc, sc)

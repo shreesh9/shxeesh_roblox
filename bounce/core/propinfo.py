@@ -84,6 +84,11 @@ PROPS = {
     "sweat_icon":     dict(size=(0.60, 0.35, 0.95)),
     "dollar_icon":    dict(size=(0.75, 0.35, 1.10)),
     "lightning_icon": dict(size=(0.75, 0.35, 1.25)),
+    # battery story props
+    "power_bank":     dict(size=(0.85, 0.42, 1.30), hand=True),
+    "gold_bank":      dict(size=(1.15, 0.55, 1.55), hand=True),
+    "cable":          dict(size=(0.25, 1.60, 0.25), hand=True),
+    "outlet":         dict(size=(1.60, 0.90, 2.60)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

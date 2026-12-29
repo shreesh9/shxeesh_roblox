@@ -14,9 +14,16 @@
     "sfx_peak_db": 11.5,
     "foley_peak_db": 6.0,
     "custom_sfx_rms_db": -1.0,
-    "music_db": 22,
+    "music_db": 12.0,
+    "music_duck": 0.30,
+    "music_fade_in_sec": 0.8,
+    "music_fade_out_sec": 0.8,
+    "default_song": "shxeesh_sneaky_quirk.mp3",
     "copyright_free_songs_only": true,
     "use_user_sfx_under_sec": 2.0,
+    "restraint_sfx_only": true,
+    "no_auto_ui_sfx": true,
+    "max_sfx_per_min": 14,
     "songs_dir": "assets/copyright_free/music",
     "sfx_dir": "assets/sfx/custom",
     "copyright_free_sfx_dir": "assets/copyright_free/sfx"
@@ -58,7 +65,9 @@
     "impact_shake_dur": 0.24
   },
   "story": {
-    "target_seconds": 30,
+    "min_seconds": 70,
+    "max_seconds": 90,
+    "target_seconds": 80,
     "seamless_loop": true,
     "loop_style": "end_loops_to_in_this_town"
   },

@@ -33,7 +33,7 @@ ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
 ap.add_argument("--jobs", type=int, default=3, help="segments rendered at the same time")
 ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
-ap.add_argument("--music-db", default="21", help="music bed level under the voice, dB")
+ap.add_argument("--music-db", default=None, help="music bed level under the voice, dB (defaults to settings.json)")
 args = ap.parse_args()
 clip = os.path.abspath(args.clip)
 
@@ -119,8 +119,11 @@ data = dict(fps=FPS, captions=caps, effects=[])
 post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode
+_mix_env = dict(os.environ)
+if args.music_db is not None:
+    _mix_env["MUSIC_DB"] = args.music_db
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
-               check=True, env=dict(os.environ, MUSIC_DB=args.music_db))
+               check=True, env=_mix_env)
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)

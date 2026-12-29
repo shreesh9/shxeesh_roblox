@@ -712,6 +712,47 @@ def lightning_icon(k):
     k.box((0.32, 0.26, 0.58), (-0.08, 0, 0.30), c, rot=(0, -20, 0), emit=0.9, bevel=0.03)
 
 
+def power_bank(k):
+    """Chunky dark-slate power bank with glowing green charge bars."""
+    k.box((0.78, 0.34, 1.18), (0, 0, 0.60), "#1f2937", rough=0.35, bevel=0.08)
+    k.box((0.82, 0.36, 0.14), (0, 0, 1.12), "#38bdf8", emit=0.35, bevel=0.02)
+    for i in range(4):
+        k.box((0.48, 0.04, 0.12), (0, 0.18, 0.30 + i * 0.18), "#22c55e", emit=1.1, bevel=0.01)
+    k.box((0.24, 0.12, 0.08), (0, 0, 1.24), "#9ca3af", rough=0.25, bevel=0.01)
+
+
+def gold_bank(k):
+    """Massive golden power bank brick with glowing yellow-green charge gauge."""
+    k.box((1.05, 0.48, 1.45), (0, 0, 0.72), "#eab308", rough=0.22, bevel=0.10)
+    k.box((0.86, 0.05, 0.92), (0, 0.24, 0.68), "#111827", bevel=0.03)
+    for i in range(4):
+        k.box((0.62, 0.04, 0.14), (0, 0.27, 0.38 + i * 0.20), "#fde047", emit=1.3, bevel=0.01)
+    k.box((0.32, 0.18, 0.12), (0, 0, 1.50), "#e5e7eb", rough=0.2, bevel=0.01)
+
+
+def phone(k):
+    """Chunky Roblox smartphone with glowing cyan/red lock screen."""
+    k.box((0.55, 0.12, 0.95), (0, 0, 0.475), "#111827", rough=0.28, bevel=0.03)
+    k.box((0.45, 0.03, 0.78), (0, 0.06, 0.48), "#38bdf8", emit=0.85, bevel=0.01)
+    k.box((0.18, 0.04, 0.18), (0.14, -0.06, 0.78), "#1f2937", bevel=0.02)
+
+
+def cable(k):
+    """Black siphon charging cable with glowing cyan plug tips."""
+    k.cyl(0.06, 1.35, (0, 0, 0.68), "#111827", rot=(90, 0, 0), sides=14)
+    k.box((0.18, 0.22, 0.18), (0, 0.72, 0.68), "#38bdf8", emit=0.5, bevel=0.02)
+    k.box((0.14, 0.22, 0.14), (0, -0.72, 0.68), "#9ca3af", bevel=0.02)
+
+
+def outlet(k):
+    """Roblox charging post / wall outlet station."""
+    k.box((1.50, 0.75, 2.50), (0, 0, 1.25), "#f1f5f9", rough=0.35, bevel=0.08)
+    k.box((1.12, 0.10, 1.50), (0, 0.36, 1.35), "#e2e8f0", bevel=0.04)
+    for sx in (-0.28, 0.28):
+        k.box((0.32, 0.06, 0.42), (sx, 0.40, 1.55), "#1e293b", bevel=0.02)
+    k.box((0.70, 0.06, 0.16), (0, 0.40, 0.90), "#ef4444", emit=1.2, bevel=0.02)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -719,7 +760,8 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
     "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon "
     "rose sunglasses shoebox matchbox castle "
-    "heart_icon bang_icon question_icon sweat_icon dollar_icon lightning_icon").split()}
+    "heart_icon bang_icon question_icon sweat_icon dollar_icon lightning_icon "
+    "power_bank gold_bank cable outlet phone").split()}
 
 
 def build(name, parent=None):

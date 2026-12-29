@@ -42,9 +42,7 @@ def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. 
         b += 1
     return out[:int(d * SR)]
 vo = load('audio/vo.wav'); n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo) + int(0.35 * SR); pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]; vo = pad(vo)
-mfile = next((f for f in sorted(glob.glob('audio/music.*'))), None)
-music = pad(np.tile(load(mfile), 1 + n // max(1, len(load(mfile))))) if mfile else bed(n / SR)
-# ---- sound effects: copyright_free SFX + CC0 assets/sfx + optional assets/sfx/custom (<= use_user_sfx_under_sec)
+# ---- music + sound effects: copyright_free SFX + CC0 assets/sfx + optional assets/sfx/custom (<= use_user_sfx_under_sec)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
@@ -55,9 +53,72 @@ CF_MUSIC = os.path.join(ROOT, _acfg.get("songs_dir", os.path.join("assets", "cop
 USER_LIB = os.path.join(ROOT, _acfg.get("sfx_dir", os.path.join("assets", "sfx", "custom")))
 CF_SFX = os.path.join(ROOT, _acfg.get("copyright_free_sfx_dir", os.path.join("assets", "copyright_free", "sfx")))
 LIB = os.path.join(ROOT, "assets", "sfx")
+_default_song = _acfg.get("default_song", "shxeesh_sneaky_quirk.mp3")
+mfile = next((f for f in sorted(glob.glob('audio/music.*'))), None)
+if not mfile and _default_song and os.path.exists(os.path.join(CF_MUSIC, _default_song)):
+    mfile = os.path.join(CF_MUSIC, _default_song)
 if not mfile and os.path.exists(os.path.join(CF_MUSIC, "shxeesh_sneaky_quirk.mp3")):
     mfile = os.path.join(CF_MUSIC, "shxeesh_sneaky_quirk.mp3")
-    music = pad(np.tile(load(mfile), 1 + n // max(1, len(load(mfile)))))
+
+def _load_music_eq(path):
+    """Load music with gentle vocal-presence pocket (-3.5 dB @ 2.3 kHz) so strong background music keeps speech clear."""
+    subprocess.run([
+        'ffmpeg', '-v', 'error', '-y', '-i', path,
+        '-af', 'equalizer=f=2300:t=q:w=1.2:g=-3.5',
+        '-ar', str(SR), '-ac', '1', '-acodec', 'pcm_s16le', 'audio/_t.wav'
+    ], check=True)
+    f = wave.open('audio/_t.wav')
+    arr = np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    f.close()
+    return arr
+
+def _seamless_loop(raw, total_samples):
+    """Beat-matched seamless loop with cosine crossfade so short tracks loop cleanly with zero clicks."""
+    if len(raw) <= int(1.0 * SR):
+        return pad(np.tile(raw, 1 + total_samples // max(1, len(raw))))
+    start_idx = 0
+    end_idx = len(raw)
+    if len(raw) > int(4.0 * SR):
+        probe_s = int(0.32 * SR)
+        probe_len = int(0.30 * SR)
+        search_s = max(probe_s + probe_len, len(raw) - int(1.6 * SR))
+        if len(raw) > search_s + probe_len:
+            a = raw[probe_s:probe_s + probe_len]
+            tail = raw[search_s:]
+            c = np.correlate(tail, a, mode='valid')
+            if len(c) > 0:
+                b = int(np.argmax(c))
+                denom = float(np.linalg.norm(a) * np.linalg.norm(tail[b:b + probe_len]) + 1e-9)
+                if float(c[b]) / denom >= 0.65:
+                    start_idx = probe_s
+                    end_idx = search_s + b
+    xf = min(int(0.035 * SR), (end_idx - start_idx) // 8)
+    body = raw[start_idx:end_idx]
+    step = max(1, len(body) - xf)
+    out = np.zeros(total_samples + len(body) + SR, dtype=np.float32)
+    pos = 0
+    if start_idx > xf:
+        intro = raw[:start_idx + xf].copy()
+        intro[-xf:] *= np.cos(np.linspace(0, np.pi / 2, xf)) ** 2
+        out[:len(intro)] += intro
+        pos = start_idx
+    first = True
+    while pos < total_samples:
+        chunk = body.copy()
+        if (not first or start_idx > xf) and xf > 0:
+            chunk[:xf] *= np.sin(np.linspace(0, np.pi / 2, xf)) ** 2
+        if xf > 0:
+            chunk[-xf:] *= np.cos(np.linspace(0, np.pi / 2, xf)) ** 2
+        out[pos:pos + len(chunk)] += chunk
+        pos += step
+        first = False
+    return out[:total_samples]
+
+if mfile:
+    _raw_m = _load_music_eq(mfile)
+    music = _seamless_loop(_raw_m, n)
+else:
+    music = bed(n / SR)
 ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh",
          "huss": "hype_horn", "cinematic_slam": "blast", "crack": "bone_break", "scream": "alarm_neg"}
 CUSTOM = set()
@@ -144,21 +205,31 @@ for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json
     f = min(int(0.15 * SR), len(seg) // 2)
     seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
     amb[i0:i1] += seg
-# duck the music under the voice; level relative to the voice (MUSIC_DB under, default 22)
-e = smooth(np.abs(vo), int(0.12 * SR)); duck = 1 - 0.45 * np.clip(e / (e.max() * 0.25 + 1e-9), 0, 1)
-music *= 10 ** ((vr - float(os.environ.get("MUSIC_DB", _acfg.get("music_db", 22))) - rms(music)) / 20); music *= duck
+# duck the music smoothly under voice while keeping strong bed presence
+e = smooth(np.abs(vo), int(0.18 * SR))
+_duck_amt = float(_acfg.get("music_duck", 0.30))
+duck = 1 - _duck_amt * np.clip(e / (e.max() * 0.25 + 1e-9), 0, 1)
+_mdb = float(os.environ.get("MUSIC_DB", _acfg.get("music_db", 12.0)))
+music *= 10 ** ((vr - _mdb - rms(music)) / 20); music *= duck
+_mfi = int(float(_acfg.get("music_fade_in_sec", 0.8)) * SR)
+_mfo = int(float(_acfg.get("music_fade_out_sec", 0.8)) * SR)
+if _mfi > 0 and len(music) > _mfi:
+    music[:_mfi] *= np.linspace(0, 1, _mfi)
+if _mfo > 0 and len(music) > _mfo:
+    music[-_mfo:] *= np.linspace(1, 0, _mfo)
 for c0, c1 in cuts:
     i0, i1 = int(c0 * SR), int(c1 * SR)
     if i1 > i0:
         for arr in (music, amb, sfx):
             arr[i0:i1] = 0.0
-            f = min(int(0.015 * SR), i0)
+            f = min(int(0.10 * SR) if arr is not sfx else int(0.015 * SR), i0)
             if f > 0: arr[i0 - f:i0] *= np.linspace(1, 0, f)
             if arr is not sfx:
-                f2 = min(int(0.015 * SR), len(arr) - i1)
+                f2 = min(int(0.22 * SR), len(arr) - i1)
                 if f2 > 0: arr[i1:i1 + f2] *= np.linspace(0, 1, f2)
 mix = vo + music + sfx + amb; fade = int(0.05 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
-save('audio/mix.wav', mix * 0.8)
+peak = float(np.abs(mix).max())
+save('audio/mix.wav', mix * (0.9 / max(1.125, peak)))
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'audio/mix.wav', '-af', 'acompressor=threshold=-18dB:ratio=3:attack=5:release=80,loudnorm=I=-14:TP=-1:LRA=5', '-ar', '48000', '-ac', '2', 'audio/final_audio.wav'], check=True)
 print(json.dumps({'seconds': round(n / SR, 2), 'voice_rms_db': round(float(vr), 1), 'bed_rms_db': round(float(rms(music)), 1), 'sfx_events': int(len(json.load(open('sfx.json')))) if os.path.exists('sfx.json') else 0, 'sfx_rms_db': round(float(rms(sfx[np.abs(sfx) > 1e-4])) if np.abs(sfx).max() > 0 else -99, 1), 'amb_rms_db': round(float(rms(amb)), 1), 'music': mfile or 'synth bed'}))
 if os.path.exists('audio/_t.wav'): os.remove('audio/_t.wav')
