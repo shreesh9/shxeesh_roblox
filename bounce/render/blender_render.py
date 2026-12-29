@@ -91,7 +91,7 @@ if BLUR > 0:
     except Exception:
         pass
 scene.render.image_settings.file_format = "PNG"
-scene.render.image_settings.compression = 0
+scene.render.image_settings.compression = 0   # skip CPU zlib compression; temp frames auto-clean after export
 try:
     bpy.context.preferences.system.anisotropic_filter = "FILTER_16"   # keeps the stud grid crisp to the horizon
 except Exception:

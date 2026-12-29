@@ -72,10 +72,16 @@ if not args.only_post:
         sys.exit(1)
     _t_render = time.perf_counter() - _t0
 
-# ------------------------------------------------------------------ 2. collect segment metadata + audio mix cues
+# ------------------------------------------------------------------ 2. collect segments + metadata
+_t_grade0 = time.perf_counter()
 fdir = os.path.join(clip, "frames")
+stream_final = (args.quality == "final") and not args.only_post
+if not stream_final:
+    os.makedirs(fdir, exist_ok=True)
+    for f in glob.glob(os.path.join(fdir, "*.png")):
+        os.remove(f)
 import foley  # noqa: E402
-sfx, pairs, src_paths, amb, post_fx = [], [], [], [], []
+sfx, pairs, amb, post_fx = [], [], [], []
 POST_EFFECT_KINDS = {"flash", "vignette", "speed_lines", "glitch", "rule_banner", "chat_bubble"}
 prev_set = None
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
@@ -84,7 +90,6 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     if len(src) != f1 - f0:
         print("segment %d has %d frames, expected %d" % (i, len(src), f1 - f0))
     for k, s in enumerate(src[: f1 - f0]):
-        src_paths.append(s)
         pairs.append((s, os.path.join(fdir, "%04d.png" % (f0 + k + 1))))
     bake = json.load(open(os.path.join(clip, "segs", str(i), "bake.json")))
     base = f0 / FPS
@@ -104,10 +109,20 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
             if "t1" in pe:
                 pe["t1"] = base + float(pe["t1"])
             post_fx.append(pe)
+if not stream_final:
+    if args.grade != "none":
+        import grade
+        grade.grade_files(pairs, args.grade)
+    else:
+        for s, d in pairs:
+            shutil.copyfile(s, d)
+_t_grade = time.perf_counter() - _t_grade0
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
 
+# ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
+_t_caps0 = time.perf_counter()
 tm = json.load(open(os.path.join(clip, "timings.json")))
 words, times = tm["words"], tm["times"]
 cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging keeps the source words, captions
@@ -122,8 +137,11 @@ for k, w in enumerate(words):
     if text:
         caps.append([t0, t1, text, "word"])
 data = dict(fps=FPS, captions=caps, effects=post_fx)
+if not stream_final:
+    post.captions(fdir, data)
+_t_caps = time.perf_counter() - _t_caps0
 
-# ------------------------------------------------------------------ 3. grade + captions + audio + encode
+# ------------------------------------------------------------------ 4. audio + encode
 _t_mix0 = time.perf_counter()
 _mix_env = dict(os.environ)
 if args.music_db is not None:
@@ -131,39 +149,18 @@ if args.music_db is not None:
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
                check=True, env=_mix_env)
 _t_mix = time.perf_counter() - _t_mix0
-
-silent = os.path.join(clip, "silent.mp4")
-out = os.path.join(clip, "out.mp4")
-stream_final = (args.quality == "final") and (not args.only_post) and bool(src_paths)
-if stream_final:
-    # Single-pass in-RAM grade + captions/FX/watermark -> raw pipe into NVENC; skips temp frames/*.png & sheets
-    _t_grade = 0.0
-    _t_caps = 0.0
-    _t_sheet = 0.0
-    _t_enc0 = time.perf_counter()
-    post.stream_post_and_encode(src_paths, silent, FPS, args.grade, data)
-else:
-    os.makedirs(fdir, exist_ok=True)
-    for f in glob.glob(os.path.join(fdir, "*.png")):
-        os.remove(f)
-    _t_grade0 = time.perf_counter()
-    if args.grade != "none":
-        import grade
-        grade.grade_files(pairs, args.grade)
-    else:
-        for s, d in pairs:
-            shutil.copyfile(s, d)
-    _t_grade = time.perf_counter() - _t_grade0
-    _t_caps0 = time.perf_counter()
-    post.captions(fdir, data)
-    _t_caps = time.perf_counter() - _t_caps0
+_t_sheet = 0.0
+if not stream_final:
     _t_sheet0 = time.perf_counter()
-    if args.quality != "final":
-        post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+    post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
     _t_sheet = time.perf_counter() - _t_sheet0
-    _t_enc0 = time.perf_counter()
+_t_enc0 = time.perf_counter()
+silent = os.path.join(clip, "silent.mp4")
+if stream_final:
+    post.encode_stream([s for s, _ in pairs], silent, data, grade_preset=args.grade)
+else:
     post.encode(fdir, silent, FPS)
-
+out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
 _t_enc = time.perf_counter() - _t_enc0

@@ -310,7 +310,7 @@ def cmd_demo(a):
         print()
         print("YOUR TEST VIDEO IS READY: " + os.path.join(ROOT, "ALL SHORTS", "demo.mp4"))
     else:
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        _render(a, ["--res", "540x960", "--samples", "4", "--jobs", "4"])
         print()
         print("YOUR TEST VIDEO IS READY: " + os.path.join(d, "out.mp4"))
 

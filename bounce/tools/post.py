@@ -486,8 +486,12 @@ def _apply_rule_banners(img, banners, t):
         img.alpha_composite(stamp, (bx, by))
 
 
-def _prep_ctx(sample_sz, data, watermark=True):
+def _effect_groups(data):
     effects = data.get("effects") or []
+    flashes = [e for e in effects if e.get("kind") == "flash"]
+    vignettes = [e for e in effects if e.get("kind") == "vignette"]
+    speeds = [e for e in effects if e.get("kind") == "speed_lines"]
+    glitches = [e for e in effects if e.get("kind") == "glitch"]
     banners = []  # rule_banner disabled by default: user rejected 2D HUD rule boxes as cheap-looking
     if effects and any(e.get("kind") == "rule_banner" for e in effects):
         import sys
@@ -496,50 +500,37 @@ def _prep_ctx(sample_sz, data, watermark=True):
         import settings as _settings
         if (_settings.load().get("story") or {}).get("hud_rule_banner", False):
             banners = [e for e in effects if e.get("kind") == "rule_banner"]
-    _cap_cfg()
-    return dict(
-        caps=data.get("captions") or [],
-        flashes=[e for e in effects if e.get("kind") == "flash"],
-        vignettes=[e for e in effects if e.get("kind") == "vignette"],
-        speeds=[e for e in effects if e.get("kind") == "speed_lines"],
-        glitches=[e for e in effects if e.get("kind") == "glitch"],
-        banners=banners,
-        wm_spec=_watermark_spec(sample_sz) if watermark else None,
-        fps=data["fps"],
-        t_offset=float(data.get("t0", 0.0) or 0.0),
-    )
+    return flashes, vignettes, speeds, glitches, banners
 
 
-def _burn_frame_state(t, ctx):
-    fps = ctx["fps"]
-    live = [c for c in ctx["caps"] if c[0] <= t + 1e-6 < c[1]]
-    fa, fcol = _flash_alpha(ctx["flashes"], t)
-    wm_spec = ctx["wm_spec"]
+def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec):
+    live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
+    fa, fcol = _flash_alpha(flashes, t)
     wm_vis = _watermark_vis(t, wm_spec[2]) if wm_spec is not None else 0.0
-    has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in ctx["vignettes"])
-    has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in ctx["speeds"])
-    has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in ctx["glitches"])
-    has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in ctx["banners"])
-    active = bool(live or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_ban)
-    return active, live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban
+    has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in vignettes)
+    has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in speeds)
+    has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in glitches)
+    has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in banners)
+    active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_ban
+    return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban)
 
 
-def _apply_overlays(img, t, state, ctx):
-    _active, live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban = state
-    fps = ctx["fps"]
+def _burn_pil_rgba(img, t, fps, groups, state, wm_spec):
+    """Apply active post-FX, flashes, captions, and watermark onto a PIL RGBA frame in RAM."""
+    _flashes, vignettes, speeds, glitches, banners = groups
+    live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban = state
     if has_glt:
-        img = _apply_glitch(img, ctx["glitches"], t, fps)
+        img = _apply_glitch(img, glitches, t, fps)
     if has_vig:
-        _apply_vignette(img, ctx["vignettes"], t)
+        _apply_vignette(img, vignettes, t)
     if has_spd:
-        _apply_speed_lines(img, ctx["speeds"], t, fps)
+        _apply_speed_lines(img, speeds, t, fps)
     if has_ban:
-        _apply_rule_banners(img, ctx["banners"], t)
+        _apply_rule_banners(img, banners, t)
     if fa > 0:
         img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
     if live:
         _draw_caps(img, live, t, fps)
-    wm_spec = ctx["wm_spec"]
     if wm_spec is not None and wm_vis > 0.01:
         stamp, pos, _cfg = wm_spec
         if wm_vis < 0.999:
@@ -549,98 +540,33 @@ def _apply_overlays(img, t, state, ctx):
     return img
 
 
-def _healthy_workers():
-    return max(2, min(8, (os.cpu_count() or 8) // 2))
-
-
 def captions(fdir, data, watermark=True):
     """Burn post-FX, flashes, captions, and (optionally) global-time watermark into rendered frames in parallel."""
+    caps = data.get("captions") or []
+    groups = _effect_groups(data)
+    flashes, vignettes, speeds, glitches, banners = groups
     frames = sorted(glob.glob(os.path.join(fdir, "*.png")))
     if not frames:
         return
-    ctx = _prep_ctx(Image.open(frames[0]).size, data, watermark=watermark)
-    if (not ctx["caps"] and not ctx["flashes"] and not ctx["vignettes"] and not ctx["speeds"]
-            and not ctx["glitches"] and not ctx["banners"] and ctx["wm_spec"] is None):
+    sample_sz = Image.open(frames[0]).size
+    wm_spec = _watermark_spec(sample_sz) if watermark else None
+    if not caps and not flashes and not vignettes and not speeds and not glitches and not banners and wm_spec is None:
         return
+    _cap_cfg()
+    fps = data["fps"]
+    t_offset = float(data.get("t0", 0.0) or 0.0)
 
     def _burn_one(f):
-        t = ctx["t_offset"] + (int(os.path.basename(f)[:-4]) - 1) / ctx["fps"]
-        state = _burn_frame_state(t, ctx)
-        if not state[0]:
+        t = t_offset + (int(os.path.basename(f)[:-4]) - 1) / fps
+        active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec)
+        if not active:
             return
-        img = _apply_overlays(Image.open(f).convert("RGBA"), t, state, ctx)
+        img = _burn_pil_rgba(Image.open(f).convert("RGBA"), t, fps, groups, state, wm_spec)
         img.convert("RGB").save(f)
 
-    with ThreadPoolExecutor(max_workers=_healthy_workers()) as ex:
+    workers = max(1, min(12, (os.cpu_count() or 4) - 1))
+    with ThreadPoolExecutor(max_workers=workers) as ex:
         list(ex.map(_burn_one, frames))
-
-
-_NVENC_OK = None
-
-
-def _has_nvenc():
-    global _NVENC_OK
-    if _NVENC_OK is None:
-        r = subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=black:s=64x64:d=0.1",
-             "-c:v", "h264_nvenc", "-f", "null", "-"],
-            capture_output=True, text=True,
-        )
-        _NVENC_OK = (r.returncode == 0)
-    return _NVENC_OK
-
-
-def _video_codec_args():
-    if _has_nvenc():
-        return ["-c:v", "h264_nvenc", "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-cq", "15",
-                "-b:v", "0", "-spatial_aq", "1", "-temporal_aq", "1", "-rc-lookahead", "24", "-pix_fmt", "yuv420p"]
-    return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium"]
-
-
-def stream_post_and_encode(src_paths, mp4, fps, grade_preset, data, watermark=True):
-    """Single-pass in-RAM grade + post-FX/captions/watermark piped straight as raw RGB24 into ffmpeg (zero temp PNG writes)."""
-    if not src_paths:
-        raise RuntimeError("No source frames found to encode")
-    import grade
-    preset = grade.PRESETS[grade_preset] if grade_preset and grade_preset != "none" else None
-    with Image.open(src_paths[0]) as im0:
-        W, H = im0.size
-    ctx = _prep_ctx((W, H), data, watermark=watermark)
-
-    def _process_one(idx_path):
-        idx, src = idx_path
-        bgr = cv2.imread(src, cv2.IMREAD_COLOR)
-        if bgr is None:
-            raise RuntimeError(f"Failed to read frame {src}")
-        rgb_f = bgr[..., ::-1].astype(np.float32) / 255.0
-        if preset is not None:
-            rgb_f = grade.grade(rgb_f, preset)
-        rgb_u8 = (rgb_f * 255.0 + 0.5).astype(np.uint8)
-        t = ctx["t_offset"] + idx / ctx["fps"]
-        state = _burn_frame_state(t, ctx)
-        if state[0]:
-            img = _apply_overlays(Image.fromarray(rgb_u8, "RGB").convert("RGBA"), t, state, ctx)
-            return img.convert("RGB").tobytes()
-        return rgb_u8.tobytes()
-
-    cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-           "-s", f"{W}x{H}", "-framerate", str(fps), "-i", "pipe:0"] + _video_codec_args() + [mp4]
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    try:
-        with ThreadPoolExecutor(max_workers=_healthy_workers()) as ex:
-            for chunk in ex.map(_process_one, enumerate(src_paths)):
-                proc.stdin.write(chunk)
-        proc.stdin.close()
-        rc = proc.wait()
-        if rc != 0:
-            err = proc.stderr.read().decode("utf8", "replace")
-            raise RuntimeError(f"ffmpeg stream encode failed ({rc}): {err}")
-    except Exception:
-        try:
-            proc.kill()
-        except Exception:
-            pass
-        raise
 
 
 def sheet(fdir, out, fps, per=None, cols=6, w=180):
@@ -663,8 +589,88 @@ def sheet(fdir, out, fps, per=None, cols=6, w=180):
         cv2.imwrite(os.path.join(out, "sheet_%02d.jpg" % (s // per + 1)), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
 
 
+def _has_nvenc():
+    try:
+        r = subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=64x64:d=0.05",
+             "-c:v", "h264_nvenc", "-f", "null", "-"],
+            capture_output=True, text=True,
+        )
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def _codec_args():
+    if _has_nvenc():
+        return ["-c:v", "h264_nvenc", "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-cq", "15", "-b:v", "0",
+                "-spatial_aq", "1", "-temporal_aq", "1", "-rc-lookahead", "24", "-pix_fmt", "yuv420p"]
+    return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium"]
+
+
+def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):
+    """Single-pass grade + post-FX + captions + watermark in RAM piped directly as raw RGB24 to NVENC/libx264."""
+    if not src_paths:
+        raise ValueError("encode_stream received no input frames")
+    import sys
+    here = os.path.dirname(os.path.abspath(__file__))
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import grade as _grade
+    preset = _grade.PRESETS.get(grade_preset) if grade_preset and grade_preset != "none" else None
+
+    probe = cv2.imread(src_paths[0], cv2.IMREAD_COLOR)
+    if probe is None:
+        raise RuntimeError(f"Failed to read frame {src_paths[0]}")
+    H, W = probe.shape[:2]
+    caps = data.get("captions") or []
+    groups = _effect_groups(data)
+    flashes, vignettes, speeds, glitches, banners = groups
+    wm_spec = _watermark_spec((W, H)) if watermark else None
+    _cap_cfg()
+    fps = data["fps"]
+    t_offset = float(data.get("t0", 0.0) or 0.0)
+
+    def _process_one(idx_src):
+        idx, src = idx_src
+        bgr = cv2.imread(src, cv2.IMREAD_COLOR)
+        rgb_f = bgr[..., ::-1].astype(np.float32) / 255.0
+        if preset is not None:
+            rgb_f = _grade.grade(rgb_f, preset)
+        rgb_u8 = (rgb_f * 255.0 + 0.5).astype(np.uint8)
+        t = t_offset + idx / fps
+        active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec)
+        if active:
+            pil_rgba = Image.fromarray(rgb_u8, "RGB").convert("RGBA")
+            pil_rgba = _burn_pil_rgba(pil_rgba, t, fps, groups, state, wm_spec)
+            rgb_u8 = np.asarray(pil_rgba.convert("RGB"), dtype=np.uint8)
+        return np.ascontiguousarray(rgb_u8).tobytes()
+
+    cmd = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-s", f"{W}x{H}", "-r", str(fps), "-i", "-"] + _codec_args() + [mp4]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    workers = max(1, min(12, (os.cpu_count() or 4) - 1))
+    chunk_sz = 48
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            indexed = list(enumerate(src_paths))
+            for start in range(0, len(indexed), chunk_sz):
+                for raw_bytes in ex.map(_process_one, indexed[start:start + chunk_sz]):
+                    proc.stdin.write(raw_bytes)
+        proc.stdin.close()
+        rc = proc.wait()
+        if rc != 0:
+            raise subprocess.CalledProcessError(rc, cmd)
+    except Exception:
+        if proc.poll() is None:
+            proc.kill()
+        raise
+
+
 def encode(fdir, mp4, fps):
     """High-quality GPU NVENC encode on RTX GPUs with automatic lossless-grade fallback to libx264."""
     inp = os.path.join(fdir, "%04d.png")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", inp] + _video_codec_args() + [mp4],
-                   check=True)
+    r = subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", inp] + _codec_args() + [mp4],
+        check=True,
+    )
