@@ -91,6 +91,7 @@ if BLUR > 0:
     except Exception:
         pass
 scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.compression = 0
 try:
     bpy.context.preferences.system.anisotropic_filter = "FILTER_16"   # keeps the stud grid crisp to the horizon
 except Exception:
@@ -552,8 +553,11 @@ for i, fr in enumerate(frames):
         r = rig["root"]
         r.location = st["loc"]
         r.rotation_euler = (0, 0, st["yaw"])
+        sc = st.get("scale", 1.0)
+        r.scale = (sc, sc, sc)
         r.keyframe_insert("location", frame=f)
         r.keyframe_insert("rotation_euler", frame=f)
+        r.keyframe_insert("scale", frame=f)
         r.hide_render = not st.get("vis", True)
         r.keyframe_insert("hide_render", frame=f)
         for part, e in st["joints"].items():

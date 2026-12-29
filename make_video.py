@@ -370,7 +370,7 @@ def main():
         cmd_check(a)
         _record_step_timing(a.name, "check", time.perf_counter() - _t0)
     elif a.cmd == "preview":
-        _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
+        _render(a, ["--res", "540x960", "--samples", "4", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
         rt_p = os.path.join(clip_dir(a.name), "render_timings.json")
         extra = json.load(open(rt_p, encoding="utf8")) if os.path.exists(rt_p) else None
