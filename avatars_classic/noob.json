@@ -1,6 +1,6 @@
 {
   "name": "noob",
-  "role": "noob",
+  "role": "lesser-used NPC (idle: man_idle)",
   "height": 1.0,
   "body_colors": {
     "head": "#F5CD30",
@@ -10,5 +10,6 @@
     "left_leg": "#F5CD30",
     "right_leg": "#F5CD30"
   },
-  "face": "assets/generated/faces_classic/neutral.png"
+  "face": "assets/generated/faces_classic/neutral.png",
+  "order": 10
 }

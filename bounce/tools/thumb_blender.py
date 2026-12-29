@@ -120,14 +120,29 @@ def light_for(fwd):
 face_imgs = {}
 
 
+FACE_ALIASES = {
+    "grin": "triumph", "laugh": "laughing", "joy": "xd_laugh",
+    "blushing": "smug_blep", "love": "puppy_beg", "starstruck": "excited",
+    "rizz": "flirty", "smug": "cocky_side", "sus": "incredulous",
+    "side_eye": "unimpressed", "deadpan": "bored", "blank": "cold",
+    "talk": "confident", "shock": "shocked", "jaw_drop": "wtf",
+    "mindblown": "shock_blush", "sweat": "nervous", "teary": "worried_plead",
+    "cry": "crying", "sob": "crying_sob", "furious": "rage",
+    "evil": "devious", "scream": "excited_yell", "terror": "scared",
+    "sleep": "tired", "scowl": "furious_scowl", "smirk": "devious",
+    "money": "triumph", "cringe": "pain", "worried": "worried_plead",
+}
+
+
 def set_face(rig, fname):
-    if not fname:
+    if not fname or fname in ("neutral", "idle"):
         return
-    p = os.path.join(FACES, fname + ".png")
+    key = fname if os.path.exists(os.path.join(FACES, fname + ".png")) else FACE_ALIASES.get(fname, fname)
+    p = os.path.join(FACES, key + ".png")
     if not os.path.exists(p):
         print("no face", p)
         return
-    img = face_imgs.setdefault(fname, bpy.data.images.load(p, check_existing=True))
+    img = face_imgs.setdefault(key, bpy.data.images.load(p, check_existing=True))
     for slot in rig["parts"]["Head"].material_slots:
         for n in slot.material.node_tree.nodes:
             if n.type == "TEX_IMAGE":
@@ -149,7 +164,7 @@ def build(name, st, loc=(0, 0)):
         j.rotation_euler = e
     set_face(rig, st.get("face"))
     for ob in rig["collection"].objects:
-        if ob.type == "MESH":
+        if ob.type == "MESH" and ob.name.endswith("_Head"):
             for poly in ob.data.polygons:
                 poly.use_smooth = False
     return rig

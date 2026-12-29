@@ -3,7 +3,7 @@
 The easiest way: **tell Claude who you want** ("make a gym coach with a beard and a red shirt"). It runs everything
 below for you. This page is for when you're curious, or want to use your own Roblox clothes.
 
-**12 custom characters come ready to use.** See them all in `assets/cast_lineup.jpg`, or list them:
+**10 upgraded 3D cast characters come ready to use.** See them all in `assets/cast_lineup.jpg`, or list them:
 
 ```
 python make_video.py cast

@@ -48,7 +48,7 @@ cp .env.example keys.env
 # 5. Verify Blender, FFmpeg, Python packages, and download free Kokoro voice models (~340 MB)
 python setup_check.py --fix
 
-# 6. See the bundled 12-character cast
+# 6. See the bundled 10-character upgraded 3D cast
 python make_video.py cast
 
 # 7. Render the tiny built-in setup-test demo (~8 seconds -> bounce/clips/demo/out.mp4)
@@ -70,7 +70,7 @@ New to coding or Blender? Read **[TUTORIAL.md](TUTORIAL.md)** for a beginner-fri
    - Default voice: **Kokoro (`am_adam`)**, `speed: 1.3`, `pitch_semitones: 5.0`, `max_pause: 0.14` (downloads automatically into `.cache/kokoro/` during setup).
    - Optional cloud voices: set `"provider": "edge"` (free Microsoft Edge TTS) or `"provider": "elevenlabs"` (requires `ELEVENLABS_API_KEY` in `keys.env` / `.env`).
    - **Built-in 100% copyright-free audio pack & seamless mix:** `assets/copyright_free/` includes 5 original mood music loops + 12 punchy viral SFX (regenerable anytime via `python audio_tools/build_copyright_free.py`). `audio_tools/mix.py` handles beat-matched cosine crossfade looping, vocal-pocket EQ, smooth fades/ducking, and restrained purposeful SFX placement. Short (`<= 2.0s`) optional `.mp3`/`.wav` clips also work in `assets/sfx/custom/`.
-   - **Built-in visual upgrades:** 34 universal Roblox face expressions (`assets/generated/faces/`), pop-in 3D reaction icons (`"do": "react"`), image-card floating signs (`"image"` + `"yaw"`), gold/red keyword caption highlights, automatic camera impact shake, customizable school/shop branding, and an optional bottom-middle pulsing watermark in `settings.json`.
+   - **Built-in visual upgrades:** 10 sculpted 3D characters (`shxeesh`, `mia`, `max`, `zoe`, `mom`, `dad`, `grandma`, `leo`, `lily`, `noob`) with curvy Woman/Girl & stylized R6 rigs + 3D layered outfits/shoes, **61 universal Roblox face expressions** (`assets/generated/faces/`), pop-in 3D reaction icons (`"do": "react"`), image-card floating signs (`"image"` + `"yaw"`), gold/red keyword caption highlights, automatic camera impact shake, customizable school/shop branding, and an optional bottom-middle pulsing watermark in `settings.json`.
 4. **Validate staging:** `python make_video.py check my_story` (fix all reported issues until `0 problem(s)`).
 5. **Preview & render final:**
    - Quick preview + contact sheets: `python make_video.py preview my_story`

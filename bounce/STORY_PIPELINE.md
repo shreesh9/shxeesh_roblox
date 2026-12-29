@@ -90,8 +90,8 @@ Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer).
 
 ## 0e. Characters
 
-`python make_video.py cast` lists every character (picture: `assets/cast_lineup.jpg`). 12 custom cast characters are installed:
-- **Main cast:** shxeesh (main character, formerly red), mom, dad, mia, leo, max, sam, zoe, lily, bob, grandma, noob.
+`python make_video.py cast` lists every character (picture: `assets/cast_lineup.jpg`). 10 upgraded 3D cast characters are installed (`bob` and `sam` removed):
+- **Main cast hierarchy:** `shxeesh` (lead in every Short), `mia` (Shxeesh's GF), `max` (bully), `zoe` (Max's innocent GF), `mom`, `dad`, `grandma`, `leo` (best friend), `lily` (sister), `noob` (NPC). (`woman_idle` on `mia`/`zoe`/`mom`/`lily`, `man_idle` on `shxeesh`/`max`/`leo`/`noob`).
 
 To add a character: `python new_character.py` (see CHARACTERS.md).
 

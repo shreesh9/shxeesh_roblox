@@ -1,6 +1,6 @@
 {
   "name": "zoe",
-  "role": "zoe",
+  "role": "innocent gf of max (tier 2, curvy woman rig, idle: woman_idle)",
   "height": 1.0,
   "body_colors": {
     "head": "#F5CDB0",
@@ -10,5 +10,6 @@
     "left_leg": "#F5CDB0",
     "right_leg": "#F5CDB0"
   },
-  "face": "assets/generated/faces_classic/neutral.png"
+  "face": "assets/generated/faces_classic/neutral.png",
+  "order": 4
 }

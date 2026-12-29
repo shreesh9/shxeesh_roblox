@@ -408,9 +408,26 @@ for name, rig in rigs.items():
 face_imgs = {}
 
 
+FACE_ALIASES = {
+    "grin": "triumph", "laugh": "laughing", "joy": "xd_laugh",
+    "blushing": "smug_blep", "love": "puppy_beg", "starstruck": "excited",
+    "rizz": "flirty", "smug": "cocky_side", "sus": "incredulous",
+    "side_eye": "unimpressed", "deadpan": "bored", "blank": "cold",
+    "talk": "confident", "shock": "shocked", "jaw_drop": "wtf",
+    "mindblown": "shock_blush", "sweat": "nervous", "teary": "worried_plead",
+    "cry": "crying", "sob": "crying_sob", "furious": "rage",
+    "evil": "devious", "scream": "excited_yell", "terror": "scared",
+    "sleep": "tired", "scowl": "furious_scowl", "smirk": "devious",
+    "money": "triumph", "cringe": "pain", "worried": "worried_plead",
+}
+
+
 def face_image(fname):
+    if not fname or fname in ("neutral", "idle"):
+        return None
     if fname not in face_imgs:
-        p = os.path.join(FACES, fname + ".png")
+        key = fname if os.path.exists(os.path.join(FACES, fname + ".png")) else FACE_ALIASES.get(fname, fname)
+        p = os.path.join(FACES, key + ".png")
         face_imgs[fname] = bpy.data.images.load(p, check_existing=True) if os.path.exists(p) else None
     return face_imgs[fname]
 

@@ -37,12 +37,27 @@
     "show_sec": 2.0,
     "fade_sec": 0.35
   },
+  "cast": {
+    "order": ["shxeesh", "mia", "max", "zoe", "mom", "dad", "grandma", "leo", "lily", "noob"],
+    "man_idle": ["shxeesh", "max", "leo", "noob"],
+    "woman_idle": ["mia", "zoe", "mom", "lily"]
+  },
   "faces": {
     "dir": "assets/generated/faces",
+    "woman_idle": "woman_idle",
+    "man_idle": "man_idle",
+    "hero_originals": ["hero_shxeesh", "hero_mia", "hero_max", "hero_zoe"],
     "allow_custom_expressions": true,
     "custom_expressions": [
-      "rizz", "sweat", "deadpan", "jaw_drop", "cringe",
-      "money", "starstruck", "side_eye", "mindblown", "laugh"
+      "xd_laugh", "squint_awkward", "smug_blep", "shock_blush", "stare_blush",
+      "puppy_beg", "chaotic_blep", "dizzy", "shy_uwu", "unimpressed",
+      "cat_frown", "cocky_side", "angry_pout", "furious_scowl", "worried_plead",
+      "crying_sob", "happy_blep", "excited_yell", "confused_sweat", "sad_dot",
+      "happy", "sad", "angry", "confused", "pleased", "pain", "scared", "serious",
+      "silly", "flirty", "nervous", "tired", "shocked", "irritated", "wtf", "rage",
+      "disgusted", "confident", "drunk", "concerned", "curious", "pouty", "sick",
+      "laughing", "embarrassed", "incredulous", "bored", "snooty", "cold", "calm",
+      "crying", "devious", "pensive", "excited", "triumph"
     ]
   },
   "branding": {
@@ -51,7 +66,7 @@
     "school_name": "SHREESH SCHOOL",
     "pizza_shop_name": "SHREESH PIZZA",
     "preferred_sign_names": [
-      "shreesh", "SHREESH SCHOOL", "SHREESH PIZZA", "MIA", "ZOE", "SAM", "LEO", "GRANDMA", "NOOB"
+      "shreesh", "SHREESH SCHOOL", "SHREESH PIZZA", "MIA", "MAX", "ZOE", "LEO", "LILY", "GRANDMA", "NOOB"
     ]
   },
   "captions": {

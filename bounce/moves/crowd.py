@@ -16,7 +16,7 @@ import walk as W
 import act as A
 import sit as SI
 
-EXTRAS = ["mia", "leo", "max", "sam", "zoe", "lily", "bob", "noob", "dad", "mom", "grandma"]
+EXTRAS = ["mia", "leo", "max", "zoe", "lily", "noob", "dad", "mom", "grandma"]
 _count = {}
 
 
