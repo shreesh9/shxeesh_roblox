@@ -592,7 +592,7 @@ def sheet(fdir, out, fps, per=None, cols=6, w=180):
 def _has_nvenc():
     try:
         r = subprocess.run(
-            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=64x64:d=0.05",
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=256x256:d=0.05",
              "-c:v", "h264_nvenc", "-f", "null", "-"],
             capture_output=True, text=True,
         )
@@ -603,7 +603,7 @@ def _has_nvenc():
 
 def _codec_args():
     if _has_nvenc():
-        return ["-c:v", "h264_nvenc", "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-cq", "15", "-b:v", "0",
+        return ["-c:v", "h264_nvenc", "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-cq", "16", "-b:v", "0",
                 "-spatial_aq", "1", "-temporal_aq", "1", "-rc-lookahead", "24", "-pix_fmt", "yuv420p"]
     return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium"]
 
