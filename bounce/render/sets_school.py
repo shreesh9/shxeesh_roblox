@@ -628,7 +628,7 @@ def school_front(rng, lk):
         B.box((0, Y0 + 1.0 + k * 1.0, 0.25 + k * 0.4), (14.0 - k * 0.0, 2.0, 0.5 + k * 0.8), concrete)
     B.box((0, Y0 + 0.3, 15.0), (30.0, 0.3, 4.0), mat("school_sign", "#1d4ed8", 0.5))
     B.build()
-    text(_brand("school_name", "SHXEESH SCHOOL"), (0, Y0 + 0.5, 15.0), 2.2, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
+    text(_brand("school_name", "SHREESH SCHOOL"), (0, Y0 + 0.5, 15.0), 2.2, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
     # grounds between the road and the school: hedges, flagpole, sign, trees, bike rack, bus
     flag = Batch("flag")
     flag.box((-22.0, -29.0, 9.0), (0.35, 0.35, 18.0), mat("pole", "#d9dde5", 0.3))

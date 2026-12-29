@@ -47,10 +47,11 @@
   },
   "branding": {
     "channel": "shxeesh",
-    "school_name": "SHXEESH SCHOOL",
-    "pizza_shop_name": "SHXEESH PIZZA",
+    "sign_brand": "shreesh",
+    "school_name": "SHREESH SCHOOL",
+    "pizza_shop_name": "SHREESH PIZZA",
     "preferred_sign_names": [
-      "shxeesh", "SHXEESH SCHOOL", "MIA", "ZOE", "SAM", "LEO", "GRANDMA", "NOOB"
+      "shreesh", "SHREESH SCHOOL", "SHREESH PIZZA", "MIA", "ZOE", "SAM", "LEO", "GRANDMA", "NOOB"
     ]
   },
   "captions": {
@@ -65,12 +66,16 @@
     "impact_shake_dur": 0.24
   },
   "story": {
+    "batch_size": 10,
     "min_seconds": 30,
     "max_seconds": 40,
     "target_seconds": 30,
     "duration_scope": "final_video_total",
     "seamless_loop": true,
-    "loop_style": "end_loops_to_in_this_town"
+    "loop_style": "end_loops_to_in_this_town",
+    "hud_rule_banner": false,
+    "auto_cleanup_clips": true,
+    "bespoke_props_required": true
   },
   "blender": "",
   "render_jobs": 3

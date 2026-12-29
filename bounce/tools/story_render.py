@@ -72,7 +72,8 @@ os.makedirs(fdir, exist_ok=True)
 for f in glob.glob(os.path.join(fdir, "*.png")):
     os.remove(f)
 import foley  # noqa: E402
-sfx, pairs, amb = [], [], []
+sfx, pairs, amb, post_fx = [], [], [], []
+POST_EFFECT_KINDS = {"flash", "vignette", "speed_lines", "glitch", "rule_banner", "chat_bubble"}
 prev_set = None
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)
@@ -91,6 +92,14 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     for e in bake.get("effects", []):
         if e["kind"] == "sfx":
             sfx.append([round(base + e["t"], 3), e["name"], e.get("gain", 1.0), e.get("dur")])
+        elif e["kind"] in POST_EFFECT_KINDS:
+            pe = dict(e)
+            pe["t"] = base + float(pe.get("t", 0.0))
+            if "t0" in pe:
+                pe["t0"] = base + float(pe["t0"])
+            if "t1" in pe:
+                pe["t1"] = base + float(pe["t1"])
+            post_fx.append(pe)
 if args.grade != "none":
     import grade
     grade.grade_files(pairs, args.grade)
@@ -115,7 +124,7 @@ for k, w in enumerate(words):
     text = w.strip('".,!?;:¿¡').lower()
     if text:
         caps.append([t0, t1, text, "word"])
-data = dict(fps=FPS, captions=caps, effects=[])
+data = dict(fps=FPS, captions=caps, effects=post_fx)
 post.captions(fdir, data)
 
 # ------------------------------------------------------------------ 4. audio + encode

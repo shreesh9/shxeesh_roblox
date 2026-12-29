@@ -16,6 +16,8 @@ import glob
 import math
 import os
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -45,6 +47,7 @@ WORD_FONTS = [(os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf"), (700, 1
 STYLES["word"] = dict(fonts=WORD_FONTS, cap=34.0 / 540, base=0.61, pitch=56 / 960, stroke=5.0 / 540, track=0.0,
                       wrap=0.9, color=(255, 255, 255), pop=True)
 _font_cache = {}
+_font_lock = threading.Lock()
 
 
 def _setvar(f, var):
@@ -55,25 +58,26 @@ def _setvar(f, var):
 
 
 def _font(style, cap_px):
-    """Font whose capital H is cap_px tall."""
+    """Font whose capital H is cap_px tall (thread-safe cache)."""
     key = (style, cap_px)
-    if key in _font_cache:
-        return _font_cache[key]
-    for path, var in STYLES[style]["fonts"]:
-        if not os.path.exists(path):
-            continue
-        try:
-            f = ImageFont.truetype(path, 100)
-            _setvar(f, var)
-            b = f.getbbox("H")
-            size = max(6, int(round(100 * cap_px / (b[3] - b[1]))))
-            f = ImageFont.truetype(path, size)
-            _setvar(f, var)
-            _font_cache[key] = f
-            return f
-        except Exception:
-            continue
-    raise RuntimeError("no caption font found")
+    with _font_lock:
+        if key in _font_cache:
+            return _font_cache[key]
+        for path, var in STYLES[style]["fonts"]:
+            if not os.path.exists(path):
+                continue
+            try:
+                f = ImageFont.truetype(path, 100)
+                _setvar(f, var)
+                b = f.getbbox("H")
+                size = max(6, int(round(100 * cap_px / (b[3] - b[1]))))
+                f = ImageFont.truetype(path, size)
+                _setvar(f, var)
+                _font_cache[key] = f
+                return f
+            except Exception:
+                continue
+        raise RuntimeError("no caption font found")
 
 
 def _advances(font, text, track_px):
@@ -143,21 +147,27 @@ def _render(img, items, color, shadow=True):
 _GOLD_WORDS = {
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "hundred", "thousand",
     "million", "billion", "rizz", "castle", "boom", "undefeated", "gold", "win", "rich", "forever",
-    "shxeesh", "diamond", "legend", "boss", "crown",
+    "shxeesh", "shreesh", "diamond", "legend", "boss", "crown",
 }
 _HOT_WORDS = {
     "zero", "love", "dead", "die", "died", "trap", "trapped", "panic", "sink", "sinks", "sank", "fall", "falls",
     "rumbling", "shrank", "goblin", "debt", "never", "stop", "scream", "terror", "fail", "cry", "freeze",
-    "freezes", "froze", "cursed", "doom", "doomed",
+    "freezes", "froze", "frozen", "vanish", "vanished", "stuck", "cursed", "doom", "doomed",
 }
+
+_CAP_CFG_VAL = None
 
 
 def _cap_cfg():
+    global _CAP_CFG_VAL
+    if _CAP_CFG_VAL is not None:
+        return _CAP_CFG_VAL
     import sys
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     import settings
-    return settings.load().get("captions") or {}
+    _CAP_CFG_VAL = settings.load().get("captions") or {}
+    return _CAP_CFG_VAL
 
 
 def _word_accent(text, style, default_color):
@@ -296,27 +306,233 @@ def _watermark_layer(size, t=0.0):
     return layer
 
 
+def _hex_rgb(c, default=(255, 255, 255)):
+    if not c:
+        return default
+    h = str(c).lstrip("#")
+    if len(h) != 6:
+        return default
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+_VIG_CACHE = {}
+_BANNER_CACHE = {}
+_FX_LOCK = threading.Lock()
+
+
+def _vignette_layer(size, color_hex, strength):
+    key = (size, color_hex, round(float(strength), 3))
+    with _FX_LOCK:
+        if key in _VIG_CACHE:
+            return _VIG_CACHE[key]
+        W, H = size
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        nx = (xx / W - 0.5) * 2.0
+        ny = (yy / H - 0.5) * 2.0
+        r = np.sqrt(nx * nx + ny * ny)
+        # Keep center clean (r <= 0.52 untouched), smooth ramp out to corners
+        m = np.clip((r - 0.52) / 0.85, 0.0, 1.0)
+        alpha = ((m * m * (3.0 - 2.0 * m)) * min(0.95, float(strength)) * 255.0).astype(np.uint8)
+        rc, gc, bc = _hex_rgb(color_hex, (6, 10, 22))
+        arr = np.zeros((H, W, 4), dtype=np.uint8)
+        arr[..., 0] = rc
+        arr[..., 1] = gc
+        arr[..., 2] = bc
+        arr[..., 3] = alpha
+        im = Image.fromarray(arr, "RGBA")
+        _VIG_CACHE[key] = im
+        return im
+
+
+def _apply_vignette(img, vignettes, t):
+    for e in vignettes:
+        t0 = float(e.get("t0", e.get("t", 0.0)))
+        t1 = float(e.get("t1", t0 + float(e.get("dur", 1.5))))
+        if not (t0 <= t <= t1):
+            continue
+        fade = min(0.25, (t1 - t0) * 0.25)
+        env = 1.0
+        if fade > 1e-4:
+            if t - t0 < fade:
+                env = (t - t0) / fade
+            elif t1 - t < fade:
+                env = (t1 - t) / fade
+        strength = float(e.get("strength", 0.48)) * env
+        if e.get("pulse"):
+            strength *= 0.65 + 0.35 * math.sin((t - t0) * float(e.get("freq", 7.0)))
+        if strength > 0.01:
+            img.alpha_composite(_vignette_layer(img.size, e.get("color", "#050814"), strength))
+
+
+def _apply_speed_lines(img, speeds, t, fps):
+    W, H = img.size
+    for e in speeds:
+        t0 = float(e.get("t0", e.get("t", 0.0)))
+        t1 = float(e.get("t1", t0 + float(e.get("dur", 0.8))))
+        if not (t0 <= t <= t1):
+            continue
+        fade = min(0.12, (t1 - t0) * 0.25)
+        env = 1.0
+        if fade > 1e-4:
+            if t - t0 < fade:
+                env = (t - t0) / fade
+            elif t1 - t < fade:
+                env = (t1 - t) / fade
+        alpha = int(round(255 * float(e.get("alpha", 0.42)) * env))
+        if alpha <= 2:
+            continue
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        col = _hex_rgb(e.get("color", "#ffffff")) + (alpha,)
+        n = int(e.get("density", 28))
+        step = int(round(t * fps)) // 2
+        cx, cy = W * 0.5, H * 0.46
+        r_outer = math.hypot(W, H) * 0.68
+        r_inner_base = min(W, H) * 0.44
+        w_ang = 0.014
+        for i in range(n):
+            ang = 2 * math.pi * (i + 0.37 * ((step * 7 + i * 13) % 5) / 5.0) / n
+            ri = r_inner_base * (0.94 + 0.22 * (((i * 19 + step * 3) % 7) / 6.0))
+            p0 = (cx + math.cos(ang) * ri, cy + math.sin(ang) * ri)
+            p1 = (cx + math.cos(ang - w_ang) * r_outer, cy + math.sin(ang - w_ang) * r_outer)
+            p2 = (cx + math.cos(ang + w_ang) * r_outer, cy + math.sin(ang + w_ang) * r_outer)
+            d.polygon([p0, p1, p2], fill=col)
+        img.alpha_composite(layer)
+
+
+def _apply_glitch(img, glitches, t, fps):
+    W, H = img.size
+    for e in glitches:
+        t0 = float(e.get("t0", e.get("t", 0.0)))
+        t1 = float(e.get("t1", t0 + float(e.get("dur", 0.14))))
+        if not (t0 <= t <= t1):
+            continue
+        strength = float(e.get("strength", 1.0))
+        shift = max(3, int(round(W * 0.012 * strength)))
+        arr = np.array(img)
+        out = arr.copy()
+        out[:, shift:, 0] = arr[:, :-shift, 0]    # subtle red shift right
+        out[:, :-shift, 2] = arr[:, shift:, 2]    # subtle blue shift left
+        fr_idx = int(round(t * fps))
+        rng = np.random.default_rng(101 + fr_idx)
+        for _ in range(3):
+            y0 = int(rng.integers(int(H * 0.12), int(H * 0.85)))
+            bh = int(rng.integers(max(6, H // 90), max(14, H // 36)))
+            dx = int(rng.integers(-shift * 2, shift * 2 + 1))
+            y1 = min(H, y0 + bh)
+            out[y0:y1] = np.roll(out[y0:y1], dx, axis=1)
+        img = Image.fromarray(out, "RGBA")
+    return img
+
+
+def _banner_stamp(W, H, title, subtitle, accent_hex):
+    key = (W, H, title, subtitle, accent_hex)
+    with _FX_LOCK:
+        if key in _BANNER_CACHE:
+            return _BANNER_CACHE[key]
+        f_title = _font("title", round(W * 0.036))
+        f_sub = _font("sub", round(W * 0.028)) if subtitle else None
+        tw = _advances(f_title, title, -0.02 * f_title.size)[1]
+        sw = _advances(f_sub, subtitle, -0.015 * f_sub.size)[1] if f_sub else 0.0
+        pad_x = max(18, int(round(W * 0.032)))
+        pad_y = max(10, int(round(H * 0.011)))
+        bar_w = max(6, int(round(W * 0.010)))
+        bw = min(int(W * 0.86), int(round(max(tw, sw) + pad_x * 2 + bar_w)))
+        bh = int(round(f_title.size + (f_sub.size * 1.35 if f_sub else 0) + pad_y * 2.1))
+        rad = max(12, bh // 5)
+        stamp = Image.new("RGBA", (bw + 20, bh + 20), (0, 0, 0, 0))
+        d = ImageDraw.Draw(stamp)
+        ac = _hex_rgb(accent_hex, (250, 204, 21))
+        # Soft drop shadow
+        sh = Image.new("RGBA", stamp.size, (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        sd.rounded_rectangle((12, 14, bw + 12, bh + 14), radius=rad, fill=(0, 0, 0, 140))
+        stamp.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(4, W // 180))))
+        d = ImageDraw.Draw(stamp)
+        d.rounded_rectangle((10, 10, bw + 10, bh + 10), radius=rad, fill=(10, 15, 28, 216),
+                            outline=ac + (235,), width=max(2, W // 360))
+        # Accent left bar inside badge
+        d.rounded_rectangle((16, 16, 16 + bar_w, bh + 4), radius=max(3, bar_w // 2), fill=ac + (255,))
+        tx = 16 + bar_w + pad_x * 0.55
+        ty = 10 + pad_y * 0.85 + f_title.size * 0.82
+        d.text((tx, ty), title, font=f_title, anchor="ls", fill=ac + (255,))
+        if f_sub:
+            d.text((tx, ty + f_sub.size * 1.32), subtitle, font=f_sub, anchor="ls", fill=(248, 250, 252, 245))
+        _BANNER_CACHE[key] = (stamp, (W - bw) // 2 - 10, int(round(H * 0.082)) - 10)
+        return _BANNER_CACHE[key]
+
+
+def _apply_rule_banners(img, banners, t):
+    W, H = img.size
+    for e in banners:
+        t0 = float(e.get("t0", e.get("t", 0.0)))
+        t1 = float(e.get("t1", t0 + float(e.get("dur", 2.4))))
+        if not (t0 <= t <= t1):
+            continue
+        fade = 0.14
+        vis = 1.0
+        if t - t0 < fade:
+            vis = (t - t0) / fade
+        elif t1 - t < fade:
+            vis = (t1 - t) / fade
+        vis = max(0.0, min(1.0, vis))
+        if vis <= 0.02:
+            continue
+        stamp, bx, by = _banner_stamp(W, H, e.get("title", "TOWN RULE"), e.get("subtitle", ""),
+                                      e.get("accent", "#facc15"))
+        if vis < 0.999:
+            r, g, b, a = stamp.split()
+            stamp = Image.merge("RGBA", (r, g, b, a.point(lambda p: int(round(p * vis)))))
+        img.alpha_composite(stamp, (bx, by))
+
+
 def captions(fdir, data, watermark=True):
-    """Burn flash effects, captions, and (optionally) global-time watermark into the rendered frames (in place)."""
+    """Burn post-FX, flashes, captions, and (optionally) global-time watermark into rendered frames in parallel."""
     caps = data.get("captions") or []
-    flashes = [e for e in (data.get("effects") or []) if e.get("kind") == "flash"]
+    effects = data.get("effects") or []
+    flashes = [e for e in effects if e.get("kind") == "flash"]
+    vignettes = [e for e in effects if e.get("kind") == "vignette"]
+    speeds = [e for e in effects if e.get("kind") == "speed_lines"]
+    glitches = [e for e in effects if e.get("kind") == "glitch"]
+    banners = []  # rule_banner disabled by default: user rejected 2D HUD rule boxes as cheap-looking
+    if effects and any(e.get("kind") == "rule_banner" for e in effects):
+        import sys
+        if ROOT not in sys.path:
+            sys.path.insert(0, ROOT)
+        import settings as _settings
+        if (_settings.load().get("story") or {}).get("hud_rule_banner", False):
+            banners = [e for e in effects if e.get("kind") == "rule_banner"]
     frames = sorted(glob.glob(os.path.join(fdir, "*.png")))
     if not frames:
         return
     sample_sz = Image.open(frames[0]).size
     wm_spec = _watermark_spec(sample_sz) if watermark else None
-    if not caps and not flashes and wm_spec is None:
+    if not caps and not flashes and not vignettes and not speeds and not glitches and not banners and wm_spec is None:
         return
+    _cap_cfg()
     fps = data["fps"]
     t_offset = float(data.get("t0", 0.0) or 0.0)
-    for f in frames:
+
+    def _burn_one(f):
         t = t_offset + (int(os.path.basename(f)[:-4]) - 1) / fps
         live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
         fa, fcol = _flash_alpha(flashes, t)
         wm_vis = _watermark_vis(t, wm_spec[2]) if wm_spec is not None else 0.0
-        if not live and fa <= 0 and wm_vis <= 0.01:
-            continue
+        has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in vignettes)
+        has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in speeds)
+        has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in glitches)
+        has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in banners)
+        if not live and fa <= 0 and wm_vis <= 0.01 and not (has_vig or has_spd or has_glt or has_ban):
+            return
         img = Image.open(f).convert("RGBA")
+        if has_glt:
+            img = _apply_glitch(img, glitches, t, fps)
+        if has_vig:
+            _apply_vignette(img, vignettes, t)
+        if has_spd:
+            _apply_speed_lines(img, speeds, t, fps)
+        if has_ban:
+            _apply_rule_banners(img, banners, t)
         if fa > 0:
             img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
         if live:
@@ -328,6 +544,10 @@ def captions(fdir, data, watermark=True):
                 stamp = Image.merge("RGBA", (r, g, b, a.point(lambda p: int(round(p * wm_vis)))))
             img.alpha_composite(stamp, pos)
         img.convert("RGB").save(f)
+
+    workers = max(1, min(12, (os.cpu_count() or 4) - 1))
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        list(ex.map(_burn_one, frames))
 
 
 def sheet(fdir, out, fps, per=None, cols=6, w=180):
@@ -351,5 +571,18 @@ def sheet(fdir, out, fps, per=None, cols=6, w=180):
 
 
 def encode(fdir, mp4, fps):
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", os.path.join(fdir, "%04d.png"),
-                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", mp4], check=True)
+    """High-quality GPU NVENC encode on RTX GPUs with automatic lossless-grade fallback to libx264."""
+    inp = os.path.join(fdir, "%04d.png")
+    nvenc_cmd = [
+        "ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", inp,
+        "-c:v", "h264_nvenc", "-preset", "p7", "-tune", "hq", "-rc", "vbr", "-cq", "15", "-b:v", "0",
+        "-spatial_aq", "1", "-temporal_aq", "1", "-rc-lookahead", "24", "-pix_fmt", "yuv420p", mp4,
+    ]
+    r = subprocess.run(nvenc_cmd, capture_output=True, text=True)
+    if r.returncode == 0 and os.path.exists(mp4) and os.path.getsize(mp4) > 10_000:
+        return
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-framerate", str(fps), "-i", inp,
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium", mp4],
+        check=True,
+    )

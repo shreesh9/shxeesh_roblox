@@ -424,6 +424,13 @@ def girth_to(a, t, g, dur=0.35):
     a.girth_keys.append((t, max(0.0, min(1.0, g)), dur))
 
 
+def scale_to(a, t, sc, dur=0.32):
+    """Smoothly scale the whole character from feet origin (`scale_start` -> `sc`)."""
+    if not hasattr(a, "scale_keys"):
+        a.scale_keys = [(0.0, getattr(a, "scale_start", 1.0), 0.0)]
+    a.scale_keys.append((t, max(0.18, min(2.4, float(sc))), dur))
+
+
 def sink_to(a, t, depth, dur=0.35):
     if not hasattr(a, "sink_keys"):
         a.sink_keys, a.sink_start = [], getattr(a, "sink_start", 0.0)
@@ -479,6 +486,10 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].fly_start = float(h)
             fly_to(actors[name], 0.0, float(h), 0.0)
+    for name, sc in (b.get("scales") or {}).items():     # "scales": {"leo": 1.45} = starts beat at that height
+        if name in actors:
+            actors[name].scale_start = float(sc)
+            scale_to(actors[name], 0.0, float(sc), 0.0)
     at = lambda v: _at(b, v, T0)  # noqa: E731
     dur = S.duration
     busy, falls, walkers, reactions = set(), [], [], []
@@ -586,6 +597,15 @@ def build_beat(plan, i):
             S.effect(t, "dust", pos=(px, py, 0.0), n=8, spread=1.8)
             S.effect(t, "sfx", name="boing", gain=0.6)
             S.effect(t + 0.1, "sparkle", pos=(px, py, 4.5), n=2, area=1.0)
+            reactions.append((t, a))
+        elif verb == "scale":                        # {"to": 0.45..1.8, "dur": 0.32}
+            scale_to(a, t, d.get("to", 1.0), d.get("dur", 0.32))
+            if d.get("face"):
+                a.face(t, d["face"])
+            if d.get("sparkle"):
+                S.effect(t, "sparkle", pos=(a.value("root.x", t), a.value("root.y", t), 3.0), n=3, area=0.8)
+            if d.get("sfx"):
+                S.effect(t, "sfx", name=d["sfx"], gain=d.get("gain", 0.65))
             reactions.append((t, a))
         elif verb == "react":                        # {"icon": "heart"|"bang"|"question"|"sweat"|"dollar"|"lightning", "dur", "side"}
             raw_icon = d.get("icon", "bang")
@@ -878,6 +898,23 @@ def build_beat(plan, i):
         bus_pass(S, at(b["bus"]), direction=b.get("bus_dir", 1))
     for name, tt, g in b.get("sfx", []):
         S.effect(at(tt), "sfx", name=name, gain=g)
+    for fx in b.get("fx", []):
+        kind = fx.get("kind")
+        if not kind:
+            continue
+        ev = dict(fx)
+        ev["t"] = at(ev["at"]) if "at" in ev else float(ev.get("t", 0.0))
+        if "until" in ev:
+            ev["t1"] = at(ev["until"])
+            ev["t0"] = ev["t"]
+        if "t0" in ev and isinstance(ev["t0"], str):
+            ev["t0"] = at(ev["t0"])
+        if "t1" in ev and isinstance(ev["t1"], str):
+            ev["t1"] = at(ev["t1"])
+        if "on" in ev and ev["on"] in actors and "pos" not in ev:
+            act_o = actors[ev["on"]]
+            ev["pos"] = [act_o.value("root.x", ev["t"]), act_o.value("root.y", ev["t"]), float(ev.get("z", 2.5))]
+        S.effect(ev["t"], kind, **{k: v for k, v in ev.items() if k not in ("kind", "t", "at", "until", "on", "z")})
     # shots
     group = list(actors.values())
     if b.get("shots"):

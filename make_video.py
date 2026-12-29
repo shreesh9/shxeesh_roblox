@@ -126,10 +126,12 @@ def _hook_action(S, secs=1.0, fps=24):
     fr = S.bake(fps)["frames"][:int(secs * fps)]
     people = size = 0.0
     for n in fr[0]["actors"]:
-        p0, g0 = fr[0]["actors"][n]["loc"], fr[0]["actors"][n].get("girth", 0.0)
+        p0 = fr[0]["actors"][n]["loc"]
+        g0 = fr[0]["actors"][n].get("girth", 0.0)
+        s0 = fr[0]["actors"][n].get("scale", 1.0)
         for f in fr:
             people = max(people, math.dist(p0, f["actors"][n]["loc"]))
-            size = max(size, abs(f["actors"][n].get("girth", 0.0) - g0))
+            size = max(size, abs(f["actors"][n].get("girth", 0.0) - g0), abs(f["actors"][n].get("scale", 1.0) - s0))
     props = 0.0
     for p in S.props:
         if p.get("path") and len(p["path"]) > 1:
@@ -187,7 +189,32 @@ def cmd_check(a):
     print("\n%d problem(s)" % bad)
 
 
-def _export_final(name):
+def _verify_mp4(path):
+    """Verify the copied MP4 is non-empty and contains valid video + audio streams."""
+    if not os.path.exists(path) or os.path.getsize(path) < 100_000:
+        return False, "output file missing or too small"
+    try:
+        r = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", path],
+            capture_output=True, text=True, check=True,
+        )
+        kinds = {line.strip() for line in r.stdout.splitlines() if line.strip()}
+        if "video" not in kinds or "audio" not in kinds:
+            return False, f"missing streams in {path}: {sorted(kinds)}"
+        return True, "ok"
+    except Exception as exc:
+        return False, str(exc)
+
+
+def _clean_clip_dir(name):
+    import shutil
+    d = clip_dir(name)
+    if os.path.isdir(d):
+        shutil.rmtree(d)
+        print("cleaned temporary clip cache ->", d)
+
+
+def _export_final(name, cleanup=True):
     import shutil
     src = os.path.join(clip_dir(name), "out.mp4")
     if os.path.exists(src):
@@ -195,7 +222,14 @@ def _export_final(name):
         os.makedirs(dst_dir, exist_ok=True)
         dst = os.path.join(dst_dir, name + ".mp4")
         shutil.copy2(src, dst)
+        if os.path.getsize(dst) != os.path.getsize(src):
+            raise RuntimeError(f"Export size mismatch for {dst}")
+        ok, msg = _verify_mp4(dst)
+        if not ok:
+            raise RuntimeError(f"Export verification failed ({msg}); keeping {clip_dir(name)}")
         print("saved final Short ->", dst)
+        if cleanup:
+            _clean_clip_dir(name)
 
 
 def _render(a, extra):
@@ -242,7 +276,7 @@ def cmd_cast():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo"])
+    ap.add_argument("cmd", choices=["new", "voice", "check", "preview", "final", "post", "dub", "cast", "demo", "clean"])
     ap.add_argument("name", nargs="?")
     ap.add_argument("--script")
     ap.add_argument("--text")
@@ -250,6 +284,7 @@ def main():
     ap.add_argument("--jobs", default=None)
     ap.add_argument("--redo", action="store_true", help="voice: make a new voice even if one exists")
     ap.add_argument("--final", action="store_true", help="demo: full quality 1080x1920")
+    ap.add_argument("--keep-clips", action="store_true", help="final/post: keep bounce/clips/<name> after exporting to ALL SHORTS")
     a = ap.parse_args()
     if a.cmd == "cast":
         return cmd_cast()
@@ -259,6 +294,14 @@ def main():
         a.jobs = str(settings.load().get("render_jobs", 3))
     if a.cmd == "demo":
         return cmd_demo(a)
+    if a.cmd == "clean":
+        if a.name:
+            _clean_clip_dir(a.name)
+        else:
+            for item in os.listdir(CLIPS):
+                if os.path.isdir(os.path.join(CLIPS, item)):
+                    _clean_clip_dir(item)
+        return
     if not a.name:
         ap.error("give the video's name, e.g.  python make_video.py %s my_video" % a.cmd)
     if a.cmd == "new":
@@ -272,13 +315,12 @@ def main():
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
     elif a.cmd == "final":
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
-        _export_final(a.name)
+        _export_final(a.name, cleanup=not a.keep_clips)
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":
         _render(a, ["--only-post"])
-        if os.path.exists(os.path.join(ROOT, "ALL SHORTS", a.name + ".mp4")):
-            _export_final(a.name)
+        _export_final(a.name, cleanup=not a.keep_clips)
 
 
 if __name__ == "__main__":

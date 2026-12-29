@@ -32,7 +32,10 @@ def _evidence(b):
         v = d.get("do")
         ev.add("verb:" + str(v))
         if v == "hold":
-            ev.add("held:" + d.get("item", "phone"))
+            item = d.get("item", "phone")
+            ev.add("held:" + item)
+            if item == "phone_dead":
+                ev.add("held:phone")
             ev.add("held:*")
         if v == "selfie":
             ev.add("held:phone")

@@ -753,6 +753,76 @@ def outlet(k):
     k.box((0.70, 0.06, 0.16), (0, 0.40, 0.90), "#ef4444", emit=1.2, bevel=0.02)
 
 
+def phone_dead(k):
+    """Smartphone with cracked dark screen and glowing red empty-battery alert."""
+    k.box((0.55, 0.12, 0.95), (0, 0, 0.475), "#111827", rough=0.28, bevel=0.03)
+    k.box((0.46, 0.03, 0.80), (0, 0.06, 0.48), "#090d16", rough=0.15, bevel=0.01)
+    # empty battery outline + red low sliver
+    k.box((0.22, 0.02, 0.38), (0, 0.075, 0.48), "#334155", bevel=0.005)
+    k.box((0.16, 0.025, 0.07), (0, 0.082, 0.34), "#ef4444", emit=2.2, bevel=0.005)
+    k.box((0.08, 0.02, 0.04), (0, 0.075, 0.69), "#ef4444", emit=1.6, bevel=0.005)
+    # subtle screen crack diagonal
+    k.box((0.02, 0.02, 0.45), (0.04, 0.08, 0.50), "#94a3b8", rot=(0, 32, 0), emit=0.25, bevel=0.0)
+
+
+def party_popper(k):
+    """Striped New Year party popper cone held in hand."""
+    k.cyl(0.06, 0.95, (0, 0, 0.48), "#facc15", r2=0.24, sides=18, rough=0.35, bevel=0.02)
+    k.cyl(0.18, 0.14, (0, 0, 0.72), "#ec4899", r2=0.21, sides=18, bevel=0.01)
+    k.cyl(0.11, 0.12, (0, 0, 0.36), "#38bdf8", r2=0.14, sides=18, bevel=0.01)
+    k.sphere(0.10, (0, 0, 1.00), "#f43f5e", emit=1.1)
+
+
+def countdown_board(k):
+    """Freestanding New Year's Eve town countdown tower with glowing 11:59 red/gold header."""
+    for sx in (-2.7, 2.7):
+        k.box((0.55, 0.55, 7.8), (sx, 0, 3.9), "#1e293b", rough=0.4, bevel=0.06)
+        k.box((0.85, 0.85, 0.45), (sx, 0, 0.22), "#475569", bevel=0.06)
+    k.box((6.4, 0.72, 3.2), (0, 0, 6.6), "#0f172a", rough=0.35, bevel=0.12)      # main display housing
+    k.box((6.7, 0.54, 3.5), (0, -0.04, 6.6), "#facc15", emit=1.2, bevel=0.12)   # gold neon bezel
+    k.box((5.7, 0.08, 2.5), (0, 0.38, 6.6), "#020617", bevel=0.04)              # dark screen face
+    # glowing 11:59 LED blocks on +y face (seen from +y camera, screen-left is +x, screen-right is -x)
+    col_on = "#ef4444"
+    for cx in (1.9, 1.2):                                                         # "1 1"
+        k.box((0.20, 0.08, 1.45), (cx, 0.42, 6.55), col_on, emit=2.6, bevel=0.02)
+    for cz in (6.85, 6.25):                                                       # ":"
+        k.box((0.18, 0.08, 0.20), (0.45, 0.42, cz), "#fde047", emit=2.8, bevel=0.02)
+    # "5"
+    k.box((0.82, 0.08, 0.20), (-0.45, 0.42, 7.18), col_on, emit=2.6, bevel=0.02)
+    k.box((0.20, 0.08, 0.60), (-0.14, 0.42, 6.88), col_on, emit=2.6, bevel=0.02)
+    k.box((0.82, 0.08, 0.20), (-0.45, 0.42, 6.55), col_on, emit=2.6, bevel=0.02)
+    k.box((0.20, 0.08, 0.62), (-0.76, 0.42, 6.24), col_on, emit=2.6, bevel=0.02)
+    k.box((0.82, 0.08, 0.20), (-0.45, 0.42, 5.93), col_on, emit=2.6, bevel=0.02)
+    # "9"
+    k.box((0.82, 0.08, 0.20), (-1.75, 0.42, 7.18), col_on, emit=2.6, bevel=0.02)
+    k.box((0.20, 0.08, 0.62), (-1.44, 0.42, 6.87), col_on, emit=2.6, bevel=0.02)
+    k.box((0.20, 0.08, 1.45), (-2.06, 0.42, 6.55), col_on, emit=2.6, bevel=0.02)
+    k.box((0.82, 0.08, 0.20), (-1.75, 0.42, 6.55), col_on, emit=2.6, bevel=0.02)
+    k.box((0.82, 0.08, 0.20), (-1.75, 0.42, 5.93), col_on, emit=2.6, bevel=0.02)
+
+
+def ny_arch(k):
+    """Festive New Year's Eve town arch with glowing gold/cyan string bulbs."""
+    for sx in (-4.4, 4.4):
+        k.box((0.75, 0.75, 7.6), (sx, 0, 3.8), "#1e293b", rough=0.4, bevel=0.08)
+        k.box((1.0, 1.0, 0.5), (sx, 0, 0.25), "#facc15", emit=0.5, bevel=0.06)
+    k.box((9.8, 0.85, 1.5), (0, 0, 8.1), "#0f172a", rough=0.35, bevel=0.14)
+    k.box((10.1, 0.62, 1.75), (0, -0.04, 8.1), "#38bdf8", emit=1.15, bevel=0.14)
+    bulb_cols = ("#facc15", "#ec4899", "#38bdf8", "#4ade80")
+    for i in range(9):
+        bx = -4.0 + i * 1.0
+        k.sphere(0.18, (bx, 0.48, 8.1 + 0.12 * math.sin(i * 1.2)), bulb_cols[i % len(bulb_cols)], emit=2.6)
+
+
+def lantern_post(k):
+    """Warm glowing town street lantern illuminating evening/night character reveals."""
+    k.cyl(0.38, 0.45, (0, 0, 0.225), "#1f2937", sides=16, bevel=0.04)
+    k.cyl(0.16, 6.2, (0, 0, 3.35), "#334155", sides=16, bevel=0.02)
+    k.box((0.95, 0.95, 0.18), (0, 0, 6.52), "#1f2937", bevel=0.04)
+    k.box((0.72, 0.72, 0.92), (0, 0, 7.05), "#fef08a", emit=2.6, bevel=0.04)
+    k.box((1.05, 1.05, 0.22), (0, 0, 7.58), "#1f2937", bevel=0.05)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -761,7 +831,7 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon "
     "rose sunglasses shoebox matchbox castle "
     "heart_icon bang_icon question_icon sweat_icon dollar_icon lightning_icon "
-    "power_bank gold_bank cable outlet phone").split()}
+    "power_bank gold_bank cable outlet phone phone_dead party_popper countdown_board ny_arch lantern_post").split()}
 
 
 def build(name, parent=None):

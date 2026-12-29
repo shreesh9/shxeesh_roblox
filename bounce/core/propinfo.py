@@ -89,6 +89,12 @@ PROPS = {
     "gold_bank":      dict(size=(1.15, 0.55, 1.55), hand=True),
     "cable":          dict(size=(0.25, 1.60, 0.25), hand=True),
     "outlet":         dict(size=(1.60, 0.90, 2.60)),
+    # Last Wish / New Year celebration props
+    "phone_dead":     dict(size=(0.55, 0.14, 0.95), hand=True),
+    "party_popper":   dict(size=(0.50, 0.50, 1.05), hand=True),
+    "countdown_board": dict(size=(6.7, 0.90, 8.4)),
+    "ny_arch":        dict(size=(10.2, 1.0, 9.0)),
+    "lantern_post":   dict(size=(1.1, 1.1, 7.7)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

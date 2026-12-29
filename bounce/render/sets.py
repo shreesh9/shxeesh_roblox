@@ -1022,6 +1022,21 @@ def _driveway_set(rng):
 SCHOOL_SETS = ("school_hall", "cafeteria", "bedroom", "park", "school_front")
 
 
+def rim(energy=1.35, elev=28.0, az=146.0, color="#ffe8c2"):
+    """Subtle silhouette backlight separating blocky R6 avatars from sets without casting distracting extra shadows."""
+    r = bpy.data.objects.new("rim", bpy.data.lights.new("rim", "SUN"))
+    r.data.energy = energy
+    r.data.angle = math.radians(10.0)
+    r.data.color = hexcol(color)[:3]
+    r.data.use_shadow = False
+    a, e = math.radians(az), math.radians(elev)
+    d = Vector((-math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)))
+    r.rotation_mode = "QUATERNION"
+    r.rotation_quaternion = d.to_track_quat("Z", "Y")
+    _link(r)
+    return r
+
+
 def build(name, scene, look=None):
     rng = random.Random(7)
     lk = look or look_for(name)
@@ -1030,6 +1045,14 @@ def build(name, scene, look=None):
     s = lk["sun"]
     if s["energy"] > 0:
         sun(s["energy"], s["elev"], s["az"], s["color"], s["angle"], s.get("shadow", True))
+    rim_cfg = lk.get("rim")
+    if rim_cfg is not False:
+        if isinstance(rim_cfg, dict):
+            rim(rim_cfg.get("energy", 1.35), rim_cfg.get("elev", 28.0), rim_cfg.get("az", 146.0),
+                rim_cfg.get("color", "#7dd3fc" if night else "#ffe8c2"))
+        else:
+            rim(energy=1.55 if night else 1.25, elev=26.0, az=146.0,
+                color="#7dd3fc" if night else "#ffe8c2")
     base = name[:-6] if name.endswith("_night") and name != "baseplate_night" else name
     if base == "driveway":
         _driveway_set(rng)
@@ -1437,12 +1460,16 @@ def build_effects(data):
             area = e.get("area", 0.0)
             hold = max(1, int(round(e.get("hold", 3) * k)))
             every = e.get("every", 4.5) * k
-            if star_me is None:
-                star_me = _star_mesh("star")
-                star_me.materials.append(spark)
+            col_s = e.get("color")
+            me = star_me if not col_s else None
+            if me is None:
+                me = _star_mesh("star_" + str(col_s).strip("#"))
+                me.materials.append(emit_mat("sparkle_" + str(col_s).strip("#"), col_s or "#ffffff", 9.0))
+                if not col_s:
+                    star_me = me
             for i in range(n):
                 fs = f0 + int(round(i * every + (rng.uniform(-1, 1) * k if i else 0)))
-                ob = _link(bpy.data.objects.new("sparkle", star_me))
+                ob = _link(bpy.data.objects.new("sparkle", me))
                 ob.visible_shadow = False
                 _billboard(ob)
                 off = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * area if i else Vector()
@@ -1454,6 +1481,96 @@ def build_effects(data):
                 for j, sc in enumerate(seq):
                     ob.scale = (sz * sc, sz * sc, sz * sc)
                     ob.keyframe_insert("scale", frame=fs + j)
+        elif kind == "confetti":
+            n = e.get("n", 26)
+            spread = e.get("spread", 4.0)
+            dur = max(8, int(round(e.get("dur", 1.35) * fps)))
+            cols = e.get("colors") or ["#facc15", "#ec4899", "#38bdf8", "#4ade80", "#f97316"]
+            cmats = [emit_mat("conf_" + c.strip("#"), c, 1.65) for c in cols]
+            for i in range(n):
+                me = bpy.data.meshes.new("conf")
+                me.from_pydata([(-0.16, -0.09, 0), (0.16, -0.09, 0), (0.16, 0.09, 0), (-0.16, 0.09, 0)], [], [(0, 1, 2, 3)])
+                me.materials.append(cmats[i % len(cmats)])
+                ob = _link(bpy.data.objects.new("confetti", me))
+                ob.visible_shadow = False
+                a = rng.uniform(0, 2 * math.pi)
+                r0 = rng.uniform(0.2, spread * 0.45)
+                r1 = r0 + rng.uniform(0.5, spread)
+                p0 = Vector(e["pos"]) + Vector((math.cos(a) * r0, math.sin(a) * r0, rng.uniform(-0.3, 0.5)))
+                apex_z = p0.z + rng.uniform(2.5, 6.2)
+                end_z = max(0.08, p0.z - rng.uniform(1.5, 4.5))
+                rx0, ry0, rz0 = rng.uniform(0, 6), rng.uniform(0, 6), rng.uniform(0, 6)
+                vx, vy, vz = rng.uniform(8, 18), rng.uniform(8, 18), rng.uniform(4, 12)
+                _key_life(ob, f0, f0 + dur)
+                for f in range(f0, f0 + dur + 1):
+                    u = (f - f0) / dur
+                    ease_xy = _ease_out(u)
+                    x = p0.x + (math.cos(a) * (r1 - r0)) * ease_xy + 0.35 * math.sin(u * 9.0 + i)
+                    y = p0.y + (math.sin(a) * (r1 - r0)) * ease_xy + 0.35 * math.cos(u * 8.0 + i)
+                    if u < 0.32:
+                        k_up = _ease_out(u / 0.32)
+                        z = p0.z + (apex_z - p0.z) * k_up
+                    else:
+                        k_dn = (u - 0.32) / 0.68
+                        z = apex_z + (end_z - apex_z) * (k_dn ** 1.35)
+                    ob.location = (x, y, z)
+                    ob.rotation_euler = (rx0 + vx * u, ry0 + vy * u, rz0 + vz * u)
+                    sc = 1.0 if u < 0.78 else max(0.05, (1.0 - u) / 0.22)
+                    ob.scale = (sc, sc, sc)
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("rotation_euler", frame=f)
+                    ob.keyframe_insert("scale", frame=f)
+        elif kind == "shockwave":
+            dur = max(4, int(round(e.get("dur", 0.38) * fps)))
+            r_max = e.get("radius", 6.5)
+            col_sw = e.get("color", "#38bdf8")
+            mat_sw = emit_mat("shockwave_" + col_sw.strip("#"), col_sw, e.get("strength", 3.5), alpha=0.85)
+            seg = 36
+            vs, fs_ = [], []
+            for j in range(seg):
+                a0 = 2 * math.pi * j / seg
+                for rr in (0.86, 1.0):
+                    vs.append((math.cos(a0) * rr, math.sin(a0) * rr, 0.0))
+            for j in range(seg):
+                j2 = (j + 1) % seg
+                fs_.append((2 * j, 2 * j + 1, 2 * j2 + 1, 2 * j2))
+            me = bpy.data.meshes.new("shockwave")
+            me.from_pydata(vs, [], fs_)
+            me.materials.append(mat_sw)
+            ob = _link(bpy.data.objects.new("shockwave", me))
+            ob.visible_shadow = False
+            ob.location = (e["pos"][0], e["pos"][1], e["pos"][2] if len(e["pos"]) > 2 else 0.08)
+            _key_life(ob, f0, f0 + dur)
+            for f in range(f0, f0 + dur + 1):
+                u = (f - f0) / dur
+                sc = 0.35 + (r_max - 0.35) * _ease_out(u)
+                ob.scale = (sc, sc, 1.0)
+                ob.keyframe_insert("scale", frame=f)
+        elif kind == "embers":
+            n = e.get("n", 18)
+            spread = e.get("spread", 2.8)
+            dur = max(6, int(round(e.get("dur", 0.9) * fps)))
+            col_em = e.get("color", "#7dd3fc")
+            mat_em = emit_mat("ember_" + col_em.strip("#"), col_em, e.get("strength", 5.5))
+            for i in range(n):
+                bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.14)
+                ob = bpy.context.object
+                ob.data.materials.append(mat_em)
+                ob.visible_shadow = False
+                a = rng.uniform(0, 2 * math.pi)
+                r0 = rng.uniform(0.1, spread * 0.5)
+                r1 = r0 + rng.uniform(0.4, spread * 0.8)
+                p0 = Vector(e["pos"]) + Vector((math.cos(a) * r0, math.sin(a) * r0, rng.uniform(0.0, 2.2)))
+                p1 = Vector(e["pos"]) + Vector((math.cos(a) * r1, math.sin(a) * r1, p0.z + rng.uniform(2.0, 5.2)))
+                sz = rng.uniform(0.55, 1.35)
+                _key_life(ob, f0, f0 + dur)
+                for f in range(f0, f0 + dur + 1):
+                    u = (f - f0) / dur
+                    ob.location = p0.lerp(p1, _ease_out(u))
+                    sc = sz * (min(1.0, u / 0.15) * (1.0 if u < 0.6 else max(0.02, (1.0 - u) / 0.4)))
+                    ob.scale = (sc, sc, sc)
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("scale", frame=f)
         elif kind == "impact":
             nlines = e.get("n", 7)
             rad = e.get("radius", 1.6)
