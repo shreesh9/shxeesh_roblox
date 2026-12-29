@@ -75,7 +75,8 @@
     "loop_style": "end_loops_to_in_this_town",
     "hud_rule_banner": false,
     "auto_cleanup_clips": true,
-    "bespoke_props_required": true
+    "bespoke_props_required": true,
+    "report_build_timings": true
   },
   "blender": "",
   "render_jobs": 3

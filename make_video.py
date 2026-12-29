@@ -262,6 +262,28 @@ def _export_final(name, cleanup=True):
             _clean_exported_clips()
 
 
+def _record_step_timing(name, step, elapsed_sec, extra=None):
+    """Record per-Short wall-clock build timings in clip_dir (while live) and ALL SHORTS/.build_timings.json."""
+    rec = {"step": step, "elapsed_sec": round(elapsed_sec, 2)}
+    if extra:
+        rec.update(extra)
+    all_dir = os.path.join(ROOT, "ALL SHORTS")
+    os.makedirs(all_dir, exist_ok=True)
+    log_path = os.path.join(all_dir, ".build_timings.json")
+    try:
+        db = json.load(open(log_path, encoding="utf8")) if os.path.exists(log_path) else {}
+    except Exception:
+        db = {}
+    entry = db.setdefault(name, {})
+    entry[step] = round(elapsed_sec, 2)
+    if extra:
+        entry[step + "_detail"] = extra
+    total = round(sum(float(entry.get(k, 0.0)) for k in ("voice", "check", "preview", "final")), 2)
+    entry["total_sec"] = total
+    json.dump(db, open(log_path, "w", encoding="utf8"), indent=2)
+    print("elapsed (%s %s): %.2fs  [recorded total: %.2fs]" % (name, step, elapsed_sec, total))
+
+
 def _render(a, extra):
     d = clip_dir(a.name)
     subprocess.run([sys.executable, os.path.join(B, "tools", "story_render.py"), d] + extra, check=True)
@@ -337,22 +359,33 @@ def main():
         return
     if not a.name:
         ap.error("give the video's name, e.g.  python make_video.py %s my_video" % a.cmd)
+    import time
+    _t0 = time.perf_counter()
     if a.cmd == "new":
         cmd_new(a)
     elif a.cmd == "voice":
         cmd_voice(a)
+        _record_step_timing(a.name, "voice", time.perf_counter() - _t0)
     elif a.cmd == "check":
         cmd_check(a)
+        _record_step_timing(a.name, "check", time.perf_counter() - _t0)
     elif a.cmd == "preview":
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])
+        rt_p = os.path.join(clip_dir(a.name), "render_timings.json")
+        extra = json.load(open(rt_p, encoding="utf8")) if os.path.exists(rt_p) else None
+        _record_step_timing(a.name, "preview", time.perf_counter() - _t0, extra)
     elif a.cmd == "final":
         _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        rt_p = os.path.join(clip_dir(a.name), "render_timings.json")
+        extra = json.load(open(rt_p, encoding="utf8")) if os.path.exists(rt_p) else None
+        _record_step_timing(a.name, "final", time.perf_counter() - _t0, extra)
         _export_final(a.name, cleanup=not a.keep_clips)
     elif a.cmd == "dub":
         cmd_dub(a)
     elif a.cmd == "post":
         _render(a, ["--only-post"])
+        _record_step_timing(a.name, "post", time.perf_counter() - _t0)
         _export_final(a.name, cleanup=not a.keep_clips)
 
 

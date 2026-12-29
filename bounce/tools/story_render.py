@@ -16,6 +16,9 @@ import os
 import shutil
 import subprocess
 import sys
+import time
+
+_t_start = time.perf_counter()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 B = os.path.dirname(HERE)
@@ -44,7 +47,9 @@ FPS = story.FPS
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
 
 # ------------------------------------------------------------------ 1. render segments
+_t_render = 0.0
 if not args.only_post:
+    _t0 = time.perf_counter()
     from concurrent.futures import ThreadPoolExecutor
 
     def render_seg(i):
@@ -65,8 +70,10 @@ if not args.only_post:
         results = list(ex.map(render_seg, segs))
     if not all(results):
         sys.exit(1)
+    _t_render = time.perf_counter() - _t0
 
 # ------------------------------------------------------------------ 2. join frames
+_t_grade0 = time.perf_counter()
 fdir = os.path.join(clip, "frames")
 os.makedirs(fdir, exist_ok=True)
 for f in glob.glob(os.path.join(fdir, "*.png")):
@@ -106,11 +113,13 @@ if args.grade != "none":
 else:
     for s, d in pairs:
         shutil.copyfile(s, d)
+_t_grade = time.perf_counter() - _t_grade0
 sfx.sort(key=lambda e: e[0])
 json.dump(sfx, open(os.path.join(clip, "sfx.json"), "w"))
 json.dump(amb, open(os.path.join(clip, "amb.json"), "w"))
 
 # ------------------------------------------------------------------ 3. word captions (one word at a time, lowercase)
+_t_caps0 = time.perf_counter()
 tm = json.load(open(os.path.join(clip, "timings.json")))
 words, times = tm["words"], tm["times"]
 cp = os.path.join(clip, "captions.json")       # a dub (tools/dub.py): staging keeps the source words, captions
@@ -126,17 +135,30 @@ for k, w in enumerate(words):
         caps.append([t0, t1, text, "word"])
 data = dict(fps=FPS, captions=caps, effects=post_fx)
 post.captions(fdir, data)
+_t_caps = time.perf_counter() - _t_caps0
 
 # ------------------------------------------------------------------ 4. audio + encode
+_t_mix0 = time.perf_counter()
 _mix_env = dict(os.environ)
 if args.music_db is not None:
     _mix_env["MUSIC_DB"] = args.music_db
 subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.3f" % tm["duration"]], cwd=clip,
                check=True, env=_mix_env)
+_t_mix = time.perf_counter() - _t_mix0
+_t_sheet0 = time.perf_counter()
 post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
+_t_sheet = time.perf_counter() - _t_sheet0
+_t_enc0 = time.perf_counter()
 silent = os.path.join(clip, "silent.mp4")
 post.encode(fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+_t_enc = time.perf_counter() - _t_enc0
+_t_total = time.perf_counter() - _t_start
+_timings = dict(render_sec=round(_t_render, 2), grade_sec=round(_t_grade, 2), captions_sec=round(_t_caps, 2),
+                audio_sec=round(_t_mix, 2), sheet_sec=round(_t_sheet, 2), encode_sec=round(_t_enc, 2),
+                total_sec=round(_t_total, 2))
+json.dump(_timings, open(os.path.join(clip, "render_timings.json"), "w"), indent=2)
+print("timings ->", json.dumps(_timings))
 print("done ->", out)
