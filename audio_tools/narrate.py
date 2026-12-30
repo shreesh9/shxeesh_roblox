@@ -121,7 +121,8 @@ def aligner():
         pcm = (np.clip(resample_poly(a, 2, 3), -1, 1) * 32767).astype(np.int16).tobytes()      # 24k -> 16k
         seq = []
         for i, t in enumerate(toks):
-            for p in spoken(norm(t)):
+            nt = norm(t).replace("shxeesh", "sheesh")
+            for p in spoken(nt):
                 if d.lookup_word(p) is None:
                     q = re.sub(r"[^a-z]", "", p)
                     if q and d.lookup_word(q) is None:

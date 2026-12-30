@@ -1053,6 +1053,265 @@ def anger_creature(k):
     k.box((0.50, 0.15, 0.16), (0, 0.52, 0.45), "#0f172a", bevel=0.02)
 
 
+def burnt_noodles(k):
+    """Porcelain dinner plate piled with tangled golden-and-charred noodles and bamboo chopsticks."""
+    k.cyl(0.68, 0.10, (0, 0, 0.05), "#f8fafc", r2=0.78, sides=24, rough=0.18)
+    k.cyl(0.56, 0.04, (0, 0, 0.10), "#e2e8f0", sides=20, rough=0.25)
+    for i in range(7):
+        ang = i * 0.9
+        rx, ry = math.cos(ang) * 0.20, math.sin(ang) * 0.20
+        col = "#18181b" if i in (1, 4, 6) else "#eab308" if i % 2 == 0 else "#d97706"
+        k.torus(0.24 - 0.015 * (i % 3), 0.065, (rx, ry, 0.16 + 0.04 * (i % 3)), col, seg=14, ring=8, rough=0.55)
+    for ox, oy, oz, r in ((0.22, -0.15, 0.28, 0.09), (-0.18, 0.20, 0.30, 0.08), (0.04, 0.02, 0.34, 0.10)):
+        k.sphere(r, (ox, oy, oz), "#27272a", rough=0.85)  # charred crispy bits
+    k.box((1.35, 0.07, 0.07), (0.12, -0.18, 0.36), "#92400e", rot=(0, 6, 18), rough=0.5, bevel=0.01)
+    k.box((1.35, 0.07, 0.07), (0.10, 0.04, 0.38), "#78350f", rot=(0, 4, -8), rough=0.5, bevel=0.01)
+
+
+def sunday_plate(k):
+    """Warm golden breakfast platter (pancakes, butter, berries) glowing like Sunday mornings."""
+    k.cyl(0.72, 0.10, (0, 0, 0.05), "#fffbeb", r2=0.82, sides=24, rough=0.18)
+    for lvl, rad in enumerate((0.46, 0.44, 0.42)):
+        k.cyl(rad, 0.09, (0, 0, 0.14 + lvl * 0.09), "#f59e0b", sides=20, rough=0.45, emit=0.18)
+    k.box((0.20, 0.20, 0.08), (0, 0, 0.42), "#fef08a", rough=0.25, emit=0.3, bevel=0.02)
+    for sx, sy in ((-0.22, 0.14), (0.20, -0.18), (-0.12, -0.24)):
+        k.sphere(0.08, (sx, sy, 0.38), "#ef4444", rough=0.3)
+
+
+def exam_fail(k):
+    """Graded exam paper with typed quiz lines and bold red stamped F mark."""
+    k.box((1.02, 0.04, 1.32), (0, 0, 0.66), "#f8fafc", rough=0.65, bevel=0.01)
+    for rz in (0.98, 0.80, 0.62, 0.44, 0.26):
+        k.box((0.72, 0.05, 0.05), (0, 0.01, rz), "#94a3b8", rough=0.7)
+    # Bold red F grade on top right (oriented for +Y camera where +X is screen-left and -X is screen-right)
+    k.box((0.06, 0.06, 0.26), (0.28, 0.02, 1.04), "#dc2626", emit=0.4)
+    k.box((0.16, 0.06, 0.055), (0.20, 0.02, 1.15), "#dc2626", emit=0.4)
+    k.box((0.12, 0.06, 0.05), (0.22, 0.02, 1.04), "#dc2626", emit=0.4)
+
+
+def flour_pile(k):
+    """Tipped open paper flour bag surrounded by dusty white flour mounds & scatter puffs."""
+    k.box((1.35, 0.85, 1.10), (-0.45, 0.0, 0.48), "#f5f5f4", rot=(14, -22, 18), rough=0.88, bevel=0.08)
+    k.box((1.38, 0.88, 0.22), (-0.45, 0.0, 0.50), "#dc2626", rot=(14, -22, 18), rough=0.7)
+    for px, py, pz, r in ((0.45, 0.15, 0.12, 0.55), (0.95, -0.25, 0.08, 0.42), (-0.15, 0.65, 0.09, 0.44),
+                          (0.60, 0.62, 0.06, 0.30), (-0.75, -0.45, 0.08, 0.35), (1.18, 0.35, 0.05, 0.24)):
+        k.sphere(r, (px, py, pz), "#ffffff", rough=0.95)
+
+
+def burnt_toast(k):
+    """Porcelain breakfast plate holding two blackened smoking slices of burnt toast."""
+    k.cyl(0.60, 0.08, (0, 0, 0.04), "#f8fafc", r2=0.68, sides=20, rough=0.2)
+    for ox, oy, rz in ((-0.12, -0.05, -14), (0.14, 0.08, 18)):
+        k.box((0.55, 0.58, 0.10), (ox, oy, 0.14), "#1f2937", rot=(4, 0, rz), rough=0.9, bevel=0.02)
+        k.box((0.40, 0.42, 0.12), (ox, oy, 0.15), "#374151", rot=(4, 0, rz), rough=0.95)
+
+
+def laundry_basket(k):
+    """Woven laundry hamper overflowing with pastel shirts and socks."""
+    k.cyl(0.85, 1.15, (0, 0, 0.58), "#e5e7eb", r2=1.02, sides=18, rough=0.7)
+    k.torus(0.98, 0.08, (0, 0, 1.15), "#9ca3af", seg=18, ring=8, rough=0.5)
+    for ox, oy, oz, c in ((-0.3, 0.15, 1.18, "#60a5fa"), (0.32, -0.1, 1.22, "#f472b6"),
+                          (0.0, 0.30, 1.24, "#fde047"), (-0.1, -0.28, 1.16, "#34d399")):
+        k.sphere(0.32, (ox, oy, oz), c, rough=0.9)
+
+
+def helping_hands(k):
+    """Pair of luminous sculpted open palms with five fingers, thumbs, sleeves, and golden aura rings."""
+    skin, sleeve, aura = "#fde8d7", "#f8fafc", "#fde047"
+    for sx in (-0.46, 0.46):
+        side = 1 if sx > 0 else -1
+        # Soft sleeve cuff + wrist + rounded palm heel
+        k.cyl(0.20, 0.24, (sx, -0.34, 0.24), sleeve, rot=(90, 0, 0), sides=16, emit=0.35)
+        k.cyl(0.15, 0.16, (sx, -0.16, 0.24), skin, rot=(90, 0, 0), sides=16, emit=0.45)
+        k.box((0.40, 0.46, 0.18), (sx, 0.12, 0.24), skin, emit=0.50, bevel=0.07)
+        # Four articulated fingers + angled opposable thumb
+        for fi, flen in enumerate((0.26, 0.31, 0.29, 0.24)):
+            fx = sx + (-0.135 + fi * 0.09)
+            k.cyl(0.036, flen, (fx, 0.35 + flen * 0.45, 0.24), skin, rot=(86, 0, (fi - 1.5) * 4), sides=10, emit=0.55)
+            k.sphere(0.036, (fx, 0.35 + flen * 0.9, 0.24), skin, emit=0.60)
+        k.cyl(0.040, 0.22, (sx - side * 0.22, 0.10, 0.25), skin, rot=(78, 0, -side * 38), sides=10, emit=0.55)
+    k.torus(0.75, 0.028, (0.0, 0.10, 0.26), aura, seg=28, ring=8, emit=1.4)
+
+
+def spicy_noodles(k):
+    """Crimson ceramic ramen bowl piled with fiery noodles, chili peppers, and glowing red steam."""
+    k.cyl(0.46, 0.52, (0, 0, 0.26), "#991b1b", r2=0.74, sides=22, rough=0.22)
+    k.cyl(0.68, 0.06, (0, 0, 0.48), "#ef4444", sides=20, emit=0.45)
+    for i in range(6):
+        a = i * 1.05
+        k.torus(0.20, 0.06, (math.cos(a) * 0.16, math.sin(a) * 0.16, 0.54), "#f59e0b", seg=12, ring=6, rough=0.4)
+    for ox, oy, rz in ((0.2, 0.15, 25), (-0.22, -0.1, -35)):
+        k.cyl(0.07, 0.34, (ox, oy, 0.62), "#dc2626", rot=(65, 0, rz), emit=0.5)
+    k.sphere(0.11, (0.0, 0.0, 0.78), "#fca5a5", emit=0.8)
+
+
+def pencil(k):
+    """Classic yellow hexagonal No. 2 pencil with pink eraser, silver band, and graphite tip."""
+    k.cyl(0.09, 1.30, (0, 0, 0.75), "#facc15", sides=6, rough=0.35)
+    k.cyl(0.095, 0.16, (0, 0, 0.12), "#cbd5e1", sides=10, rough=0.25)
+    k.cyl(0.09, 0.16, (0, 0, -0.02), "#f472b6", sides=10, rough=0.8)
+    k.cyl(0.09, 0.26, (0, 0, 1.52), "#fde68a", r2=0.01, sides=8, rough=0.6)
+    k.cyl(0.025, 0.08, (0, 0, 1.66), "#111827", r2=0.005, sides=6)
+
+
+def potted_plant(k):
+    """Terracotta planter with lush layered green botanical leaves."""
+    k.cyl(0.50, 0.90, (0, 0, 0.45), "#c26a4a", r2=0.68, sides=16, rough=0.7)
+    k.cyl(0.62, 0.10, (0, 0, 0.88), "#451a03", sides=16, rough=0.95)
+    for i in range(7):
+        a = 2 * math.pi * i / 7
+        k.box((0.28, 0.75, 0.06), (math.cos(a) * 0.35, math.sin(a) * 0.35, 1.35 + 0.18 * (i % 2)),
+              "#22c55e" if i % 2 == 0 else "#15803d", rot=(-28, 0, math.degrees(a) - 90), rough=0.55, bevel=0.02)
+
+
+def old_photo(k):
+    """Vintage scalloped-border polaroid with gilt corner clasps, twilight sky, clouds, girl portrait, and plane."""
+    k.box((1.02, 0.04, 1.24), (0, 0, 0.62), "#fef3c7", rough=0.72, bevel=0.02)
+    k.box((0.84, 0.05, 0.84), (0, 0.01, 0.72), "#b45309", rough=0.55)
+    k.box((0.80, 0.055, 0.42), (0, 0.015, 0.92), "#f59e0b", rough=0.5)
+    # Corner photo-album brass tabs
+    for cx, cz in ((-0.42, 1.12), (0.42, 1.12), (-0.42, 0.32), (0.42, 0.32)):
+        k.box((0.12, 0.065, 0.12), (cx, 0.015, cz), "#d97706", rot=(0, 45, 0), rough=0.3)
+    # Smiling teen portrait + tiny biplane silhouette overhead
+    k.box((0.28, 0.07, 0.38), (0, 0.02, 0.52), "#7c3aed", rough=0.6, bevel=0.02)
+    k.sphere(0.13, (0, 0.025, 0.80), "#fde68a", rough=0.5)
+    k.cyl(0.135, 0.08, (0, 0.022, 0.87), "#9333ea", sides=14)
+    k.box((0.24, 0.065, 0.05), (0.20, 0.02, 1.00), "#f8fafc", rot=(0, 12, 0), emit=0.25)
+
+
+def model_plane(k):
+    """Sleek silver-and-crimson twin-wing vintage toy airplane with spinning front propeller."""
+    k.cyl(0.18, 1.35, (0, 0, 0.35), "#e2e8f0", rot=(90, 0, 0), sides=12, rough=0.25)
+    k.box((1.55, 0.36, 0.08), (0, 0.12, 0.42), "#dc2626", rough=0.3, bevel=0.02)
+    k.box((0.65, 0.24, 0.06), (0, -0.52, 0.40), "#dc2626", rough=0.3)
+    k.box((0.06, 0.24, 0.30), (0, -0.54, 0.56), "#dc2626", rough=0.3)
+    k.box((0.52, 0.06, 0.08), (0, 0.72, 0.35), "#1e293b", rot=(0, 28, 0), rough=0.3)
+
+
+def french_fries(k):
+    """Classic red-and-gold fast-food fry sleeve packed with crispy golden french fries."""
+    k.box((0.72, 0.38, 0.75), (0, 0, 0.38), "#dc2626", rough=0.45, bevel=0.04)
+    k.box((0.74, 0.40, 0.16), (0, 0, 0.50), "#facc15", rough=0.35)
+    for k_ in range(8):
+        ox = -0.26 + k_ * 0.075
+        oy = (k_ % 2 - 0.5) * 0.12
+        k.box((0.09, 0.09, 0.65 + 0.12 * (k_ % 3)), (ox, oy, 0.85), "#fbbf24", rot=((k_ % 3 - 1) * 6, (k_ - 3.5) * 3, 0), rough=0.5)
+
+
+def folded_note(k):
+    """Handwritten cream paper note with crisp ink scribbles and red warning underline."""
+    k.box((0.96, 0.04, 0.88), (0, 0, 0.44), "#fffbeb", rough=0.75, bevel=0.01)
+    for rz in (0.64, 0.50, 0.36):
+        k.box((0.68, 0.05, 0.05), (0, 0.01, rz), "#475569")
+    k.box((0.68, 0.05, 0.06), (0, 0.01, 0.22), "#ef4444", emit=0.3)
+
+
+def wedding_ring(k):
+    """Open velvet ring box with sparkling gold band and luminous cyan diamond solitaire."""
+    k.box((0.55, 0.55, 0.35), (0, 0, 0.18), "#991b1b", rough=0.8, bevel=0.04)
+    k.torus(0.18, 0.045, (0, 0, 0.42), "#facc15", rough=0.15, emit=0.25)
+    k.sphere(0.12, (0, 0, 0.62), "#bae6fd", emit=1.8)
+
+
+def bed_monster(k):
+    """Detailed furry indigo monster with tufted crest, ridged curved horns, glowing slit eyes, fang grin, and clawed paws."""
+    fur, dark, horn, glow = "#312e81", "#1e1b4b", "#f59e0b", "#fef08a"
+    k.sphere(1.02, (0, 0, 0.96), fur, rough=0.92, scale=(1.06, 0.94, 0.98))
+    k.sphere(0.76, (0, 0.25, 0.90), "#4338ca", rough=0.95)
+    # Layered brow tufts & curled cream horns
+    for sx in (-1, 1):
+        k.box((0.44, 0.22, 0.16), (sx * 0.36, 0.84, 1.40), dark, rot=(10, sx * 16, 0), bevel=0.05)
+        k.sphere(0.21, (sx * 0.36, 0.88, 1.18), glow, emit=3.4)
+        k.box((0.06, 0.08, 0.24), (sx * 0.36, 1.07, 1.18), "#0f172a")
+        k.cyl(0.16, 0.44, (sx * 0.56, 0.08, 1.92), horn, r2=0.08, sides=14, rot=(0, -sx * 36, 0))
+        k.cyl(0.08, 0.32, (sx * 0.78, 0.12, 2.24), "#fde68a", r2=0.015, sides=12, rot=(0, -sx * 14, 0))
+        # Furry foreground paws with ivory claws
+        k.sphere(0.26, (sx * 0.72, 0.68, 0.26), dark, rough=0.85, scale=(1.1, 1.3, 0.7))
+        for cl in (-0.10, 0.0, 0.10):
+            k.cyl(0.04, 0.16, (sx * 0.72 + cl, 0.98, 0.22), "#f8fafc", r2=0.005, rot=(80, 0, 0))
+    # Wide grin with crisp upper/lower ivory fangs
+    k.box((0.86, 0.16, 0.22), (0, 0.94, 0.72), "#0f172a", bevel=0.04)
+    for tx in (-0.30, -0.15, 0.0, 0.15, 0.30):
+        k.cyl(0.055, 0.11, (tx, 1.00, 0.78), "#f8fafc", r2=0.005, rot=(180, 0, 0))
+        k.cyl(0.045, 0.09, (tx * 0.85, 1.00, 0.65), "#f8fafc", r2=0.005)
+
+
+def resignation_letter(k):
+    """Layered parchment letter sheet with crimson stamp, gold wax seal ribbon, neat ink lines, and frame border."""
+    k.box((1.06, 0.045, 1.36), (0, 0, 0.68), "#f8fafc", rough=0.62, bevel=0.02)
+    k.box((0.94, 0.050, 1.24), (0, 0.005, 0.68), "#e2e8f0", rough=0.7)
+    k.box((0.76, 0.062, 0.18), (0, 0.015, 1.08), "#dc2626", emit=0.50, bevel=0.02)
+    for rz, w in ((0.84, 0.74), (0.70, 0.68), (0.56, 0.74), (0.42, 0.56)):
+        k.box((w, 0.056, 0.042), (-0.37 + w * 0.5, 0.012, rz), "#475569")
+    # Crimson wax seal & signature scribble
+    k.cyl(0.11, 0.03, (0.24, 0.025, 0.24), "#991b1b", rot=(90, 0, 0), sides=16, emit=0.25)
+    k.torus(0.075, 0.018, (0.24, 0.035, 0.24), "#facc15", rot=(90, 0, 0), rough=0.2)
+    k.box((0.36, 0.056, 0.045), (-0.18, 0.012, 0.24), "#1e293b", rot=(0, 8, 0))
+
+
+def marble_statue(k):
+    """Fluted classical stone pedestal with brass plaque + sculpted slipping marble figure & flying noodle bowl."""
+    stone, trim, marble, brass = "#94a3b8", "#cbd5e1", "#f8fafc", "#f59e0b"
+    # Stepped molded stone pedestal + bronze dedication plaque
+    k.box((2.75, 2.75, 0.34), (0, 0, 0.17), "#64748b", rough=0.7, bevel=0.06)
+    k.box((2.35, 2.35, 1.75), (0, 0, 1.20), stone, rough=0.6, bevel=0.06)
+    k.box((2.65, 2.65, 0.30), (0, 0, 2.22), trim, rough=0.45, bevel=0.05)
+    for px in (-0.75, 0.0, 0.75):
+        k.box((0.26, 2.42, 1.45), (px, 0, 1.20), trim, rough=0.55)
+    k.box((1.35, 0.10, 0.56), (0, 1.18, 1.25), brass, rough=0.28, bevel=0.02)
+    # Carved slipping marble character + hair spikes + spilled ramen bowl
+    k.box((0.55, 0.55, 1.15), (-0.38, 0.15, 2.85), marble, rot=(-28, 14, 10), rough=0.32, bevel=0.06)
+    k.box((0.55, 0.55, 1.15), (0.38, -0.25, 2.95), marble, rot=(38, -10, -14), rough=0.32, bevel=0.06)
+    k.box((1.32, 0.72, 1.38), (0.0, 0.0, 3.85), marble, rot=(26, 8, 14), rough=0.30, bevel=0.06)
+    k.sphere(0.56, (0.10, -0.42, 4.92), marble, rough=0.30, scale=(1.05, 1.0, 1.02))
+    for hx, hz, rz in ((-0.28, 5.45, 25), (0.0, 5.52, 0), (0.28, 5.44, -22)):
+        k.cyl(0.18, 0.42, (hx, -0.42, hz), marble, r2=0.02, rot=(18, 0, rz), rough=0.32)
+    for sx in (-0.98, 0.98):
+        k.box((0.46, 0.46, 1.24), (sx, 0.36, 4.10), marble, rot=(-46, sx * 24, 0), rough=0.30, bevel=0.06)
+    k.cyl(0.38, 0.34, (0.85, 0.75, 4.65), trim, r2=0.52, sides=16, rot=(42, -25, 0), rough=0.35)
+
+
+def kitty_cat(k):
+    """Detailed plump orange tabby kitty with rounded cheeks, pink inner ears, collar bell, paws, and curled tail."""
+    fur, stripe, belly, pink = "#f97316", "#c2410c", "#ffedd5", "#fda4af"
+    k.sphere(0.62, (0, -0.05, 0.56), fur, rough=0.82, scale=(0.82, 1.22, 0.72))
+    k.sphere(0.44, (0, 0.05, 0.48), belly, rough=0.85, scale=(0.74, 0.95, 0.62))
+    k.sphere(0.46, (0, 0.68, 1.02), fur, rough=0.80, scale=(1.05, 0.94, 0.92))
+    # Plush muzzle & pink nose & whiskers
+    k.sphere(0.18, (0, 1.04, 0.95), belly, rough=0.8, scale=(1.2, 0.7, 0.75))
+    k.sphere(0.065, (0, 1.15, 1.00), pink, rough=0.4)
+    # Glossy red collar + gold bell + front paws
+    k.torus(0.34, 0.055, (0, 0.45, 0.78), "#dc2626", rot=(48, 0, 0), rough=0.45)
+    k.sphere(0.095, (0, 0.75, 0.68), "#facc15", rough=0.20, emit=0.25)
+    for sx in (-1, 1):
+        k.cyl(0.16, 0.36, (sx * 0.28, 0.66, 1.44), fur, r2=0.02, sides=12)
+        k.cyl(0.09, 0.22, (sx * 0.28, 0.72, 1.41), pink, r2=0.015, sides=10)
+        k.sphere(0.085, (sx * 0.19, 1.05, 1.08), "#22c55e", emit=0.45)
+        k.sphere(0.040, (sx * 0.19, 1.12, 1.08), "#0f172a")
+        k.cyl(0.12, 0.38, (sx * 0.24, 0.42, 0.19), fur, sides=12)
+        k.sphere(0.13, (sx * 0.24, 0.46, 0.08), belly)
+        k.cyl(0.13, 0.34, (sx * 0.28, -0.42, 0.17), fur, sides=12)
+        k.box((0.28, 0.02, 0.02), (sx * 0.30, 1.08, 0.96), "#f8fafc", rot=(0, sx * 8, 0))
+    # Curled striped tail
+    for ti, (ty, tz, rx) in enumerate(((-0.74, 0.64, -35), (-0.90, 0.92, -62), (-0.84, 1.18, -88))):
+        k.cyl(0.085, 0.34, (0, ty, tz), fur if ti % 2 == 0 else stripe, rot=(rx, 0, 0), sides=12)
+
+
+def frying_pan(k):
+    """Cast-iron skillet with long handle and sizzling fried egg inside."""
+    k.cyl(0.55, 0.18, (0, 0.45, 0.10), "#1f2937", sides=18, rough=0.35)
+    k.box((0.18, 0.85, 0.10), (0, -0.35, 0.18), "#374151", rot=(-12, 0, 0), bevel=0.02)
+    k.cyl(0.32, 0.04, (0, 0.45, 0.18), "#f8fafc", sides=14)
+    k.sphere(0.14, (0, 0.45, 0.22), "#facc15", rough=0.2)
+
+
+def rupee_note(k):
+    """Crisp mint-emerald Indian banknote with embossed portrait seal."""
+    k.box((1.10, 0.04, 0.56), (0, 0, 0.28), "#6ee7b7", rough=0.65, bevel=0.01)
+    k.box((0.92, 0.05, 0.42), (0, 0, 0.28), "#10b981", rough=0.6)
+    k.sphere(0.12, (-0.24, 0.01, 0.28), "#fef3c7", rough=0.5)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -1064,7 +1323,10 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "power_bank gold_bank cable outlet phone phone_dead party_popper countdown_board ny_arch lantern_post "
     "paint_easel paintbrush memory_jar empty_jar glow_jar bank_counter vomit_puddle heavy_boots cake "
     "umbrella_prop bandage_box delivery_box dad_photo lollipop walking_cane baby_crib heart_monitor "
-    "gold_coin sponge_bucket duffel_bag sedan_car moving_truck car_keys anger_creature").split()}
+    "gold_coin sponge_bucket duffel_bag sedan_car moving_truck car_keys anger_creature "
+    "burnt_noodles sunday_plate exam_fail flour_pile "
+    "burnt_toast laundry_basket helping_hands spicy_noodles pencil potted_plant old_photo model_plane "
+    "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note").split()}
 
 
 def build(name, parent=None):

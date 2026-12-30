@@ -337,7 +337,7 @@ def cmd_demo(a):
     cmd_check(a)
     print("3/3 drawing the video (about 1-5 minutes)...")
     if a.final:
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _render(a, ["--res", "1080x1920", "--samples", "16", "--quality", "final", "--jobs", a.jobs])
         _export_final("demo", cleanup=not a.keep_clips)
         print()
         print("YOUR TEST VIDEO IS READY: " + os.path.join(ROOT, "ALL SHORTS", "demo.mp4"))
@@ -408,7 +408,7 @@ def main():
         extra = json.load(open(rt_p, encoding="utf8")) if os.path.exists(rt_p) else None
         _record_step_timing(a.name, "preview", time.perf_counter() - _t0, extra)
     elif a.cmd == "final":
-        _render(a, ["--res", "1080x1920", "--samples", "24", "--quality", "final", "--jobs", a.jobs])
+        _render(a, ["--res", "1080x1920", "--samples", "16", "--quality", "final", "--jobs", a.jobs])
         rt_p = os.path.join(clip_dir(a.name), "render_timings.json")
         extra = json.load(open(rt_p, encoding="utf8")) if os.path.exists(rt_p) else None
         _record_step_timing(a.name, "final", time.perf_counter() - _t0, extra)

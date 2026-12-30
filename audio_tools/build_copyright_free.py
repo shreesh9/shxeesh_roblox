@@ -14,9 +14,9 @@ import soundfile as sf
 from scipy.signal import butter, sosfilt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(ROOT, "assets", "copyright_free")
-SFX_DIR = os.path.join(OUT_DIR, "sfx")
-MUSIC_DIR = os.path.join(OUT_DIR, "music")
+OUT_DIR = os.path.join(ROOT, "sound effects and songs")
+SFX_DIR = os.path.join(OUT_DIR, "sound effect", "copyright_free")
+MUSIC_DIR = os.path.join(OUT_DIR, "songs")
 SR = 48000
 
 
@@ -160,7 +160,7 @@ def _save_master(path_wav, x, make_mp3=False, target_peak=0.88):
     if make_mp3:
         mp3 = os.path.splitext(path_wav)[0] + ".mp3"
         subprocess.run(
-            ["ffmpeg", "-v", "error", "-y", "-i", path_wav, "-b:a", "128k", mp3],
+            ["ffmpeg", "-v", "error", "-y", "-i", path_wav, "-b:a", "192k", mp3],
             check=True,
         )
         os.remove(path_wav)
@@ -373,14 +373,14 @@ def build_music():
 def write_license():
     md = """# 100% Original Copyright-Free Audio Pack (shxeesh)
 
-Every music loop in `music/` and every sound effect in `sfx/` was 100% procedurally synthesized
-in-house using `audio_tools/build_copyright_free.py` (NumPy + SciPy + FFmpeg).
+Every music loop in `songs/` and every sound effect in `sound effect/copyright_free/` was
+100% procedurally synthesized in-house using `audio_tools/build_copyright_free.py` (NumPy + SciPy + FFmpeg).
 
 - **Zero copyrighted recordings, zero third-party samples, zero attribution required.**
 - **100% safe for commercial monetization** on YouTube Shorts, TikTok, and Instagram Reels.
 """
-    os.makedirs(OUT_DIR, exist_ok=True)
-    open(os.path.join(OUT_DIR, "README_LICENSE.md"), "w", encoding="utf8").write(md)
+    os.makedirs(MUSIC_DIR, exist_ok=True)
+    open(os.path.join(MUSIC_DIR, "README_LICENSE.md"), "w", encoding="utf8").write(md)
 
 
 if __name__ == "__main__":

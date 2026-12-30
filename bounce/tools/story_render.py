@@ -58,6 +58,9 @@ if not args.only_post:
                "--res", args.res, "--samples", str(args.samples), "--sheet-only", "--no-watermark", "--out", out]
         if args.quality:
             cmd += ["--quality", args.quality]
+        seg_look = story.SEGMENTS[i][4] if len(story.SEGMENTS[i]) > 4 else None
+        if isinstance(seg_look, str) and seg_look:
+            cmd += ["--look", seg_look]
         env = dict(os.environ, SEG=str(i))
         r = subprocess.run(cmd, env=env, capture_output=True, text=True)
         ok = "done ->" in r.stdout
@@ -70,6 +73,24 @@ if not args.only_post:
         results = list(ex.map(render_seg, segs))
     if not all(results):
         sys.exit(1)
+    pp = os.path.join(clip, "plan.json")
+    if os.path.exists(pp):
+        _p_meta = json.load(open(pp, encoding="utf8"))
+        _th = _p_meta.get("thumbnail")
+        if _th:
+            _tout = os.path.join(clip, "segs", "_thumb")
+            _tcmd = [sys.executable, os.path.join(B, "run.py"), os.path.join(clip, "story.py"), "--fps", str(FPS),
+                     "--res", args.res, "--samples", str(args.samples), "--frames", "1-1", "--sheet-only",
+                     "--no-watermark", "--out", _tout]
+            if args.quality:
+                _tcmd += ["--quality", args.quality]
+            if _th.get("look"):
+                _tcmd += ["--look", _th["look"]]
+            _tr = subprocess.run(_tcmd, env=dict(os.environ, SEG="-1"), capture_output=True, text=True)
+            _tf = os.path.join(_tout, "frames", "0001.png")
+            if _tr.returncode == 0 and os.path.exists(_tf):
+                shutil.copy2(_tf, os.path.join(clip, "thumbnail.png"))
+                print("thumbnail hero frame ok -> thumbnail.png", flush=True)
     _t_render = time.perf_counter() - _t0
 
 # ------------------------------------------------------------------ 2. collect segments + metadata
@@ -109,6 +130,10 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
             if "t1" in pe:
                 pe["t1"] = base + float(pe["t1"])
             post_fx.append(pe)
+thumb_png = os.path.join(clip, "thumbnail.png")
+if os.path.exists(thumb_png) and pairs:
+    # Override Frame 1 (0001.png / frame 0 of MP4) with bespoke peak-appeal hero thumbnail if generated
+    pairs[0] = (thumb_png, pairs[0][1])
 if not stream_final:
     if args.grade != "none":
         import grade
@@ -130,13 +155,25 @@ if os.path.exists(cp):                         # show the spoken language
     c = json.load(open(cp, encoding="utf8"))
     words, times = c["words"], c["times"]
 caps = []
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import settings as _settings
+_cfg_all = _settings.load()
+_clean_first = (_cfg_all.get("captions") or {}).get("clean_first_frame", True)
 for k, w in enumerate(words):
     t0 = times[k][0]
+    if k == 0 and _clean_first:
+        # Keep exact Frame 1 (0.00..0.06s) unobstructed so YouTube Shorts picks a clean clickable thumbnail frame
+        t0 = max(t0, 0.08)
     t1 = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
     text = w.strip('".,!?;:¿¡').lower()
-    if text:
+    if text and t1 > t0:
         caps.append([t0, t1, text, "word"])
-data = dict(fps=FPS, captions=caps, effects=post_fx)
+_thumb_title = None
+_pp_meta = os.path.join(clip, "plan.json")
+if os.path.exists(_pp_meta):
+    _thumb_title = ((json.load(open(_pp_meta, encoding="utf8")).get("thumbnail") or {}).get("title")) or None
+data = dict(fps=FPS, captions=caps, effects=post_fx, clean_first_frame=_clean_first, thumb_title=_thumb_title)
 if not stream_final:
     post.captions(fdir, data)
 _t_caps = time.perf_counter() - _t_caps0
@@ -150,6 +187,10 @@ subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.
                check=True, env=_mix_env)
 _t_mix = time.perf_counter() - _t_mix0
 _t_sheet = 0.0
+thumb_png = os.path.join(clip, "thumbnail.png")
+if os.path.exists(thumb_png) and pairs:
+    # Override Frame 1 (0001.png / frame 0 of MP4) with bespoke peak-appeal hero thumbnail if generated
+    pairs[0] = (thumb_png, pairs[0][1])
 if not stream_final:
     _t_sheet0 = time.perf_counter()
     post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)

@@ -1,0 +1,9 @@
+{
+  "use": "stuck elevator cabin with glowing red STOP button, brass rail, mirror wall, floor indicator",
+  "look": "hall",
+  "surface": "wood",
+  "ambience": null,
+  "stage": [-4.5, -4.5, 4.5, 4.5],
+  "lanes": [],
+  "spots": []
+}

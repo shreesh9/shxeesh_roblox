@@ -89,12 +89,26 @@ def _words(text):
     return [w for w in re.findall(r"[a-z][a-z'\-]*", text.lower())]
 
 
+_FEMALE_SPEAKERS = {"mia", "mom", "zoe", "lily", "grandma", "female", "girl", "teen"}
+_THIRD_PERSON_SPEECH_RE = re.compile(
+    r"\b(?:she|her|mia|mom|zoe|lily|grandma)\s+"
+    r"(?:said|whispered|teased|blushed|laughed|smiled|smirked|added|replied|yelled|groaned|shouted|cried|gasped|turned|looked|stepped|sighed|grinned)\b"
+    r"|\bproving\s+(?:why|how)\b|\breminding\s+(?:everyone|me|us)\s+(?:why|how)\b",
+    re.I,
+)
+
+
 def check_beat(b):
     """-> (missing [(word, need)], waived [(word, why)], warnings [str])"""
     ev = _evidence(b)
     words = set(_words(b["text"]))
     waive = {k.lower(): v for k, v in (b.get("not_shown") or {}).items()}
     missing, waived, warn = [], [], []
+    sp = str(b.get("speaker") or "").lower().strip()
+    if sp in _FEMALE_SPEAKERS:
+        m3 = _THIRD_PERSON_SPEECH_RE.search(b.get("text") or "")
+        if m3:
+            missing.append(("speaker:%s" % sp, "1st-person dialogue only (move %r into a narrator beat)" % m3.group(0)))
     for e in VOCAB:
         hit = next((w for w in e["words"] if w in words), None)
         if hit is None:

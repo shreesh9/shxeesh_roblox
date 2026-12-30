@@ -28,7 +28,7 @@ import bpy
 
 import sets as S
 from sets import Batch, mat, emit_mat, _noise_mat, _brick_mat, box, plane, point, lowpoly_pine, cutaway, hexcol
-from sets import occluder, grass_mat, concrete_mat, asphalt_mat
+from sets import occluder, grass_mat, concrete_mat, asphalt_mat, organic_tree, wet_puddle_mat, wood_floor_mat, plaster_wall_mat, roof_shingle_mat, leaf_card_mat
 
 M = {}   # model ids (assets/models, preview with bounce/tools/model_preview.py)
 M.update(bus="9680600452", caf_table="14012601044", tray="14281230139", desk="13060448511",
@@ -411,100 +411,113 @@ def cafeteria(rng, lk):
 
 def bedroom(rng, lk):
     X, Y, H = 12.0, 10.0, 10.0
-    planks = _noise_mat("planks", "#c98f58", "#b77c48", scale=6.0, rough=0.5, bump=0.1, detail=2)
+    is_night = bool(lk.get("night") or lk.get("name") == "hall_night")
+    lights = float(lk.get("lights", 0.35 if is_night else 1.0))
+    planks = wood_floor_mat("planks", tile=7.5, tint="#c9915d", tint_mix=0.28, rough_mult=0.44)
     plane("room_floor", -X - 20, -Y - 20, X + 20, Y + 20, 0.0, planks)
-    wallm = mat("room_wall", "#bfe6dc", 0.8)
-    stripe = mat("room_stripe", "#ffd166", 0.6)
-    trim = mat("trim", "#ffffff", 0.5)
-    pcols = [mat("rposter%d" % i, c, 0.6) for i, c in enumerate(
-        ("#ff6f59", "#4361ee", "#ffd23f", "#7b2cbf", "#06d6a0", "#ffffff"))]
+    wallm = plaster_wall_mat("room_wall", tint="#cad6d0" if not is_night else "#7c8894", tint_mix=0.72, tile=6.5)
+    dado = mat("room_dado", "#7a4e2e", 0.45)
+    trim = mat("trim", "#f5f1e8", 0.45)
+    pcols = [mat("rposter%d" % i, c, 0.55) for i, c in enumerate(
+        ("#e07a5f", "#3d5a80", "#e9c46a", "#81b29a", "#9d4edd", "#f4f1de"))]
 
     def wall(name, c, size, p, n, extra=None):
         B = Batch(name)
         B.box((c[0], c[1], H / 2), (size[0], size[1], H), wallm)
-        B.box((c[0], c[1], 3.4), (size[0] + 0.02, size[1] + 0.02, 0.5), stripe)
-        B.box((c[0], c[1], 0.25), (size[0] + 0.04, size[1] + 0.04, 0.5), trim)
+        B.box((c[0], c[1], 3.4), (size[0] + 0.03, size[1] + 0.03, 0.32), dado)
+        B.box((c[0], c[1], 0.30), (size[0] + 0.05, size[1] + 0.05, 0.60), trim)
         objs = B.build()
         if extra:
             objs += extra()
         cutaway(objs, p, n)
 
-    def back():                                  # y = -Y: mirror (centre), window (right), posters
+    def back():                                  # y = -Y: mirror (centre), window (right), framed art & warm fairy bokeh
         out = []
         out.append(mirror((0.0, -Y + 0.46, 4.6), 3.6, 7.2))
         fr = Batch("mirror_frame")
-        wood = mat("frame_wood", "#8a5a33", 0.5)
+        wood = mat("frame_wood", "#6b4226", 0.42)
         fr.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)
         out += fr.build()
         wb = Batch("window")
-        wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#bfe6ff", 1.8))
+        win_col, win_emit = ("#5c7ac8", 1.15) if is_night else ("#ffe7c4", 1.75)
+        wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", win_col, win_emit))
         wb.box((7.0, -Y + 0.35, 5.6), (5.4, 0.2, 0.25), trim)
         wb.box((7.0, -Y + 0.35, 5.6), (0.25, 0.2, 4.8), trim)
-        wb.box((4.1, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), mat("curtain", "#ff5d73", 0.8))
-        wb.box((9.9, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), mat("curtain", "#ff5d73", 0.8))
-        posters(wb, rng, -10.5, -3.0, -Y + 0.1, 4.2, 8.8, 1, pcols, every=(3.4, 4.0))
+        curtain_m = mat("curtain", "#9e4756", 0.85)
+        wb.box((4.1, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), curtain_m)
+        wb.box((9.9, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), curtain_m)
+        # Warm glowing fairy-light orbs strung softly along back wall for shallow-DOF cinema bokeh
+        fairy_m = emit_mat("bed_fairy", "#ffd384", 5.8)
+        for fk in range(9):
+            fx = -10.5 + fk * 2.6
+            fz = 6.8 - 0.50 * abs(math.sin(fk * 0.7))
+            wb.cone((fx, -Y + 0.6, fz), 0.16, 0.16, 0.16, fairy_m, sides=10)
+        # Framed wall prints with warm wood borders instead of bare flat squares
+        for pk, px in enumerate((-9.2, -5.0)):
+            wb.box((px, -Y + 0.15, 6.2), (2.5, 0.18, 3.1), wood)
+            wb.box((px, -Y + 0.24, 6.2), (2.1, 0.10, 2.7), trim)
+            wb.box((px, -Y + 0.29, 6.2), (1.6, 0.08, 2.1), pcols[pk % len(pcols)])
         out += wb.build()
         return out
 
-    def left():                                  # x = -X: bed
+    def left():                                  # x = -X: bed + framed wall prints
         bb = Batch("bed")
-        bb.box((-X + 3.4, -3.0, 0.9), (6.4, 10.5, 1.8), mat("bed_frame", "#8a5a33", 0.6))
-        bb.box((-X + 3.4, -3.0, 2.1), (6.0, 10.0, 0.8), mat("mattress", "#ffffff", 0.7))
-        bb.box((-X + 3.4, -1.6, 2.6), (6.2, 7.4, 0.3), mat("blanket", "#3f7be0", 0.75))
-        bb.box((-X + 3.4, -7.0, 2.8), (4.0, 1.6, 0.8), mat("pillow", "#fff8e6", 0.8))
-        bb.box((-X + 0.4, -3.0, 2.8), (0.5, 10.6, 5.6), mat("headboard", "#8a5a33", 0.6))
+        bb.box((-X + 3.4, -3.0, 0.9), (6.4, 10.5, 1.8), mat("bed_frame", "#6b4226", 0.45))
+        bb.box((-X + 3.4, -3.0, 2.1), (6.0, 10.0, 0.8), mat("mattress", "#faf8f4", 0.75))
+        bb.box((-X + 3.4, -1.6, 2.6), (6.2, 7.4, 0.3), mat("blanket", "#3b6998", 0.82))
+        bb.box((-X + 3.4, -7.0, 2.8), (4.0, 1.6, 0.8), mat("pillow", "#fff8eb", 0.85))
+        bb.box((-X + 0.4, -3.0, 2.8), (0.5, 10.6, 5.6), mat("headboard", "#6b4226", 0.48))
         for k in range(3):
-            bb.box((-X + 0.1, 3.0 + k * 2.6, 7.0), (0.08, 2.0, 2.6), rng.choice(pcols))
+            bb.box((-X + 0.12, 3.0 + k * 2.6, 7.0), (0.14, 2.2, 2.8), mat("art_fr", "#6b4226", 0.45))
+            bb.box((-X + 0.20, 3.0 + k * 2.6, 7.0), (0.08, 1.8, 2.4), pcols[(k + 2) % len(pcols)])
         return bb.build()
 
-    def right():                                 # x = +X: desk, shelf, lamp
+    def right():                                 # x = +X: desk, glowing lamp, potted plant, warm framed art
         out = [place("bookshelf", (X - 1.4, -6.5, 0.0), yaw=-90, scale=0.9)]
         db = Batch("desk")
-        wood = mat("desk_wood", "#e0a868", 0.5)
+        wood = mat("desk_wood", "#b87a46", 0.42)
         db.box((X - 1.8, 2.5, 3.0), (3.2, 6.0, 0.3), wood)
         for dy in (-0.3, 5.3):
             db.box((X - 1.8, dy, 1.45), (3.0, 0.3, 2.9), wood)
-        db.box((X - 1.6, 1.0, 3.9), (1.2, 1.6, 1.4), mat("monitor", "#202631", 0.4))
-        db.box((X - 2.0, 1.0, 3.9), (0.05, 1.4, 1.1), emit_mat("screen", "#5ec8ff", 1.2))
-        db.box((X - 1.8, 4.3, 3.5), (0.6, 0.6, 0.7), mat("lamp", "#ffcf4d", 0.5))
+        db.box((X - 1.6, 1.0, 3.9), (1.2, 1.6, 1.4), mat("monitor", "#1c222d", 0.32))
+        db.box((X - 2.0, 1.0, 3.9), (0.05, 1.4, 1.1), emit_mat("screen", "#66c7ff", 1.4))
+        db.box((X - 1.8, 4.3, 3.35), (0.45, 0.45, 0.40), mat("lamp_base", "#b48a3e", 0.25))
+        db.cone((X - 1.8, 4.3, 3.65), 0.55, 0.35, 0.65, emit_mat("lamp_shade", "#ffdc9a", 3.6), sides=16)
         for k in range(3):
-            db.box((X - 0.1, -1.0 + k * 3.0, 7.0), (0.08, 2.2, 2.8), rng.choice(pcols))
+            db.box((X - 0.12, -1.0 + k * 3.0, 7.0), (0.14, 2.4, 3.0), mat("art_fr2", "#6b4226", 0.45))
+            db.box((X - 0.20, -1.0 + k * 3.0, 7.0), (0.08, 2.0, 2.6), pcols[k % len(pcols)])
         out += db.build()
-        point((X - 1.8, 4.3, 4.6), "#ffcf8a", 120.0, 0.4)
+        point((X - 2.1, 4.3, 4.7), "#ffca7a", 240.0 if is_night else 140.0, 0.55)
         return out
 
     wall("room_back", (0, -Y - 0.25), (2 * X, 0.5), (0, -Y, 0), (0, 1, 0), back)
-    def front():                                 # y = +Y: bedroom door, posters, hamper (seen in the mirror POV)
+    def front():                                 # y = +Y: paneled oak door + glowing crack
         fb = Batch("room_front_dressing")
         fb.box((-6.0, Y - 0.15, 4.0), (4.6, 0.3, 8.2), trim)
-        fb.box((-6.0, Y - 0.3, 3.9), (3.8, 0.2, 7.8), mat("room_door", "#f2f2ee", 0.5))
-        fb.box((-4.7, Y - 0.45, 3.8), (0.25, 0.2, 0.25), mat("knob", "#d4a017", 0.3))
-        posters(fb, rng, -2.0, 10.5, Y - 0.1, 4.2, 8.8, -1, pcols, every=(3.2, 4.0))
-        fb.box((8.0, Y - 1.5, 1.2), (2.2, 2.2, 2.4), mat("hamper", "#7bdff2", 0.7))
+        fb.box((-6.0, Y - 0.3, 3.9), (3.8, 0.2, 7.8), mat("room_door", "#e9e3d5", 0.48))
+        fb.box((-4.7, Y - 0.45, 3.8), (0.25, 0.2, 0.25), mat("knob", "#d4a017", 0.25))
         return fb.build()
 
     wall("room_front", (0, Y + 0.25), (2 * X, 0.5), (0, Y, 0), (0, -1, 0), front)
     wall("room_left", (-X - 0.25, 0), (0.5, 2 * Y), (-X, 0, 0), (1, 0, 0), left)
     wall("room_right", (X + 0.25, 0), (0.5, 2 * Y), (X, 0, 0), (-1, 0, 0), right)
+    # Cozy oatmeal woven area rug + muted rose-taupe border (replaces bright neon pink oval!)
     rb = Batch("rug")
-    rb.cone((0.0, -2.0, 0.0), 4.6, 4.6, 0.06, mat("rug", "#ff8fab", 0.95), sides=28)
-    rb.cone((0.0, -2.0, 0.0), 3.0, 3.0, 0.08, mat("rug2", "#ffd6e0", 0.95), sides=28)
+    rb.cone((0.0, -2.0, 0.0), 4.8, 4.8, 0.05, mat("rug", "#b8948a", 0.94), sides=32)
+    rb.cone((0.0, -2.0, 0.0), 3.6, 3.6, 0.07, mat("rug2", "#f2ebe0", 0.94), sides=32)
     rb.build(shadows=False)
-    bb = Batch("beanbag")                        # the beanbag Leo saves for his best friend (cold_turkey)
-    bb.cone((-5.2, 2.0, 0.0), 1.6, 1.3, 1.1, mat("beanbag", "#f2c230", 0.85), sides=14)
-    bb.cone((-5.2, 2.0, 1.1), 1.3, 0.5, 0.6, mat("beanbag", "#f2c230", 0.85), sides=14)
-    bb.build()
-    tb = Batch("toys")
-    tb.box((5.5, 6.5, 1.0), (3.0, 2.0, 2.0), mat("toybox", "#ef476f", 0.6))
-    tb.box((5.5, 6.5, 2.05), (3.1, 2.1, 0.15), mat("toybox_lid", "#ffd166", 0.6))
-    tb.cone((3.2, 6.8, 0.0), 0.8, 0.8, 1.6, mat("ball", "#06d6a0", 0.5), sides=12)
-    tb.build()
+    # Sleek walnut storage bench & potted plant tucked flush on the back/side corners (never blocking foreground!)
+    acc = Batch("room_accents")
+    acc.box((-9.8, 6.2, 0.9), (2.4, 2.2, 1.8), mat("plant_pot", "#d9d2c5", 0.65))
+    acc.cone((-9.8, 6.2, 1.85), 0.7, 1.2, 1.8, mat("plant_leaf", "#4d7c4f", 0.72), sides=12)
+    acc.cone((-9.8, 6.2, 3.1), 1.0, 0.2, 1.3, mat("plant_leaf2", "#629460", 0.72), sides=12)
+    acc.build()
     C = Batch("room_ceiling")
-    C.box((0, 0, H + 0.2), (2 * X + 40, 2 * Y + 40, 0.4), mat("ceiling", "#fbfbfb", 0.8))
-    C.cone((0.0, 0.0, H - 0.25), 1.6, 1.4, 0.25, emit_mat("ceil_lamp", "#fff7e8", 2.5), sides=20)
+    C.box((0, 0, H + 0.2), (2 * X + 40, 2 * Y + 40, 0.4), mat("ceiling", "#e8e3da" if not is_night else "#212736", 0.8))
+    C.cone((0.0, 0.0, H - 0.15), 0.55, 0.42, 0.20, emit_mat("ceil_lamp", "#ffe6ba", 1.8 if not is_night else 0.45), sides=16)
     cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
-    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 900.0, "#fff1e0", shadow=True, square=True)
-    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 500.0, "#d9efff", shadow=False, rot=(math.radians(90), 0, 0))
+    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 900.0 * lights, "#fff0db" if not is_night else "#7d9cff", shadow=True, square=True)
+    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 520.0 * (0.45 if is_night else 1.0), "#ffdfb8" if not is_night else "#6c8ce0", shadow=False, rot=(math.radians(90), 0, 0))
 
 
 # ------------------------------------------------------------------ park
@@ -523,9 +536,11 @@ def _round_tree(B, x, y, s, leaf, trunk, rng):
 def park(rng, lk):
     lawn = grass_mat("park_lawn")
     plane("park_lawn", -900, -900, 900, 900, 0.0, lawn)
-    path = _noise_mat("park_path", "#e6d6b8", "#efe2c6", scale=30.0, rough=0.9, speck="#b9a888", bump=0.1)
+    path = wet_puddle_mat("park_path", tile=7.5, tint="#aea4be", tint_mix=0.35, puddle_thresh=0.50) if lk.get("puddles") else _noise_mat("park_path", "#e6d6b8", "#efe2c6", scale=30.0, rough=0.82, speck="#b9a888", bump=0.12)
     G = Batch("paths")
-    G.box((0, 0, 0.04), (400.0, 6.0, 0.08), path)
+    G.box((0, 0, 0.04), (400.0, 11.0 if lk.get("puddles") else 6.5, 0.08), path)
+    if lk.get("puddles"):
+        G.cone((0, 0, 0.0), 14.0, 14.0, 0.09, path, sides=32)
     G.box((-30.0, -40.0, 0.04), (6.0, 80.0, 0.08), path)
     G.box((26.0, 30.0, 0.04), (6.0, 60.0, 0.08), path)
     G.cone((28.0, -24.0, 0.0), 9.0, 9.0, 0.12, mat("pond_rim", "#c9c2b3", 0.8), sides=28)
@@ -542,33 +557,76 @@ def park(rng, lk):
         place("park_bench", (x, -4.6, 0.0), yaw=180, occ=True)
     for x in (-18.0, 18.0):
         place("bin", (x + 3.0, -4.5, 0.0), yaw=0, occ=True)
+    # Cozy neighborhood corner shopfront pavilion behind the park (HOSHI-style striped awning + glowing glass!)
+    shop = Batch("park_cafe")
+    shop_wall = plaster_wall_mat("cafe_wall", tint="#f5efe6", tint_mix=0.55)
+    shop_wood = wood_floor_mat("cafe_wood", tile=4.0, tint="#b57444", tint_mix=0.25)
+    shop_roof = roof_shingle_mat("cafe_roof", tint="#384056", tint_mix=0.55)
+    shop_trim = mat("cafe_trim", "#ffffff", 0.50)
+    shop_glass = emit_mat("cafe_glass", "#ffe8b6", 2.2)
+    awn_r = mat("awn_red", "#e1473d", 0.72)
+    awn_w = mat("awn_cream", "#fbf5eb", 0.72)
+    sx, sy = -18.0, -24.0
+    shop.box((sx, sy, 0.25), (17.0, 12.0, 0.5), concrete_mat("cafe_step"))
+    shop.box((sx, sy - 0.8, 4.4), (15.0, 9.6, 8.2), shop_wall)
+    shop.box((sx, sy + 4.3, 0.45), (15.6, 2.2, 0.25), shop_wood)
+    shop.cone((sx, sy - 0.8, 8.5), 11.5, 0.0, 4.2, shop_roof, 4, math.radians(45))
+    shop.box((sx, sy + 4.0, 8.6), (16.4, 2.0, 0.45), shop_trim)
+    # Glowing shop display window + doorway + pillars
+    shop.box((sx - 2.6, sy + 4.1, 3.6), (7.6, 0.4, 4.8), shop_wood)
+    shop.box((sx - 2.6, sy + 4.22, 3.6), (6.8, 0.16, 4.0), shop_glass)
+    shop.box((sx + 3.6, sy + 4.1, 3.0), (3.4, 0.4, 5.8), shop_wood)
+    shop.box((sx + 3.6, sy + 4.22, 3.0), (2.6, 0.16, 5.0), shop_glass)
+    for k in range(8):
+        ax = sx - 5.6 + k * 1.6
+        shop.box((ax, sy + 5.1, 6.2), (1.55, 2.6, 0.22), awn_r if k % 2 == 0 else awn_w, yaw=0)
+    # Hanging glowing Japanese lanterns + signboard
+    shop.box((sx, sy + 4.6, 7.6), (9.0, 0.35, 1.5), mat("cafe_sign", "#b9382e", 0.5))
+    for lx in (sx - 6.4, sx + 6.4):
+        shop.cone((lx, sy + 5.6, 5.2), 0.45, 0.45, 0.9, emit_mat("lantern_em", "#ffb86c", 3.6), sides=12)
+    shop.build()
+    text(_brand("pizza_shop_name", "SHREESH CAFE"), (sx, sy + 4.85, 7.6), 0.85, "#fff8e6", rot=(math.radians(90), 0, math.radians(180)))
+    point((sx, sy + 6.2, 4.8), "#ffd699", energy=220.0, radius=0.8)
+    place("vending", (sx + 9.2, sy + 4.5, 0.25), yaw=0, scale=0.85, occ=True)
     for (x, y) in ((-16.0, 16.0), (14.0, 18.0), (40.0, 14.0)):
         place("picnic", (x, y, 0.0), yaw=rng.uniform(-20, 20), occ=True)
     for x in (-40.0, -8.0, 22.0, 52.0):
         place("lamp", (x, 4.2, 0.1), yaw=0, scale=0.9, occ=True)
         place("lamp", (x + 16, -4.2, 0.1), yaw=180, scale=0.9, occ=True)
+        if lk.get("name") in ("sakura_dusk", "rainy_twilight", "night", "golden", "dusk"):
+            point((x, 4.2, 8.8), "#ffe0a6", energy=160.0, radius=0.6)
+            point((x + 16, -4.2, 8.8), "#ffe0a6", energy=160.0, radius=0.6)
+    wind_kind = lk.get("wind")
+    tree_styles = (
+        ("sakura", "sakura", "autumn") if wind_kind == "sakura"
+        else ("autumn", "sakura", "green") if wind_kind == "autumn"
+        else ("sakura", "green", "sakura")
+    )
     T = Batch("park_trees")
-    leaf = mat("tree_leaf", "#3fa548", 0.8)
-    leaf2 = mat("tree_leaf2", "#5cc24a", 0.8)
-    pine = mat("pine", "#2f6b48", 0.85)
-    trunk = mat("tree_trunk", "#7a4a2c", 0.9)
-    for i in range(70):
+    # Lush alpha-clipped sakura cherry blossom, autumn, and oak trees framing background action!
+    for tx, ty in ((-12.0, -14.0), (16.0, -16.0), (-26.0, -12.0), (32.0, -14.0), (-18.0, -28.0), (22.0, -28.0)):
+        organic_tree(T, tx, ty, rng.uniform(1.20, 1.50), "sakura", rng)
+    for i in range(66):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(22, 90)
+        r = rng.uniform(22, 92)
         x, y = math.cos(a) * r, math.sin(a) * r
         if abs(y) < 9 or (abs(x - 2) < 26 and -62 < y < -18) or math.hypot(x - 28, y + 24) < 12:
             continue
         if y > 0 and abs(x) < 10 + 0.3 * y:
             continue
-        if rng.random() < 0.65:
-            _round_tree(T, x, y, rng.uniform(1.0, 1.6), rng.choice((leaf, leaf2)), trunk, rng)
-        else:
-            lowpoly_pine(T, x, y, rng.uniform(1.3, 2.0), pine, trunk, rot=rng.uniform(0, 1))
-    for i in range(110):
+        organic_tree(T, x, y, rng.uniform(1.1, 1.75), rng.choice(tree_styles), rng)
+    for i in range(105):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(100, 300)
-        _round_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.8, 3.0), rng.choice((leaf, leaf2, pine)),
-                    trunk, rng)
+        r = rng.uniform(100, 290)
+        organic_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.85, 3.1), rng.choice(tree_styles), rng)
+    # Soft foreground grass & clover tufts along path edges (depth framing)
+    tuft_m = leaf_card_mat("pk_grass_tuft", "leaf_cluster_green.png", emit_tint=0.05)
+    for i in range(36):
+        gx = rng.uniform(-34.0, 44.0)
+        gy = rng.choice((-4.0, 4.0)) + rng.uniform(-1.5, 1.5)
+        if abs(gx) < 9.0:
+            continue
+        T.uv_quad((gx, gy, 0.8), 2.2, 1.7, tuft_m, rx=84, rz=rng.uniform(0, 180))
     T.build()
     for i, x in enumerate((-160.0, -80.0, 0.0, 80.0, 160.0)):
         place(M["houses"][i % 3], (x, -150.0, 0), yaw=0, scale=1.1, shadows=False)
@@ -580,8 +638,8 @@ def park(rng, lk):
 
 def school_front(rng, lk):
     lawn = grass_mat("sf_lawn")
-    concrete = concrete_mat("sf_concrete")
-    asphalt = asphalt_mat("sf_asphalt")
+    concrete = wet_puddle_mat("sf_puddle_walk", tile=7.5, tint="#aea4be", tint_mix=0.35) if lk.get("puddles") else concrete_mat("sf_concrete")
+    asphalt = wet_puddle_mat("sf_puddle_road", tile=10.0, tint="#3f4052", tint_mix=0.55, puddle_scale=0.06, puddle_thresh=0.50) if lk.get("puddles") else asphalt_mat("sf_asphalt")
     plane("sf_lawn", -900, -900, 900, 900, 0.0, lawn)
     yellow, white = mat("yline", "#f2c230", 0.6), mat("white", "#f6f6f4", 0.55)
     G = Batch("sf_ground")
@@ -599,36 +657,97 @@ def school_front(rng, lk):
     G.box((0, -24.0, 0.08), (900.0, 4.0, 0.16), concrete)                     # far sidewalk
     G.box((0, -31.0, 0.08), (12.0, 10.0, 0.16), concrete)                     # walk to the doors
     G.build()
-    # school building: two storeys of red brick, white trim, rows of windows, entrance with canopy
-    brick = _brick_mat("school_brick", "#c4523f", "#b14634", "#efe2da", scale=1.4)
-    trim = mat("trim", "#ffffff", 0.5)
-    glass = emit_mat("school_glass", "#bfe3ff", 1.1)
-    frame = mat("frame", "#f4f4f4", 0.5)
+    # Grand Multi-Tier SHREESH SCHOOL Architecture (plinth, pilasters, recessed multi-pane windows, pitched roof + clock cupola!)
+    brick = _brick_mat("school_brick", "#b84b3a", "#9f3b2c", "#e8dcd4", scale=1.35)
+    stone = concrete_mat("school_stone", tint="#e6e1d8")
+    trim = plaster_wall_mat("school_trim", tint="#faf7f2", tint_mix=0.75)
+    roof_m = roof_shingle_mat("school_roof", tint="#323b52", tint_mix=0.60, tile=5.5)
+    glass = mat("school_glass", "#1c334d", rough=0.05, spec=0.90)
+    if "Coat Weight" in glass.node_tree.nodes["Principled BSDF"].inputs:
+        glass.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.65
+    glass_warm = emit_mat("school_glass_warm", "#ffdfa6", 1.35 if lk.get("night") or lk.get("name") in ("golden", "dusk", "sakura_dusk") else 0.55)
+    frame = mat("frame", "#f4f2ed", 0.45)
+    iron = mat("school_iron", "#242730", 0.35)
+    brass = mat("school_brass", "#eab308", 0.25)
+
     Y0, W, H = -36.0, 150.0, 24.0
     B = Batch("school")
+    # Carved stone foundation plinth + central pavilion bump-out + brick core
+    B.box((0, Y0 - 12.0, 1.0), (W + 1.2, 24.8, 2.0), stone)
     B.box((0, Y0 - 12.0, H / 2), (W, 24.0, H), brick)
-    B.box((0, Y0 + 0.1, H + 0.6), (W + 1.0, 1.2, 1.2), trim)
-    B.box((0, Y0 + 0.1, 11.8), (W, 0.6, 0.5), trim)
-    for row, z in enumerate((6.0, 17.6)):
+    B.box((0, Y0 - 9.0, H / 2 + 1.0), (28.0, 22.0, H + 2.0), brick)  # proud central projecting bay
+    # Horizontal stone belt course & layered overhanging crown cornice
+    B.box((0, Y0 + 0.35, 11.8), (W + 1.4, 1.2, 0.7), stone)
+    B.box((0, Y0 + 0.5, H + 0.5), (W + 2.0, 1.8, 1.1), trim)
+    B.box((0, Y0 + 2.0, H + 2.5), (29.5, 2.2, 1.0), trim)
+
+    # True rectangular shingled hip roof + central triangular pediment + clock tower cupola!
+    def _hip_prism(b0_x, b0_y, b1_x, b1_y, z0, z1, t_dx, t_dy, mat_r):
+        vs, fs = B.parts.setdefault(mat_r, ([], []))
+        o = len(vs)
+        cx, cy = 0.5 * (b0_x + b1_x), 0.5 * (b0_y + b1_y)
+        hx, hy = max(0.2, t_dx * 0.5), max(0.2, t_dy * 0.5)
+        vs.extend([
+            (b0_x, b0_y, z0), (b1_x, b0_y, z0), (b1_x, b1_y, z0), (b0_x, b1_y, z0),
+            (cx - hx, cy - hy, z1), (cx + hx, cy - hy, z1), (cx + hx, cy + hy, z1), (cx - hx, cy + hy, z1),
+        ])
+        for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+            fs.append(tuple(o + i for i in f))
+
+    _hip_prism(-(W * 0.5 + 2.2), Y0 - 25.5, W * 0.5 + 2.2, Y0 + 1.8, H + 0.9, H + 8.6, W - 26.0, 2.0, roof_m)
+    # Central projecting gable pediment over the entrance bay
+    _hip_prism(-15.5, Y0 - 12.0, 15.5, Y0 + 3.2, H + 2.8, H + 9.2, 0.8, 15.0, roof_m)
+    _hip_prism(-15.8, Y0 + 2.4, 15.8, Y0 + 3.4, H + 2.5, H + 9.4, 0.9, 1.0, trim)
+    # Clock tower cupola rising cleanly behind the pediment peak (z = 29..43)
+    B.box((0, Y0 - 7.5, 32.8), (10.0, 10.0, 7.6), trim)
+    for sx in (-4.4, 4.4):
+        B.box((sx, Y0 - 2.5, 32.8), (1.0, 1.0, 7.6), stone)
+    B.cone((0, Y0 - 7.5, 36.6), 7.4, 0.0, 7.2, roof_m, 4, math.radians(45))
+    B.cone((0, Y0 - 2.35, 33.3), 2.5, 2.5, 0.4, brass, sides=24)
+    B.cone((0, Y0 - 2.20, 33.3), 2.1, 2.1, 0.3, emit_mat("clock_face", "#fff8dc", 2.2), sides=24)
+
+    # Vertical brick/stone pilasters between window bays for deep 3D shadow relief!
+    for k in range(-11, 12):
+        px = k * 6.4 - 3.2
+        if abs(px) < 14.5:
+            continue
+        B.box((px, Y0 + 0.35, H / 2), (1.1, 0.9, H - 1.2), brick)
+        B.box((px, Y0 + 0.45, 2.0), (1.3, 1.1, 1.2), stone)
+
+    # Deep recessed multi-pane windows with stone lintel headers, sills & reflective dark+warm panes
+    for row, z in enumerate((6.2, 17.8)):
         for k in range(-11, 12):
             x = k * 6.4
-            if (row == 0 and abs(x) < 9) or (row == 1 and abs(x) < 18):
+            if (row == 0 and abs(x) < 11) or (row == 1 and abs(x) < 16):
                 continue
-            B.box((x, Y0 + 0.08, z), (4.4, 0.25, 4.6), frame)
-            B.box((x, Y0 + 0.2, z), (3.8, 0.1, 4.0), glass)
-            B.box((x, Y0 + 0.24, z), (0.18, 0.1, 4.0), frame)
-            B.box((x, Y0 + 0.5, z - 2.5), (4.8, 1.0, 0.3), trim)
-    # entrance: pillars, canopy, glass doors, steps
-    B.box((0, Y0 + 0.2, 4.8), (11.0, 0.4, 9.6), frame)
+            B.box((x, Y0 + 0.20, z), (4.5, 0.55, 5.2), frame)
+            B.box((x, Y0 + 0.12, z), (3.8, 0.25, 4.4), glass if (k + row) % 3 else glass_warm)
+            B.box((x, Y0 + 0.30, z), (0.20, 0.25, 4.4), frame)
+            B.box((x, Y0 + 0.30, z + 0.6), (3.8, 0.25, 0.20), frame)
+            B.box((x, Y0 + 0.55, z + 2.85), (5.0, 0.85, 0.65), stone)  # lintel
+            B.box((x, Y0 + 0.55, z - 2.75), (5.0, 1.05, 0.45), stone)  # sill
+
+    # Grand Portico: 4 tall classical pillars, coffered canopy roof, brass lantern, wide steps + iron railings
+    B.box((0, Y0 + 1.8, 5.2), (12.0, 0.8, 10.2), trim)
     for k in (-1, 1):
-        B.box((k * 2.4, Y0 + 0.3, 4.3), (4.4, 0.2, 8.6), glass)
-        B.box((k * 6.6, Y0 + 5.0, 5.5), (1.2, 1.2, 11.0), trim)
-    B.box((0, Y0 + 3.0, 11.2), (16.0, 7.0, 0.8), trim)
-    for k in range(3):
-        B.box((0, Y0 + 1.0 + k * 1.0, 0.25 + k * 0.4), (14.0 - k * 0.0, 2.0, 0.5 + k * 0.8), concrete)
-    B.box((0, Y0 + 0.3, 15.0), (30.0, 0.3, 4.0), mat("school_sign", "#1d4ed8", 0.5))
+        B.box((k * 2.5, Y0 + 2.0, 4.4), (4.3, 0.3, 8.4), glass_warm)
+        B.box((k * 0.4, Y0 + 2.2, 4.2), (0.22, 0.25, 1.2), brass)
+    for px in (-8.2, -4.6, 4.6, 8.2):
+        B.box((px, Y0 + 5.8, 1.0), (1.7, 1.7, 2.0), stone)
+        B.cone((px, Y0 + 5.8, 2.0), 0.72, 0.58, 9.2, trim, sides=16)
+        B.box((px, Y0 + 5.8, 11.4), (1.6, 1.6, 0.6), stone)
+    B.box((0, Y0 + 3.8, 11.9), (19.6, 8.2, 1.2), trim)
+    B.box((0, Y0 + 3.8, 12.8), (20.4, 8.8, 0.7), stone)
+    for k in range(4):
+        B.box((0, Y0 + 1.2 + k * 1.1, 0.28 + k * 0.38), (18.5, 2.4, 0.55 + k * 0.75), stone)
+    # Wrought-iron porch handrails + architectural marquee plaque
+    for rx in (-8.8, 8.8):
+        B.box((rx, Y0 + 3.6, 2.2), (0.25, 6.2, 0.25), iron)
+    B.box((0, Y0 + 2.25, 16.0), (26.5, 0.7, 4.2), brass)
+    B.box((0, Y0 + 2.38, 16.0), (25.6, 0.55, 3.6), mat("school_sign", "#1e3a8a", 0.42))
     B.build()
-    text(_brand("school_name", "SHREESH SCHOOL"), (0, Y0 + 0.5, 15.0), 2.2, "#ffffff", rot=(math.radians(90), 0, math.radians(180)))
+    point((0, Y0 + 5.5, 10.2), "#ffd99e", energy=320.0, radius=0.9)
+    text(_brand("school_name", "SHREESH SCHOOL"), (0, Y0 + 2.65, 16.0), 2.0, "#fffdf5", rot=(math.radians(90), 0, math.radians(180)))
     # grounds between the road and the school: hedges, flagpole, sign, trees, bike rack, bus
     flag = Batch("flag")
     flag.box((-22.0, -29.0, 9.0), (0.35, 0.35, 18.0), mat("pole", "#d9dde5", 0.3))
@@ -644,19 +763,23 @@ def school_front(rng, lk):
     for x in (-62.0, -48.0, 46.0, 62.0):
         place("hedge", (x, -30.0, 0.1), yaw=0, scale=0.6)
     school_bus((58.0, -18.0, 0.06), yaw=180)            # parked bus at the curb, far right
+    wind_kind = lk.get("wind")
+    tree_styles = (
+        ("sakura", "sakura", "autumn") if wind_kind == "sakura"
+        else ("autumn", "sakura", "green") if wind_kind == "autumn"
+        else ("sakura", "green", "sakura")
+    )
     T = Batch("sf_trees")
-    leaf, leaf2 = mat("tree_leaf", "#3fa548", 0.8), mat("tree_leaf2", "#5cc24a", 0.8)
-    trunk = mat("tree_trunk", "#7a4a2c", 0.9)
-    for x in (-74.0, -36.0, 38.0, 76.0):
-        _round_tree(T, x, -29.0, 1.3, leaf, trunk, rng)
+    for x, ty in ((-74.0, -29.0), (-36.0, -29.0), (-24.0, -27.0), (24.0, -27.0), (38.0, -29.0), (76.0, -29.0)):
+        organic_tree(T, x, ty, 1.40, "sakura", rng)
     # near side (+y): front lawns, trees, houses (reverse shots look this way)
     for x in (-100.0, -78.0, -56.0, -36.0, 38.0, 58.0, 80.0, 102.0):
-        _round_tree(T, x + rng.uniform(-3, 3), 11.0 + rng.uniform(-1, 2), rng.uniform(1.1, 1.5),
-                    rng.choice((leaf, leaf2)), trunk, rng)
-    for i in range(120):
+        organic_tree(T, x + rng.uniform(-3, 3), 11.0 + rng.uniform(-1, 2), rng.uniform(1.15, 1.55),
+                     rng.choice(tree_styles), rng)
+    for i in range(110):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(130, 320)
-        _round_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.8, 3.0), rng.choice((leaf, leaf2)), trunk, rng)
+        r = rng.uniform(130, 310)
+        organic_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.85, 3.0), rng.choice(tree_styles), rng)
     T.build()
     for i, x in enumerate((-130.0, -75.0, -20.0, 35.0, 90.0, 145.0)):
         place(M["houses"][i % 3], (x, 82.0, 0), yaw=180, scale=1.0)

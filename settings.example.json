@@ -8,6 +8,16 @@
     "edge_voice": "en-US-AndrewNeural",
     "edge_pitch": "+0Hz",
     "kokoro_voice": "am_adam",
+    "female_voice": "mix:af_heart:0.46,af_nicole:0.38,af_aoede:0.16",
+    "female_speed": 0.90,
+    "female_pitch_semitones": -1.0,
+    "female_warm_eq": true,
+    "female_deep_seductive": true,
+    "female_first_person_only": true,
+    "pronunciation_map": {
+      "shxeesh": "sheesh",
+      "scope": "any_context_substring"
+    },
     "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"
   },
   "audio": {
@@ -73,14 +83,28 @@
   },
   "captions": {
     "keyword_highlight": true,
+    "uppercase": true,
+    "tsumazi_bounce": true,
+    "tilt_deg": 0.0,
+    "clean_first_frame": true,
     "gold_color": [250, 204, 21],
     "hot_color": [255, 72, 82],
-    "highlight_scale": 1.12
+    "pink_color": [255, 120, 180],
+    "highlight_scale": 1.10
   },
   "camera": {
     "impact_shake": true,
     "impact_shake_amp": 0.022,
-    "impact_shake_dur": 0.24
+    "impact_shake_dur": 0.24,
+    "allow_slides_and_glides": true
+  },
+  "director": {
+    "auto_mood_lighting": true,
+    "auto_weather_particles": true,
+    "auto_puddle_reflections": true,
+    "multi_voice_enabled": true,
+    "prefer_purple_evening_night": true,
+    "sakura_trees_and_falling_leaves": true
   },
   "story": {
     "batch_size": 10,
@@ -91,9 +115,11 @@
     "seamless_loop": true,
     "loop_style": "end_loops_to_in_this_town",
     "hud_rule_banner": false,
+    "first_frame_thumbnail": true,
     "auto_cleanup_clips": true,
     "numbered_exports": true,
     "bespoke_props_required": true,
+    "detailed_multipart_props_only": true,
     "report_build_timings": true
   },
   "blender": "",

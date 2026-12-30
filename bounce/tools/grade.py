@@ -67,9 +67,8 @@ def _one(job):
 
 
 def grade_files(pairs, preset="vivid", jobs=None):
-    # threads, not processes: numpy/cv2 release the GIL; cap ~50% logical cores for cool thermals
-    workers = jobs or max(2, min(8, (os.cpu_count() or 8) // 2))
-    with ThreadPoolExecutor(workers) as ex:
+    # threads, not processes: numpy/cv2 release the GIL, and this is safe to call from any script on Windows
+    with ThreadPoolExecutor(jobs or max(1, (os.cpu_count() or 2) - 1)) as ex:
         list(ex.map(_one, [(s, d, preset) for s, d in pairs]))
 
 

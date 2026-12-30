@@ -68,18 +68,26 @@ if FR:
 ee = scene.eevee
 ee.taa_render_samples = SAMPLES
 final = QUALITY == "final"
-for attr, val in (("use_shadows", True), ("use_raytracing", final), ("shadow_ray_count", 3 if final else 1),
-                  ("shadow_step_count", 12 if final else 6), ("use_fast_gi", True),
-                  ("fast_gi_distance", 6.0), ("shadow_resolution_scale", 1.0 if final else 0.5),
-                  ("bokeh_max_size", 60.0), ("gi_diffuse_bounces", 2)):
+for attr, val in (("use_shadows", True), ("use_raytracing", True), ("shadow_ray_count", 2),
+                  ("shadow_step_count", 10 if final else 8), ("use_fast_gi", True),
+                  ("fast_gi_distance", 12.0), ("shadow_resolution_scale", 1.0 if final else 0.75),
+                  ("bokeh_max_size", 70.0), ("gi_diffuse_bounces", 2)):
     try:
         setattr(ee, attr, val)
     except Exception:
         pass
 try:
-    ee.ray_tracing_options.resolution_scale = "2"
+    ee.ray_tracing_options.resolution_scale = "2" if final else "4"
 except Exception:
     pass
+if final:
+    try:
+        vl = scene.view_layers[0]
+        vl.use_pass_normal = True
+        vl.use_pass_diffuse_color = True
+        scene.render.compositor_denoise_device = "GPU"
+    except Exception:
+        pass
 scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "None"
 scene.view_settings.exposure = 0.0
@@ -446,6 +454,17 @@ def build_compositor(lk):
     N, L = ng.nodes, ng.links.new
     rl = N.new("CompositorNodeRLayers")
     cur = rl.outputs["Image"]
+    if final and "Normal" in rl.outputs and "Diffuse Color" in rl.outputs:
+        try:
+            dn = N.new("CompositorNodeDenoise")
+            dn.inputs["HDR"].default_value = True
+            dn.inputs["Prefilter"].default_value = "Accurate"
+            L(cur, dn.inputs["Image"])
+            L(rl.outputs["Normal"], dn.inputs["Normal"])
+            L(rl.outputs["Diffuse Color"], dn.inputs["Albedo"])
+            cur = dn.outputs["Image"]
+        except Exception:
+            pass
     if lk.get("exposure"):
         ex = N.new("CompositorNodeExposure")
         ex.inputs["Exposure"].default_value = lk["exposure"]
@@ -458,10 +477,10 @@ def build_compositor(lk):
             g.inputs["Quality"].default_value = "High" if final else "Medium"
         except Exception:
             pass
-        g.inputs["Threshold"].default_value = lk.get("bloom_threshold", 0.9)
-        g.inputs["Smoothness"].default_value = 0.25
-        g.inputs["Strength"].default_value = lk["bloom"]
-        g.inputs["Size"].default_value = lk.get("bloom_size", 0.55)
+        g.inputs["Threshold"].default_value = min(0.86, lk.get("bloom_threshold", 0.9))
+        g.inputs["Smoothness"].default_value = 0.42
+        g.inputs["Strength"].default_value = max(0.45, lk["bloom"] * 1.15)
+        g.inputs["Size"].default_value = max(0.62, lk.get("bloom_size", 0.55))
         L(cur, g.inputs["Image"])
         cur = g.outputs["Image"]
     to = N.new("CompositorNodeConvertColorSpace")
@@ -624,7 +643,7 @@ def _apply_frame(scn, *_):
     bsets.apply_shot_hides(fr.get("cut", 0), (scn.frame_current - 1) / data["fps"])   # per shot, never mid-shot
 
 
-bsets.build_effects(data)
+bsets.build_effects(data, lk=LOOK, set_name=SET_NAME)
 bsets.precompute_shot_hides(frames, data["fps"])
 HOLE_Z = {}                         # (actor, frame) -> floor height under that actor's hole
 for _fi, _fr in enumerate(frames):

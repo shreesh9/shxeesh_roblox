@@ -59,15 +59,16 @@ P = dict(
     high_el=30.0,                # high: look down 25-35 deg
     top_el=78.0,                 # top-down 70-85 deg (sized on body length)
     level_el=dict(chest=(-8.0, 5.0), shoulder=(-6.0, 6.0)),   # pitch limits that keep chest shots level
-    ground_el=(8.0, 22.0),       # ground: look up between these (no skybox in our sets: keep sky < 50 %)
+    ground_el=(10.0, 24.0),      # low hero angles show rich trees/clouds without excessive empty floor
     ground_el_sky=(15.0, 35.0),  # ... when the set has a skybox/backdrop (S.skybox = True)
-    fov=50.0, fov_ground=72.0,   # lens: default 50, low hero 70-80; flat group wides fov=32
+    fov=50.0, fov_ground=68.0,   # lens: default 50, low hero 68-78; flat group wides fov=32
     backing_az=60.0, backing_range=(5.0, 25.0),  # backing=True: search az +-60 for a prop 5-25 studs behind
     # ---- shot opening ease-out + drift (section 0.1/0.2)
     decay=0.85,                  # velocity x0.85 per 30 fps frame (0.80-0.89) == lerp alpha 0.15
-    amount=dict(push=0.30, pull=0.15, orbit=0.0, hold=0.0),
-    drift=dict(push=0.35, pull=0.30, orbit=0.22, hold=0.0),   # %/fr; sign from move (orbit drifts out)
-    orbit=dict(orbit=20.0), orbit_drift=dict(orbit=0.45),      # deg of az ease-out / deg per fr after
+    amount=dict(push=0.30, pull=0.15, orbit=0.0, hold=0.06, slide_l=0.10, slide_r=0.10, glide=0.16, crane=0.14),
+    drift=dict(push=0.35, pull=0.30, orbit=0.22, hold=0.14, slide_l=0.16, slide_r=0.16, glide=0.22, crane=0.18),
+    orbit=dict(orbit=20.0, slide_l=-12.0, slide_r=12.0, glide=8.0, crane=0.0),
+    orbit_drift=dict(orbit=0.45, slide_l=-0.38, slide_r=0.38, glide=0.28, crane=0.15),
     shot_dolly=0.15,             # share of shot zoom done by dolly (V2 S1 near/far ratio ~0.85: mostly lens)
     # ---- damped follow (critique #7): c += 0.15 (subject - c) per fr; z weight 0.35, +-0.5 dead zone
     follow_alpha=0.15, follow_z=0.35, follow_dead=0.5, follow_lead=0.12,
@@ -423,7 +424,8 @@ def frame(S, subject, t, size="medium", height="chest", az=0.0, fov=None, side=0
 
 def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, tilt, dolly, decay):
     """Opening ease-out (velocity x decay per fr, already full speed on frame 1) then constant drift."""
-    sgn = {"push": 1, "pull": -1, "orbit": -1, "hold": 0}[move]
+    sgn_map = {"push": 1, "pull": -1, "orbit": -1, "hold": 0, "slide_l": 1, "slide_r": 1, "glide": 1, "crane": 1}
+    sgn = sgn_map[move]
     amount = P["amount"][move] if amount is None else amount
     drift = P["drift"][move] if drift is None else drift
     _check_amount("amount", amount, -0.9, 3.0)
@@ -434,7 +436,7 @@ def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, t
     k = P["shot_dolly"] if dolly is None else dolly
     R = rig(cam)
     A = _ls(sgn * abs(amount)) if move != "orbit" else _ls(-abs(amount))
-    D = _ls(sgn * abs(drift) / 100.0) if move != "hold" else _ls(drift / 100.0)
+    D = _ls(sgn * abs(drift) / 100.0) if move not in ("hold",) else _ls(drift / 100.0)
     lr = -math.log(r)
     # velocity = max(ease-out velocity, drift): geometric until as slow as the drift (V2 S1: x0.875 -> 0.82 %/fr)
     if A and abs(A) * lr > abs(D) and (D == 0 or (A > 0) == (D > 0)):
@@ -448,11 +450,25 @@ def _install_move(cam, t0, move, amount, drift, roll, orbit, orbit_drift, pan, t
             return -A * r ** n
         return -A * r ** n_sw + D * (n - n_sw)
     R.zoom(z, k)
-    if orbit or orbit_drift or roll or pan or tilt:
+    crane_el = 7.5 if move == "crane" else 0.0
+    slide_lat = (-0.045 if move == "slide_l" else 0.045 if move == "slide_r" else 0.032 if move == "glide" else 0.0)
+    if orbit or orbit_drift or roll or pan or tilt or crane_el or slide_lat:
+        az0_rad = math.radians(cam.ch["az"].sample(t0))
+        lat_x, lat_y = math.cos(az0_rad), math.sin(az0_rad)
+
         def o(tt):
             n = max(0.0, _fr(tt, t0))
             e = r ** n
-            return dict(az=-orbit * e + orbit_drift * n, roll=roll * n, pan=-pan * e, tilt=-tilt * e)
+            d_slide = slide_lat * n
+            return dict(
+                az=-orbit * e + orbit_drift * n,
+                el=-crane_el * e + (0.14 * n if move == "crane" else 0.0),
+                roll=roll * n,
+                pan=-pan * e,
+                tilt=-tilt * e,
+                dx=lat_x * d_slide,
+                dy=lat_y * d_slide,
+            )
         R.off(o)
 
 

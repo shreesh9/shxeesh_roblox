@@ -32,13 +32,17 @@ def _vcol_material(kind):
     nt.links.new(col.outputs["Color"], mul.inputs[6])
     nt.links.new(info.outputs["Color"], mul.inputs[7])
     nt.links.new(mul.outputs[2], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.65
+    b.inputs["Roughness"].default_value = 0.46
+    if "Specular IOR Level" in b.inputs:
+        b.inputs["Specular IOR Level"].default_value = 0.45
     if kind == "neon":
         nt.links.new(col.outputs["Color"], b.inputs["Emission Color"])
-        b.inputs["Emission Strength"].default_value = 3.0
+        b.inputs["Emission Strength"].default_value = 3.2
     if kind == "glass":
-        b.inputs["Roughness"].default_value = 0.08
+        b.inputs["Roughness"].default_value = 0.04
         b.inputs["Alpha"].default_value = 0.35
+        if "Coat Weight" in b.inputs:
+            b.inputs["Coat Weight"].default_value = 0.5
         try:
             m.surface_render_method = "BLENDED"
         except Exception:

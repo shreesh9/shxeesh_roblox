@@ -27,12 +27,22 @@ def _image(path):
     return img
 
 
-def _principled(name, roughness=0.6):
+def _principled(name, roughness=0.52, spec=0.42, metallic=0.0, coat=0.0, sheen=0.0):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Roughness"].default_value = roughness
+    for k, val in (
+        ("Specular IOR Level", spec),
+        ("Metallic", metallic),
+        ("Coat Weight", coat),
+        ("Coat Roughness", 0.24),
+        ("Sheen Weight", sheen),
+        ("Sheen Roughness", 0.45),
+    ):
+        if k in bsdf.inputs:
+            bsdf.inputs[k].default_value = val
     return mat, nt, bsdf
 
 
@@ -45,15 +55,39 @@ def _tex_node(nt, path, interpolation="Linear"):
 
 
 def body_material(name, tex_path):
-    mat, nt, bsdf = _principled(name, 0.62)
+    mat, nt, bsdf = _principled(name, roughness=0.46, spec=0.48, coat=0.08, sheen=0.22)
     tex = _tex_node(nt, tex_path)
-    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    # Subtle grazing rim mix so dark hoodies/jackets separate cleanly under rim light
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.22
+    mix_rim = nt.nodes.new("ShaderNodeMix")
+    mix_rim.data_type = "RGBA"
+    mix_rim.blend_type = "SCREEN"
+    nt.links.new(lw.outputs["Facing"], mix_rim.inputs[0])
+    nt.links.new(tex.outputs["Color"], mix_rim.inputs[6])
+    mix_rim.inputs[7].default_value = (0.10, 0.09, 0.13, 1.0)
+    nt.links.new(mix_rim.outputs[2], bsdf.inputs["Base Color"])
+    # Fine procedural woven cloth bump for studio shading fidelity
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 140.0
+    nz.inputs["Detail"].default_value = 4.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    bmp = nt.nodes.new("ShaderNodeBump")
+    bmp.inputs["Strength"].default_value = 0.06
+    bmp.inputs["Distance"].default_value = 0.015
+    nt.links.new(nz.outputs["Fac"], bmp.inputs["Height"])
+    nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+    if "Subsurface Weight" in bsdf.inputs:
+        bsdf.inputs["Subsurface Weight"].default_value = 0.05
+        if "Subsurface Scale" in bsdf.inputs:
+            bsdf.inputs["Subsurface Scale"].default_value = 0.05
     return mat
 
 
 def head_material(name, face_path, color):
-    """Skin colour with the face decal alpha-blended on top (how Roblox draws faces)."""
-    mat, nt, bsdf = _principled(name, 0.62)
+    """Skin colour with soft light wrap, subtle Fresnel rim glow, and crisp face decal alpha-blended on top."""
+    mat, nt, bsdf = _principled(name, roughness=0.44, spec=0.46, coat=0.08)
     color = lin(color)
     tex = _tex_node(nt, face_path, "Cubic")
     tex.extension = "CLIP"
@@ -63,13 +97,41 @@ def head_material(name, face_path, color):
     mix.inputs[6].default_value = (color[0], color[1], color[2], 1)
     nt.links.new(tex.outputs["Alpha"], mix.inputs[0])
     nt.links.new(tex.outputs["Color"], mix.inputs[7])
-    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.20
+    rim_mix = nt.nodes.new("ShaderNodeMix")
+    rim_mix.data_type = "RGBA"
+    rim_mix.blend_type = "SCREEN"
+    nt.links.new(lw.outputs["Facing"], rim_mix.inputs[0])
+    nt.links.new(mix.outputs[2], rim_mix.inputs[6])
+    rim_mix.inputs[7].default_value = (0.09, 0.06, 0.05, 1.0)
+    nt.links.new(rim_mix.outputs[2], bsdf.inputs["Base Color"])
+    if "Subsurface Weight" in bsdf.inputs:
+        # Mask subsurface cleanly away from dark face strokes so eyes/lashes stay crisp
+        inv_a = nt.nodes.new("ShaderNodeMath")
+        inv_a.operation = "SUBTRACT"
+        inv_a.inputs[0].default_value = 1.0
+        nt.links.new(tex.outputs["Alpha"], inv_a.inputs[1])
+        mul_s = nt.nodes.new("ShaderNodeMath")
+        mul_s.operation = "MULTIPLY"
+        mul_s.inputs[1].default_value = 0.12
+        nt.links.new(inv_a.outputs[0], mul_s.inputs[0])
+        nt.links.new(mul_s.outputs[0], bsdf.inputs["Subsurface Weight"])
     return mat
 
 
-def accessory_material(name, tex_path, tint):
-    mat, nt, bsdf = _principled(name, 0.7)
+def accessory_material(name, tex_path, tint, acc_name=""):
+    low = (acc_name or name or "").lower()
+    is_hair = ("hair" in low) or (tex_path and "acc_hair" in tex_path.lower())
+    is_metal = any(k in low for k in ("chain", "buckle", "crown", "armor", "metal", "ring", "sword", "shield", "star"))
+    if is_hair:
+        mat, nt, bsdf = _principled(name, roughness=0.28, spec=0.72, coat=0.42, sheen=0.24)
+    elif is_metal:
+        mat, nt, bsdf = _principled(name, roughness=0.24, spec=0.76, metallic=0.76, coat=0.30)
+    else:
+        mat, nt, bsdf = _principled(name, roughness=0.52, spec=0.42, sheen=0.28)
     tint = lin(tint)
+    base_col = None
     if tex_path:
         tex = _tex_node(nt, tex_path)
         if tuple(round(t, 3) for t in tint) != (1, 1, 1):
@@ -79,11 +141,30 @@ def accessory_material(name, tex_path, tint):
             mul.inputs[0].default_value = 1
             mul.inputs[7].default_value = (tint[0], tint[1], tint[2], 1)
             nt.links.new(tex.outputs["Color"], mul.inputs[6])
-            nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+            base_col = mul.outputs[2]
         else:
-            nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            base_col = tex.outputs["Color"]
     else:
-        bsdf.inputs["Base Color"].default_value = (tint[0], tint[1], tint[2], 1)
+        base_col = (tint[0], tint[1], tint[2], 1)
+
+    if is_hair:
+        # Subtle Fresnel grazing sheen so dark hair catches dreamy anime/Roblox rim highlights
+        lw = nt.nodes.new("ShaderNodeLayerWeight")
+        lw.inputs["Blend"].default_value = 0.28
+        mix_rim = nt.nodes.new("ShaderNodeMix")
+        mix_rim.data_type = "RGBA"
+        mix_rim.blend_type = "SCREEN"
+        nt.links.new(lw.outputs["Facing"], mix_rim.inputs[0])
+        if isinstance(base_col, tuple):
+            mix_rim.inputs[6].default_value = base_col
+        else:
+            nt.links.new(base_col, mix_rim.inputs[6])
+        mix_rim.inputs[7].default_value = (0.16, 0.14, 0.20, 1.0)
+        nt.links.new(mix_rim.outputs[2], bsdf.inputs["Base Color"])
+    elif isinstance(base_col, tuple):
+        bsdf.inputs["Base Color"].default_value = base_col
+    else:
+        nt.links.new(base_col, bsdf.inputs["Base Color"])
     return mat
 
 
@@ -155,7 +236,7 @@ def import_avatar(avatar_dir, name=None):
 
     for a in data["accessories"]:
         tex = os.path.join(avatar_dir, a["texture"]) if a["texture"] else None
-        mat = accessory_material("%s_acc_%s" % (name, a["id"]), tex, a["tint"])
+        mat = accessory_material("%s_acc_%s" % (name, a["id"]), tex, a["tint"], acc_name=a.get("name", ""))
         ob = make_mesh("%s_%s" % (name, a["name"]), a, mat, col)
         ob.parent = parts[a["part"]]
 

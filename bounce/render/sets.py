@@ -35,61 +35,96 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 LOOKS = {
     "day": dict(
-        exposure=0.0, sat=1.1, contrast=0.04, lift=(0.0, 0.0, 0.0),
-        bloom=0.3, bloom_threshold=0.9, bloom_size=0.55,
-        haze=dict(color="#cfe6f4", start=60.0, scale=160.0, max=0.72),
-        dof=((18.0, 0.0), (10.0, 3.0), (5.5, 6.0)),           # (framed height studs, background blur px @540)
-        sun=dict(energy=2.75, elev=52.0, az=-38.0, color="#fff1dc", angle=2.0),
-        ambient=dict(color="#a7aef0", strength=0.62),
+        exposure=0.0, sat=1.14, contrast=0.06, lift=(0.0, 0.0, 0.0),
+        bloom=0.32, bloom_threshold=0.95, bloom_size=0.52,
+        hdri="day_puresky.hdr", hdri_strength=0.36, hdri_sat=1.18,
+        haze=dict(color="#cfe6f4", start=62.0, scale=165.0, max=0.68),
+        dof=((18.0, 0.4), (10.0, 3.8), (5.5, 8.0)),
+        sun=dict(energy=2.75, elev=44.0, az=-38.0, color="#fff0d8", angle=2.2),
+        ambient=dict(color="#9eb0f0", strength=0.62),
+        wind="leaves",
     ),
     "night": dict(
-        # measured on slap f10/f45: floor (88,196,72) = the plain baseplate colour fully lit, sky (3,12,22),
-        # pillars (92,87,140), far pines (15,32,39) = sunk into a dark teal haze. The "1.4-1.6x saturation" is
-        # saturated albedos against near-black, not a heavy grade: keep the grade mild.
-        exposure=0.0, sat=1.12, contrast=0.1, lift=(0.0, 0.0, 0.0),
-        bloom=0.6, bloom_threshold=0.9, bloom_size=0.6,
-        haze=dict(color="#0f2029", start=30.0, scale=50.0, max=0.85),
-        dof=((18.0, 1.5), (10.0, 6.5), (5.5, 10.0)),
-        sun=dict(energy=4.5, elev=50.0, az=35.0, color="#eef0ff", angle=2.0),
-        ambient=dict(color="#565cb0", strength=0.36),
+        exposure=0.02, sat=1.15, contrast=0.10, lift=(0.0, 0.0, 0.0),
+        bloom=0.52, bloom_threshold=0.92, bloom_size=0.60,
+        hdri="night_puresky.hdr", hdri_strength=0.65, hdri_sat=1.15,
+        orb=dict(color="#cfeaff", radius=48.0, dist=580.0, elev=14.0, az=18.0, emit=2.6),
+        haze=dict(color="#0f2532", start=32.0, scale=65.0, max=0.84),
+        dof=((18.0, 1.0), (10.0, 5.5), (5.5, 9.5)),
+        sun=dict(energy=3.8, elev=45.0, az=35.0, color="#dce8ff", angle=2.2),
+        ambient=dict(color="#4f5eb8", strength=0.45),
+        wind="fireflies",
     ),
     "interior": dict(
-        exposure=0.7, sat=0.85, contrast=-0.06, lift=(0.035, 0.012, 0.02),
-        bloom=0.4, bloom_threshold=0.85, bloom_size=0.5,
+        exposure=0.65, sat=0.90, contrast=-0.02, lift=(0.028, 0.010, 0.018),
+        bloom=0.42, bloom_threshold=0.85, bloom_size=0.52,
         haze=None,
-        dof=((16.0, 0.0), (10.0, 2.0), (5.5, 4.0)),
-        sun=dict(energy=1.8, elev=60.0, az=-20.0, color="#fff4ec", angle=6.0),
-        ambient=dict(color="#f2e4ec", strength=0.9),
+        dof=((16.0, 0.4), (10.0, 3.2), (5.5, 6.5)),
+        sun=dict(energy=2.0, elev=58.0, az=-22.0, color="#fff4ec", angle=6.0),
+        ambient=dict(color="#f2e4ec", strength=0.92),
     ),
 }
-LOOKS["hall"] = dict(          # school interiors: bright even fluorescent key, clean whites, colour from the props
-    exposure=0.05, sat=1.05, contrast=0.04, lift=(0.0, 0.0, 0.0),
-    bloom=0.35, bloom_threshold=0.92, bloom_size=0.5, haze=None,
-    dof=((16.0, 0.0), (10.0, 2.5), (5.5, 5.0)),
+LOOKS["hall"] = dict(
+    exposure=0.06, sat=1.08, contrast=0.06, lift=(0.0, 0.0, 0.0),
+    bloom=0.38, bloom_threshold=0.90, bloom_size=0.52, haze=None,
+    dof=((16.0, 0.4), (10.0, 3.4), (5.5, 7.0)),
     sun=dict(energy=0.0, elev=70.0, az=-30.0, color="#fff6ea", angle=8.0, shadow=False),
-    ambient=dict(color="#eef0ff", strength=0.55), lights=1.0)
-LOOKS["hall_night"] = dict(    # same rooms after hours: lights off, moonlight through the windows, exit signs
-    exposure=0.0, sat=1.1, contrast=0.08, lift=(0.0, 0.0, 0.0),
-    bloom=0.6, bloom_threshold=0.85, bloom_size=0.6, haze=None,
-    dof=((16.0, 1.5), (10.0, 5.0), (5.5, 8.0)),
+    ambient=dict(color="#eef0ff", strength=0.58), lights=1.0)
+LOOKS["hall_night"] = dict(
+    exposure=0.02, sat=1.12, contrast=0.10, lift=(0.0, 0.0, 0.0),
+    bloom=0.62, bloom_threshold=0.85, bloom_size=0.62, haze=None,
+    dof=((16.0, 1.0), (10.0, 5.2), (5.5, 8.8)),
     sun=dict(energy=0.0, elev=40.0, az=40.0, color="#9fb4ff", angle=4.0, shadow=False),
     ambient=dict(color="#5a6cc0", strength=0.9), lights=0.4, night=True)
-LOOKS["room"] = dict(          # bedroom: warm lamp + window daylight
-    exposure=0.3, sat=1.05, contrast=0.04, lift=(0.01, 0.0, 0.0),
-    bloom=0.4, bloom_threshold=0.9, bloom_size=0.5, haze=None,
-    dof=((16.0, 0.0), (10.0, 3.0), (5.5, 5.5)),
+LOOKS["room"] = dict(
+    exposure=0.28, sat=1.08, contrast=0.06, lift=(0.01, 0.0, 0.0),
+    bloom=0.44, bloom_threshold=0.88, bloom_size=0.52, haze=None,
+    dof=((16.0, 0.4), (10.0, 3.6), (5.5, 7.2)),
     sun=dict(energy=0.0, elev=40.0, az=-30.0, color="#fff1dc", angle=4.0, shadow=False),
-    ambient=dict(color="#f6ecf0", strength=0.6), lights=1.0)
-LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long shadows (the maze gates closing)
-    exposure=0.05, sat=1.15, contrast=0.06, lift=(0.01, 0.0, 0.0),
-    bloom=0.45, bloom_threshold=0.85, bloom_size=0.6,
-    haze=dict(color="#f2a37a", start=50.0, scale=140.0, max=0.7),
-    dof=((18.0, 0.0), (10.0, 3.0), (5.5, 6.0)),
-    sun=dict(energy=3.2, elev=14.0, az=-70.0, color="#ffb070", angle=2.5),
-    ambient=dict(color="#b48ad8", strength=0.55),
+    ambient=dict(color="#f6ecf0", strength=0.62), lights=1.0)
+LOOKS["dusk"] = dict(
+    exposure=0.0, sat=1.18, contrast=0.08, lift=(0.01, 0.002, 0.004),
+    bloom=0.38, bloom_threshold=0.96, bloom_size=0.58,
+    hdri="golden_puresky.hdr", hdri_strength=0.34, hdri_sat=1.30,
+    orb=dict(color="#ffcf84", radius=38.0, dist=600.0, elev=12.0, az=22.0, emit=2.8),
+    haze=dict(color="#f2a37a", start=50.0, scale=140.0, max=0.68),
+    dof=((18.0, 0.5), (10.0, 4.0), (5.5, 8.2)),
+    sun=dict(energy=3.1, elev=16.0, az=-52.0, color="#ffb270", angle=2.8),
+    ambient=dict(color="#b88ad8", strength=0.56),
     sky=[(0.0, "#ffcf8a"), (0.05, "#ff9a62"), (0.2, "#e2607a"), (0.55, "#6a4aa8"), (1.0, "#2d2a6e")],
-    clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")])
-LOOKS["aerial"] = dict(LOOKS["day"], haze=None,
+    clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")],
+    wind="autumn")
+LOOKS["golden"] = dict(LOOKS["dusk"])
+LOOKS["sakura_dusk"] = dict(
+    exposure=0.0, sat=1.18, contrast=0.08, lift=(0.012, 0.0, 0.018),
+    bloom=0.38, bloom_threshold=0.95, bloom_size=0.58,
+    hdri="twilight_puresky.hdr", hdri_strength=0.32, hdri_sat=1.36,
+    orb=dict(color="#ffd4e8", radius=38.0, dist=600.0, elev=13.0, az=-18.0, emit=2.6),
+    haze=dict(color="#b27cd4", start=46.0, scale=135.0, max=0.68),
+    dof=((18.0, 0.5), (10.0, 4.0), (5.5, 8.2)),
+    sun=dict(energy=2.65, elev=19.0, az=-44.0, color="#ffd0e4", angle=2.6),
+    ambient=dict(color="#9668de", strength=0.64),
+    puddles=True, wind="sakura")
+LOOKS["rainy_twilight"] = dict(
+    exposure=0.0, sat=1.14, contrast=0.09, lift=(0.0, 0.0, 0.015),
+    bloom=0.40, bloom_threshold=0.95, bloom_size=0.58,
+    hdri="twilight_puresky.hdr", hdri_strength=0.28, hdri_sat=1.30,
+    haze=dict(color="#7e6ca8", start=42.0, scale=125.0, max=0.70),
+    dof=((18.0, 0.5), (10.0, 4.4), (5.5, 8.6)),
+    sun=dict(energy=2.1, elev=22.0, az=-40.0, color="#ffd1e8", angle=4.2),
+    ambient=dict(color="#847ec8", strength=0.68),
+    puddles=True, wind="rain")
+LOOKS["moonlit"] = dict(
+    exposure=0.0, sat=1.18, contrast=0.12, lift=(0.008, 0.002, 0.018),
+    bloom=0.50, bloom_threshold=0.94, bloom_size=0.62,
+    hdri="night_puresky.hdr", hdri_strength=0.68, hdri_sat=1.24,
+    orb=dict(color="#ebe2ff", radius=56.0, dist=540.0, elev=19.5, az=0.0, emit=2.6),
+    haze=dict(color="#291d52", start=36.0, scale=85.0, max=0.80),
+    dof=((18.0, 0.8), (10.0, 5.0), (5.5, 9.0)),
+    sun=dict(energy=2.95, elev=22.0, az=145.0, color="#d6caff", angle=2.5),
+    ambient=dict(color="#745cc4", strength=0.60),
+    puddles=True, wind="sakura", night=True)
+LOOKS["aerial"] = dict(LOOKS["day"], haze=None, wind=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
 SET_LOOK = {"baseplate": "day", "baseplate_night": "night", "driveway": "day", "interior": "interior",
             "school_hall": "hall", "school_hall_night": "hall_night", "cafeteria": "hall", "bedroom": "room",
@@ -199,6 +234,7 @@ class Batch:
     def __init__(self, name):
         self.name = name
         self.parts = {}     # material -> (verts, faces)
+        self.uv_parts = {}  # material -> (verts, faces, uvs)
 
     def box(self, center, size, material, yaw=0.0):
         cx, cy, cz = center
@@ -235,6 +271,22 @@ class Batch:
                 fs.append((o + k, o + (k + 1) % sides, o + sides))
         fs.append(tuple(o + k for k in reversed(range(sides))))
 
+    def uv_quad(self, center, width, height, material, rx=90.0, ry=0.0, rz=0.0):
+        """Double-sided alpha-mapped UV card inside Batch (for botanical leaf clusters & grass tufts)."""
+        cx, cy, cz = center
+        hw, hh = width * 0.5, height * 0.5
+        vs, fs, uvs = self.uv_parts.setdefault(material, ([], [], []))
+        o = len(vs)
+        ax, ay, az = math.radians(rx), math.radians(ry), math.radians(rz)
+        from mathutils import Euler
+        rot = Euler((ax, ay, az), "XYZ").to_matrix()
+        corners = [(-hw, 0.0, -hh), (hw, 0.0, -hh), (hw, 0.0, hh), (-hw, 0.0, hh)]
+        for c, uv in zip(corners, ((0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0))):
+            p = rot @ Vector(c)
+            vs.append((cx + p.x, cy + p.y, cz + p.z))
+            uvs.append(uv)
+        fs.append((o, o + 1, o + 2, o + 3))
+
     def build(self, shadows=True):
         obs = []
         for m, (vs, fs) in self.parts.items():
@@ -243,6 +295,18 @@ class Batch:
             me.materials.append(m)
             me.update()
             ob = _link(bpy.data.objects.new(self.name, me))
+            if not shadows:
+                ob.visible_shadow = False
+            obs.append(ob)
+        for m, (vs, fs, uvs) in self.uv_parts.items():
+            me = bpy.data.meshes.new(self.name + "_uv")
+            me.from_pydata(vs, [], fs)
+            uv = me.uv_layers.new(name="UVMap")
+            for lp in me.loops:
+                uv.data[lp.index].uv = uvs[lp.vertex_index]
+            me.materials.append(m)
+            me.update()
+            ob = _link(bpy.data.objects.new(self.name + "_uv", me))
             if not shadows:
                 ob.visible_shadow = False
             obs.append(ob)
@@ -435,16 +499,225 @@ def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rou
     return m
 
 
+def pbr_mat(name, prefix, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0,
+            rough_mult=1.0, normal=0.65, spec=0.38, coat=0.0, metallic=0.0):
+    """Full CC0 PBR material (assets/textures/<prefix>_col.jpg + _nrm.jpg + _rgh.jpg)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    for k, val in (("Specular IOR Level", spec), ("Coat Weight", coat), ("Metallic", metallic)):
+        if k in b.inputs:
+            b.inputs[k].default_value = val
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0 / tile, 1.0 / tile, 1.0 / tile)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    col_p = os.path.join(TEX, prefix + "_col.jpg")
+    if os.path.exists(col_p):
+        col = nt.nodes.new("ShaderNodeTexImage")
+        col.image = bpy.data.images.load(col_p, check_existing=True)
+        nt.links.new(mp.outputs["Vector"], col.inputs["Vector"])
+        out = col.outputs["Color"]
+        if tint_mix > 0:
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "COLOR"
+            mix.inputs[0].default_value = tint_mix
+            nt.links.new(out, mix.inputs[6])
+            mix.inputs[7].default_value = hexcol(tint)
+            out = mix.outputs[2]
+        if abs(bright - 1.0) > 1e-3:
+            bc = nt.nodes.new("ShaderNodeBrightContrast")
+            bc.inputs["Bright"].default_value = bright - 1.0
+            nt.links.new(out, bc.inputs["Color"])
+            out = bc.outputs["Color"]
+        nt.links.new(out, b.inputs["Base Color"])
+    else:
+        b.inputs["Base Color"].default_value = hexcol(tint)
+    rgh_p = os.path.join(TEX, prefix + "_rgh.jpg")
+    if os.path.exists(rgh_p):
+        rg = nt.nodes.new("ShaderNodeTexImage")
+        rg.image = bpy.data.images.load(rgh_p, check_existing=True)
+        try:
+            rg.image.colorspace_settings.name = "Non-Color"
+        except Exception:
+            pass
+        nt.links.new(mp.outputs["Vector"], rg.inputs["Vector"])
+        if abs(rough_mult - 1.0) > 1e-3:
+            mul = nt.nodes.new("ShaderNodeMath")
+            mul.operation = "MULTIPLY"
+            mul.use_clamp = True
+            nt.links.new(rg.outputs["Color"], mul.inputs[0])
+            mul.inputs[1].default_value = rough_mult
+            nt.links.new(mul.outputs[0], b.inputs["Roughness"])
+        else:
+            nt.links.new(rg.outputs["Color"], b.inputs["Roughness"])
+    else:
+        b.inputs["Roughness"].default_value = min(1.0, 0.75 * rough_mult)
+    np_ = os.path.join(TEX, prefix + "_nrm.jpg")
+    if normal and os.path.exists(np_):
+        nm = nt.nodes.new("ShaderNodeTexImage")
+        nm.image = bpy.data.images.load(np_, check_existing=True)
+        try:
+            nm.image.colorspace_settings.name = "Non-Color"
+        except Exception:
+            pass
+        nt.links.new(mp.outputs["Vector"], nm.inputs["Vector"])
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nmap.inputs["Strength"].default_value = normal
+        nt.links.new(nm.outputs["Color"], nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def wet_puddle_mat(name="wet_pavement", prefix="stone_tile", tile=8.5, tint="#9b92ad",
+                   tint_mix=0.28, puddle_scale=0.075, puddle_thresh=0.53):
+    """PBR stone/pavement floor with organic glossy mirror water puddles (vid3 twilight street look)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    if "Coat Weight" in b.inputs:
+        b.inputs["Coat Weight"].default_value = 0.0
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0 / tile, 1.0 / tile, 1.0 / tile)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    col = nt.nodes.new("ShaderNodeTexImage")
+    col_p = os.path.join(TEX, prefix + "_col.jpg")
+    if not os.path.exists(col_p):
+        col_p = os.path.join(TEX, "concrete_col.jpg")
+    col.image = bpy.data.images.load(col_p, check_existing=True)
+    nt.links.new(mp.outputs["Vector"], col.inputs["Vector"])
+
+    dry_col = col.outputs["Color"]
+    if tint_mix > 0:
+        mix_t = nt.nodes.new("ShaderNodeMix")
+        mix_t.data_type = "RGBA"
+        mix_t.blend_type = "COLOR"
+        mix_t.inputs[0].default_value = tint_mix
+        nt.links.new(dry_col, mix_t.inputs[6])
+        mix_t.inputs[7].default_value = hexcol(tint)
+        dry_col = mix_t.outputs[2]
+
+    # Smooth puddle island mask in world space
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = puddle_scale
+    nz.inputs["Detail"].default_value = 3.5
+    nz.inputs["Roughness"].default_value = 0.45
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    pmask = nt.nodes.new("ShaderNodeValToRGB")
+    pmask.color_ramp.elements[0].position = max(0.05, puddle_thresh - 0.05)
+    pmask.color_ramp.elements[0].color = (0, 0, 0, 1)
+    pmask.color_ramp.elements[1].position = min(0.95, puddle_thresh + 0.04)
+    pmask.color_ramp.elements[1].color = (1, 1, 1, 1)
+    nt.links.new(nz.outputs["Fac"], pmask.inputs[0])
+
+    # Darken wet puddle albedo (wet stone reads deeper & richer)
+    wet_tint = nt.nodes.new("ShaderNodeMix")
+    wet_tint.data_type = "RGBA"
+    wet_tint.blend_type = "MULTIPLY"
+    nt.links.new(pmask.outputs["Color"], wet_tint.inputs[0])
+    nt.links.new(dry_col, wet_tint.inputs[6])
+    wet_tint.inputs[7].default_value = (0.48, 0.46, 0.56, 1.0)
+    nt.links.new(wet_tint.outputs[2], b.inputs["Base Color"])
+
+    # Damp surround (0.45) -> mirror water puddle (0.03)
+    r_mix = nt.nodes.new("ShaderNodeMix")
+    r_mix.data_type = "FLOAT"
+    nt.links.new(pmask.outputs["Color"], r_mix.inputs[0])
+    r_mix.inputs[2].default_value = 0.48
+    r_mix.inputs[3].default_value = 0.03
+    nt.links.new(r_mix.outputs[0], b.inputs["Roughness"])
+
+    if "Coat Weight" in b.inputs:
+        nt.links.new(pmask.outputs["Color"], b.inputs["Coat Weight"])
+        b.inputs["Coat Roughness"].default_value = 0.02
+    if "Specular IOR Level" in b.inputs:
+        b.inputs["Specular IOR Level"].default_value = 0.65
+
+    np_ = os.path.join(TEX, prefix + "_nrm.jpg")
+    if os.path.exists(np_):
+        nm = nt.nodes.new("ShaderNodeTexImage")
+        nm.image = bpy.data.images.load(np_, check_existing=True)
+        try:
+            nm.image.colorspace_settings.name = "Non-Color"
+        except Exception:
+            pass
+        nt.links.new(mp.outputs["Vector"], nm.inputs["Vector"])
+        # Flatten normal inside puddles so reflections stay calm & glassy!
+        inv_p = nt.nodes.new("ShaderNodeMath")
+        inv_p.operation = "SUBTRACT"
+        inv_p.inputs[0].default_value = 1.0
+        nt.links.new(pmask.outputs["Color"], inv_p.inputs[1])
+        s_mul = nt.nodes.new("ShaderNodeMath")
+        s_mul.operation = "MULTIPLY"
+        nt.links.new(inv_p.outputs[0], s_mul.inputs[0])
+        s_mul.inputs[1].default_value = 0.65
+        nmap = nt.nodes.new("ShaderNodeNormalMap")
+        nt.links.new(s_mul.outputs[0], nmap.inputs["Strength"])
+        nt.links.new(nm.outputs["Color"], nmap.inputs["Color"])
+        nt.links.new(nmap.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def wood_floor_mat(name="wood_floor", tile=8.0, tint="#d49c68", tint_mix=0.22, rough_mult=0.55):
+    return pbr_mat(name, "wood", tile=tile, tint=tint, tint_mix=tint_mix, bright=1.08,
+                   rough_mult=rough_mult, normal=0.55, spec=0.45, coat=0.18)
+
+
+def plaster_wall_mat(name="plaster_wall", tint="#f2ece4", tint_mix=0.65, tile=8.0):
+    return pbr_mat(name, "plaster", tile=tile, tint=tint, tint_mix=tint_mix, bright=1.05,
+                   rough_mult=0.90, normal=0.42, spec=0.28)
+
+
+def roof_shingle_mat(name="roof_shingle", tint="#4b5368", tint_mix=0.45, tile=7.0):
+    return pbr_mat(name, "roof", tile=tile, tint=tint, tint_mix=tint_mix, bright=0.95,
+                   rough_mult=0.85, normal=0.65, spec=0.35)
+
+
+def leaf_card_mat(name, tex_name, emit_tint=0.06):
+    """Alpha-clipped foliage material for real botanical leaf & pink sakura blossom trees."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.72
+    if "Specular IOR Level" in b.inputs:
+        b.inputs["Specular IOR Level"].default_value = 0.25
+    tx = nt.nodes.new("ShaderNodeTexImage")
+    tx.image = bpy.data.images.load(os.path.join(TEX, tex_name), check_existing=True)
+    nt.links.new(tx.outputs["Color"], b.inputs["Base Color"])
+    if emit_tint:
+        nt.links.new(tx.outputs["Color"], b.inputs["Emission Color"])
+        b.inputs["Emission Strength"].default_value = emit_tint
+    clip = nt.nodes.new("ShaderNodeMath")
+    clip.operation = "GREATER_THAN"
+    clip.inputs[1].default_value = 0.35
+    nt.links.new(tx.outputs["Alpha"], clip.inputs[0])
+    nt.links.new(clip.outputs[0], b.inputs["Alpha"])
+    try:
+        m.surface_render_method = "DITHERED"
+    except Exception:
+        pass
+    return m
+
+
 def grass_mat(name="grass"):
-    return tex_mat(name, "grass", tile=9.0, tint="#7fd13b", tint_mix=0.5, bright=1.28, rough=0.95, normal=0.8)
+    return tex_mat(name, "grass", tile=9.0, tint="#6dc234", tint_mix=0.52, bright=1.22, rough=0.92, normal=0.8)
 
 
 def concrete_mat(name="concrete", tint="#c9c5cf"):
+    if os.path.exists(os.path.join(TEX, "stone_tile_col.jpg")):
+        return pbr_mat(name, "stone_tile", tile=10.0, tint=tint, tint_mix=0.45, bright=1.08,
+                       rough_mult=0.82, normal=0.55, spec=0.35)
     return tex_mat(name, "concrete", tile=12.0, tint=tint, tint_mix=0.25, bright=1.0, rough=0.9, normal=0.5)
 
 
 def asphalt_mat(name="asphalt"):
-    return tex_mat(name, "asphalt", tile=10.0, tint="#44444c", tint_mix=0.2, bright=1.0, rough=0.85, normal=0.5)
+    return tex_mat(name, "asphalt", tile=10.0, tint="#3f414a", tint_mix=0.25, bright=0.98, rough=0.72, normal=0.55)
 
 
 def _brick_mat(name="brick", c1="#a66a5c", c2="#97604f", mortar="#d4c6c0", scale=1.7):
@@ -490,8 +763,8 @@ def _brick_mat(name="brick", c1="#a66a5c", c2="#97604f", mortar="#d4c6c0", scale
 
 
 def sky(scene, kind, lk):
-    """World: the camera sees a painted skybox (gradient + clouds, or navy + 4-point stars); everything else is lit
-    by a flat ambient colour (blue-violet: that is what tints the shadows)."""
+    """World: use free CC0 HDRI sky dome when configured (natural sky + cloud reflections on wet puddles),
+    falling back to procedural sky gradient/stars; mix directional ambient tint for shadows."""
     w = bpy.data.worlds.new("sky")
     scene.world = w
     w.use_nodes = True
@@ -499,6 +772,52 @@ def sky(scene, kind, lk):
     nt.nodes.clear()
     L = nt.links.new
     out = nt.nodes.new("ShaderNodeOutputWorld")
+    hdri_name = lk.get("hdri")
+    hdri_path = os.path.join(ROOT, "assets", "hdri", hdri_name) if hdri_name else ""
+    if hdri_name and os.path.exists(hdri_path):
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Rotation"].default_value = (0.0, 0.0, math_rad(float(lk.get("hdri_yaw", 0.0))))
+        L(tc.outputs["Generated"], mp.inputs["Vector"])
+        env = nt.nodes.new("ShaderNodeTexEnvironment")
+        env.image = bpy.data.images.load(hdri_path, check_existing=True)
+        L(mp.outputs["Vector"], env.inputs["Vector"])
+
+        # Compress HDR highlights softly (gamma/sat) so sunset/twilight clouds stay colorful in Standard view
+        hs = nt.nodes.new("ShaderNodeHueSaturation")
+        hs.inputs["Saturation"].default_value = float(lk.get("hdri_sat", 1.22))
+        hs.inputs["Value"].default_value = 0.85
+        L(env.outputs["Color"], hs.inputs["Color"])
+        gm = nt.nodes.new("ShaderNodeGamma")
+        gm.inputs["Gamma"].default_value = 0.82
+        L(hs.outputs["Color"], gm.inputs["Color"])
+
+        cam_bg = nt.nodes.new("ShaderNodeBackground")
+        cam_bg.inputs["Strength"].default_value = float(lk.get("hdri_strength", 0.36))
+        L(gm.outputs["Color"], cam_bg.inputs["Color"])
+
+        # Reflected/diffuse indirect world mixes HDRI sky (0.45) + mood ambient (0.55) so shadows stay rich
+        amb = lk["ambient"]
+        mix_amb = nt.nodes.new("ShaderNodeMix")
+        mix_amb.data_type = "RGBA"
+        mix_amb.inputs[0].default_value = 0.55
+        L(env.outputs["Color"], mix_amb.inputs[6])
+        mix_amb.inputs[7].default_value = hexcol(amb["color"])
+        light_bg = nt.nodes.new("ShaderNodeBackground")
+        light_bg.inputs["Strength"].default_value = amb["strength"]
+        L(mix_amb.outputs[2], light_bg.inputs["Color"])
+
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        L(lp.outputs["Is Camera Ray"], mix.inputs[0])
+        L(light_bg.outputs[0], mix.inputs[1])
+        L(cam_bg.outputs[0], mix.inputs[2])
+        L(mix.outputs[0], out.inputs["Surface"])
+
+        orb = lk.get("orb")
+        if orb:
+            _spawn_sky_orb(orb)
+        return w
     tc = nt.nodes.new("ShaderNodeTexCoord")
     nrm = nt.nodes.new("ShaderNodeVectorMath")
     nrm.operation = "NORMALIZE"
@@ -769,19 +1088,74 @@ def _lane_ok(x, y, half=9.0, r0=22.0):
     return not (y > 0 and abs(x) < half + 0.15 * y)
 
 
-def _midground(B, rng, night):
-    """Small Roblox builds between the action and the tree wall: little block houses with pyramid roofs, crate
-    stacks, low walls, lamp posts, a spawn pad."""
-    if night:
-        wallc = [mat("mg_wall%d" % i, c, 0.7) for i, c in enumerate(("#8e88c4", "#7a76a8", "#a69ee0"))]
-        roofc = [mat("mg_roof%d" % i, c, 0.7) for i, c in enumerate(("#5a3a6a", "#3a4a6a"))]
-    else:
-        wallc = [mat("mg_wall%d" % i, c, 0.7) for i, c in enumerate(("#f5f0e6", "#f2c14e", "#7cc3e8", "#e8a0b4",
-                                                                      "#b9b5d9"))]
-        roofc = [mat("mg_roof%d" % i, c, 0.7) for i, c in enumerate(("#c4473a", "#3b6fb6", "#6b4630"))]
-    crate = mat("mg_crate", "#a8743e" if not night else "#7a5a3e", 0.8)
-    stone = mat("mg_stone", "#a3a2a5" if not night else "#6e6c88", 0.75)
-    lamp = emit_mat("mg_lamp", "#ffe2a0" if not night else "#ff9ae8", 4.0)
+def _spawn_sky_orb(orb):
+    """Large glowing horizon moon or sun disc behind distant silhouettes (az 0 = behind actors at -Y)."""
+    dist = float(orb.get("dist", 580.0))
+    az = math.radians(float(orb.get("az", -18.0)))
+    el = math.radians(float(orb.get("elev", 13.0)))
+    # Actors face +Y (camera side), so behind actors is -Y; az=0 aims straight behind actors (-Y)
+    loc = (
+        math.sin(az) * math.cos(el) * dist,
+        -math.cos(az) * math.cos(el) * dist,
+        math.sin(el) * dist,
+    )
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=18, radius=float(orb.get("radius", 48.0)), location=loc)
+    ob = bpy.context.object
+    ob.name = "sky_orb"
+    m = emit_mat("sky_orb_mat", orb.get("color", "#d8f9ff"), strength=float(orb.get("emit", 2.8)))
+    ob.data.materials.append(m)
+    ob.visible_shadow = False
+    return ob
+
+
+def organic_tree(B, x, y, s=1.0, style="green", rng=None):
+    """3D sculpted trunk + angled limbs + alpha-clipped botanical foliage clusters (no blocky voxels!)."""
+    rng = rng or random.Random(int(abs(x * 37 + y * 19)) + 1)
+    leaf_tex = {
+        "sakura": "leaf_cluster_sakura.png",
+        "autumn": "leaf_cluster_autumn.png",
+        "green": "leaf_cluster_green.png",
+    }.get(style, "leaf_cluster_green.png")
+    bark_mat_name = "org_bark_sakura" if style == "sakura" else "org_bark"
+    bark = bpy.data.materials.get(bark_mat_name) or mat(bark_mat_name, "#523a32" if style == "sakura" else "#5c3b28", 0.90)
+    lmat_name = f"org_leaf_{style}"
+    lmat = bpy.data.materials.get(lmat_name) or leaf_card_mat(lmat_name, leaf_tex, emit_tint=0.14 if style == "sakura" else 0.05)
+
+    # Tapered organic main trunk + crooked upper crown fork
+    h_trunk = 4.4 * s
+    lean_x = rng.uniform(-0.35, 0.35) * s
+    lean_y = rng.uniform(-0.35, 0.35) * s
+    B.cone((x, y, 0.0), 0.62 * s, 0.38 * s, h_trunk * 0.55, bark, sides=7, rot=rng.uniform(0, 1))
+    B.cone((x + lean_x * 0.5, y + lean_y * 0.5, h_trunk * 0.50), 0.40 * s, 0.20 * s, h_trunk * 0.55, bark, sides=7, rot=rng.uniform(0, 1))
+
+    # Branch clusters with crossed vertical & angled alpha leaf cards for volumetric lush silhouette
+    clusters = [
+        (0.0, 0.0, h_trunk + 1.4 * s, 5.4 * s),
+        (-1.6 * s, 0.8 * s, h_trunk + 0.5 * s, 4.2 * s),
+        (1.6 * s, -0.7 * s, h_trunk + 0.6 * s, 4.3 * s),
+        (0.5 * s, 1.5 * s, h_trunk + 0.8 * s, 4.0 * s),
+        (-0.7 * s, -1.5 * s, h_trunk + 0.7 * s, 4.1 * s),
+    ]
+    for ox, oy, cz, sz in clusters:
+        cx, cy = x + lean_x + ox * 0.85, y + lean_y + oy * 0.85
+        for rz in (rng.uniform(0, 50), rng.uniform(60, 110), rng.uniform(120, 175)):
+            B.uv_quad((cx, cy, cz), sz, sz, lmat, rx=rng.uniform(76, 104), ry=rng.uniform(-16, 16), rz=rz)
+        B.uv_quad((cx, cy, cz + sz * 0.14), sz * 0.92, sz * 0.92, lmat, rx=rng.uniform(-18, 18), ry=rng.uniform(-18, 18), rz=rng.uniform(0, 180))
+
+
+def _midground(B, rng, night, lk=None):
+    """Lush stylized Roblox neighborhood between acting area and horizon: pitched plaster/brick cottages
+    with shingle roofs & glowing windows, crates, streetlamps, and park benches."""
+    lk = lk or {}
+    plaster_cols = ("#7b76a8", "#65618e", "#8e88be") if night else ("#f5efe6", "#f4d58d", "#bde0fe", "#ffd6e0", "#d8e2dc")
+    wallc = [plaster_wall_mat(f"mg_wall_{i}", tint=c, tint_mix=0.65) for i, c in enumerate(plaster_cols)]
+    roofc = [roof_shingle_mat(f"mg_roof_{i}", tint=c, tint_mix=0.55) for i, c in enumerate(("#3a3552", "#2e3d59") if night else ("#9e3a33", "#364f78", "#5a4236"))]
+    crate = wood_floor_mat("mg_crate", tile=3.0, tint="#a6723c" if not night else "#6d4e34")
+    stone = concrete_mat("mg_stone", tint="#a3a2a5" if not night else "#60607c")
+    lamp = emit_mat("mg_lamp", "#ffe6a6" if not night else "#ffb3e8", 4.6)
+    win_m = emit_mat("mg_win", "#ffe29a" if night or lk.get("name") in ("golden", "sakura_dusk", "rainy_twilight", "dusk") else "#cce8ff",
+                     2.8 if night else 1.2)
+    trim = mat("mg_trim", "#f2efe9", 0.55)
     placed = []
 
     def spot(r0, r1, pad):
@@ -798,39 +1172,52 @@ def _midground(B, rng, night):
                 return x, y
         return None
 
-    for i in range(7):                      # block houses
-        p = spot(28, 58, 7)
+    for i in range(7):
+        p = spot(30, 62, 8)
         if not p:
             continue
         x, y = p
-        w, d, h = rng.uniform(7, 11), rng.uniform(7, 10), rng.uniform(5, 7)
-        yaw = rng.choice((0, 15, 30, 45, 60, 90))
+        w, d, h = rng.uniform(9, 13), rng.uniform(9, 11), rng.uniform(6.4, 8.4)
+        yaw = rng.choice((0, 15, -15, 30, 90))
+        ang = math.radians(yaw)
+        ca, sa = math.cos(ang), math.sin(ang)
+        # Carved stone base plinth + plaster cottage body + corner pilasters + overhang fascia
+        B.box((x, y, 0.55), (w + 0.5, d + 0.5, 1.1), stone, yaw)
         B.box((x, y, h / 2), (w, d, h), rng.choice(wallc), yaw)
-        B.cone((x, y, h), max(w, d) * 0.78, 0.0, rng.uniform(3, 4.5), rng.choice(roofc), 4,
-               math.radians(yaw + 45))
-        B.box((x, y, 1.6), (1.8, d + 0.1, 3.2), stone, yaw)          # door strip
-    for i in range(8):                      # crate stacks
-        p = spot(23, 50, 3)
+        B.box((x, y, h + 0.2), (w + 0.9, d + 0.9, 0.45), trim, yaw)
+        B.cone((x, y, h + 0.3), max(w, d) * 0.82, 0.0, rng.uniform(3.6, 5.2), rng.choice(roofc), 4, ang + math.radians(45))
+        # Corner vertical trim beams + chimney + framed door + multi-pane windows
+        for cx_s in (-w * 0.48, w * 0.48):
+            for cy_s in (-d * 0.48, d * 0.48):
+                B.box((x + cx_s * ca - cy_s * sa, y + cx_s * sa + cy_s * ca, h / 2), (0.45, 0.45, h), trim, yaw)
+        B.box((x - w * 0.25 * ca, y - w * 0.25 * sa, h + 2.4), (1.3, 1.3, 3.6), stone, yaw)
+        # Door with porch awning
+        B.box((x, y, 1.85), (2.2, d + 0.28, 3.7), trim, yaw)
+        B.box((x, y, 1.75), (1.7, d + 0.36, 3.4), crate, yaw)
+        B.box((x, y + d * 0.58 * ca, 3.9), (3.4, 1.5, 0.35), rng.choice(roofc), yaw)
+        # Framed recessed windows on front & back
+        for sgn in (-1, 1):
+            wx = x + ca * (sgn * w * 0.28)
+            wy = y + sa * (sgn * w * 0.28)
+            B.box((wx, wy, h * 0.62), (2.1, d + 0.26, 2.1), trim, yaw)
+            B.box((wx, wy, h * 0.62), (1.6, d + 0.34, 1.6), win_m, yaw)
+            B.box((wx, wy, h * 0.62), (0.14, d + 0.38, 1.6), trim, yaw)
+            B.box((wx, wy, h * 0.62 - 1.15), (2.4, d + 0.55, 0.25), stone, yaw)
+    for i in range(6):
+        p = spot(24, 52, 3)
         if not p:
             continue
         x, y = p
-        for k in range(rng.randint(2, 4)):
-            B.box((x + rng.uniform(-1.2, 1.2), y + rng.uniform(-1.2, 1.2), 1.0 + 2.0 * (k // 2)), (2, 2, 2), crate,
-                  rng.uniform(0, 90))
-    for i in range(6):                      # low walls
-        p = spot(24, 55, 5)
+        for k in range(rng.randint(2, 3)):
+            B.box((x + rng.uniform(-1.1, 1.1), y + rng.uniform(-1.1, 1.1), 1.0 + 2.0 * (k // 2)), (2, 2, 2), crate, rng.uniform(0, 90))
+    for i in range(7):
+        p = spot(24, 56, 2)
         if not p:
             continue
         x, y = p
-        B.box((x, y, 1.0), (rng.uniform(7, 12), 1.0, 2.0), stone, rng.uniform(0, 180))
-    for i in range(8):                      # lamp posts
-        p = spot(23, 55, 2)
-        if not p:
-            continue
-        x, y = p
-        B.box((x, y, 4.0), (0.45, 0.45, 8.0), stone)
-        B.box((x, y, 8.4), (1.0, 1.0, 1.0), lamp)
-    p = spot(24, 40, 5)                     # spawn pad
+        B.cone((x, y, 0.0), 0.36, 0.22, 8.2, stone, 8)
+        B.box((x, y, 8.5), (1.1, 1.1, 1.1), lamp)
+    p = spot(24, 40, 5)
     if p:
         B.box((p[0], p[1], 0.2), (6, 6, 0.4), stone)
 
@@ -844,49 +1231,83 @@ def _models():
 # ------------------------------------------------------------------ sets
 
 
-def _baseplate_set(rng, night):
-    bp = baseplate()
-    if night:
-        bp.data.materials[0]["no_haze"] = True     # slap: the lime floor stays bright to the horizon
+def _baseplate_set(rng, night, lk=None):
+    lk = lk or {}
+    if lk.get("puddles"):
+        plane("ground_puddle", -800, -800, 800, 800, 0.0, wet_puddle_mat("bp_puddle"))
+    elif lk.get("name") in ("moonlit", "golden", "dusk", "sakura_dusk"):
+        # Cinematic mossy/textured meadow turf for dramatic mood looks instead of bright neon-lime floor
+        turf = tex_mat("mood_turf", "grass", tile=9.0, tint="#244234" if night else "#4f8a36", tint_mix=0.65,
+                       bright=0.85 if night else 1.05, rough=0.88, normal=0.75)
+        plane("ground_turf", -800, -800, 800, 800, 0.0, turf)
+    else:
+        bp = baseplate()
+        if night:
+            bp.data.materials[0]["no_haze"] = True     # slap: the lime floor stays bright to the horizon
     B = Batch("set")
     if night:
-        leaf, trunk = mat("leaf", "#2c3e37", 0.85), mat("trunk", "#6a1c24", 0.8)
-        pillar, pillar2 = mat("pillar", "#a69ee0", 0.7), mat("pillar2", "#8e88c4", 0.7)
+        pillar, pillar2 = mat("pillar", "#8e88c4", 0.65), mat("pillar2", "#6d689c", 0.7)
     else:
-        leaf, trunk = mat("leaf", "#3f9c3c", 0.8), mat("trunk", "#6b4630", 0.8)
-        pillar, pillar2 = mat("pillar", "#b9b5d9", 0.7), mat("pillar2", "#a3a2a5", 0.7)
-    # a wall of stepped pillars on screen-left (+x) and behind-left, like the slap arena
-    stepped_wall(B, 9.0, -30.0, 34.0, 16.0, pillar, depth=6.0, yaw=0, rng=rng, w=(4.0, 8.0))
-    stepped_wall(B, 44.0, -30.0, 40.0, 18.0, pillar2, depth=6.0, yaw=90, rng=rng, w=(4.0, 8.0))
-    stepped_wall(B, -40.0, 60.0, 50.0, 18.0, pillar, depth=6.0, yaw=-60, rng=rng, w=(4.0, 8.0))
-    stepped_wall(B, -70.0, -50.0, 40.0, 22.0, pillar2, depth=6.0, yaw=20, rng=rng, w=(4.0, 8.0))
-    # mid-ground 24-60 studs (clear 22-stud radius around the action, a narrow lane toward the default camera):
-    # voxel pines + small Roblox builds, so wides and cameras 30-45 studs out never see bare floor
-    for i in range(46):
+        pillar, pillar2 = mat("pillar", "#b9b5d9", 0.65), mat("pillar2", "#9e9cb8", 0.7)
+    # Keep horizon silhouettes crisp: in moonlit, build gothic castle spires & ruined stone arches (vid2 look!)
+    if lk.get("name") == "moonlit":
+        spire_m = mat("castle_stone", "#1c2230", 0.82)
+        cwin_m = emit_mat("castle_win", "#ffe28a", 3.6)
+        # Gothic castle tower cluster framing the left & right horizon around the moon!
+        for cx, cy, w, h in ((-30.0, -72.0, 9.0, 26.0), (-21.0, -76.0, 7.0, 34.0), (-38.0, -68.0, 7.5, 21.0),
+                             (-12.0, -82.0, 11.0, 17.0), (26.0, -70.0, 8.0, 23.0), (35.0, -74.0, 6.5, 30.0)):
+            B.box((cx, cy, h / 2), (w, w, h), spire_m, 12)
+            B.cone((cx, cy, h), w * 0.72, 0.0, h * 0.45, spire_m, 6, math.radians(12))
+            for wz in (h * 0.45, h * 0.72):
+                B.box((cx, cy + w * 0.48, wz), (1.1, 0.3, 2.2), cwin_m, 12)
+        # Low stone courtyard wall & iron lanterns
+        stepped_wall(B, -58.0, -48.0, 28.0, 9.0, spire_m, depth=3.5, yaw=18, rng=rng, w=(4.0, 7.0))
+    else:
+        stepped_wall(B, 9.0, -34.0, 34.0, 15.0, pillar, depth=6.0, yaw=0, rng=rng, w=(4.0, 8.0))
+        stepped_wall(B, 46.0, -32.0, 40.0, 17.0, pillar2, depth=6.0, yaw=90, rng=rng, w=(4.0, 8.0))
+        stepped_wall(B, -42.0, 62.0, 50.0, 17.0, pillar, depth=6.0, yaw=-60, rng=rng, w=(4.0, 8.0))
+        stepped_wall(B, -72.0, -52.0, 40.0, 20.0, pillar2, depth=6.0, yaw=20, rng=rng, w=(4.0, 8.0))
+
+    wind_kind = lk.get("wind")
+    tree_styles = (
+        ("sakura", "green") if wind_kind == "sakura"
+        else ("autumn", "green") if wind_kind == "autumn"
+        else ("green", "green", "sakura")
+    )
+    # Lush organic alpha-leaf trees & cherry blossoms instead of cube trees
+    for i in range(44):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(26, 60) if i < 30 else rng.uniform(60, 92)
+        r = rng.uniform(25, 62) if i < 28 else rng.uniform(62, 96)
         x, y = math.cos(a) * r, math.sin(a) * r
         if 0 < x < 50 and -40 < y < -6:
-            continue            # leave the pillar wall readable (screen-left of the default camera)
+            continue
         if not _lane_ok(x, y, 11.0):
             continue
-        voxel_pine(B, x, y, rng.uniform(1.1, 1.9), leaf, trunk, rot=rng.uniform(-0.3, 0.3))
-    _midground(B, rng, night)
-    for i in range(90):         # far ring (hazed): fills the horizon everywhere
+        organic_tree(B, x, y, rng.uniform(1.1, 1.85), rng.choice(tree_styles), rng)
+    _midground(B, rng, night, lk)
+    for i in range(85):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(95, 220)
-        voxel_pine(B, math.cos(a) * r, math.sin(a) * r, rng.uniform(2.0, 3.6), leaf, trunk)
+        r = rng.uniform(98, 220)
+        organic_tree(B, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.9, 3.3), rng.choice(tree_styles), rng)
+    # Foreground low grass tufts around camera horizon & edges (vid2 foreground depth!)
+    tuft_m = leaf_card_mat("fg_grass", "leaf_cluster_green.png", emit_tint=0.04)
+    for i in range(28):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(16.0, 28.0)
+        gx, gy = math.cos(a) * r, math.sin(a) * r
+        if not _lane_ok(gx, gy, 7.0, 14.0):
+            continue
+        B.uv_quad((gx, gy, 0.9), 2.4, 1.9, tuft_m, rx=84, rz=rng.uniform(0, 180))
     if not night:
-        cols = ["#f2c14e", "#e86a5c", "#7cc3e8", "#b58be0", "#f5f0e6", "#8fd18b"]
-        cm = [mat("bldg%d" % i, c, 0.7) for i, c in enumerate(cols)]
+        cols = ["#7084a8", "#8b7ca8", "#6588a6", "#9c87a6"]
+        cm = [mat("bldg%d" % i, c, 0.72) for i, c in enumerate(cols)]
         for i in range(26):
             a = rng.uniform(0, 2 * math.pi)
-            r = rng.uniform(140, 260)
+            r = rng.uniform(145, 265)
             B.box((math.cos(a) * r, math.sin(a) * r, 0), (rng.uniform(12, 26), rng.uniform(12, 26),
-                                                          2 * rng.uniform(14, 40)), rng.choice(cm), rng.uniform(0, 90))
+                                                          2 * rng.uniform(14, 42)), rng.choice(cm), rng.uniform(0, 90))
     B.build()
     if night:
-        # neon glows: a pink gem + magenta lamps that tint the floor (Future-style local lights)
         gem = emit_mat("gem", "#ff4fd8", 6.0)
         for (x, y) in ((-14.0, -16.0), (18.0, 22.0), (-26.0, 10.0)):
             g = box("gem", (x, y, 1.4), (0.9, 0.9, 1.3), gem, yaw=45, bevel=0)
@@ -895,7 +1316,7 @@ def _baseplate_set(rng, night):
             point((x, y, 1.6), "#ff5ae0", 900.0, 0.3)
 
 
-def _driveway_set(rng):
+def _driveway_set(rng, lk=None):
     """Suburban driveway. Actors around the origin on the driveway, facing +y (camera side). The house is behind
     them (-y), the street in front (+y)."""
     Bm = Batch("ground")
@@ -1005,17 +1426,20 @@ def _driveway_set(rng):
         P.place(LAMP, (lx, 22.0, 0.12), yaw=180, scale=0.9)
     for lx in (-70.0, 0.0, 65.0):
         P.place(LAMP, (lx, 52.0, 0.12), yaw=0, scale=0.9)
-    # ---- pines: yard edges, behind the houses, far rings (all hazed with distance)
+    # ---- trees: lush organic sakura cherry-blossom & autumn trees framing yard & background
     T = Batch("pines")
-    leaf, trunk = mat("pine", "#2f6b48", 0.85), mat("pine_trunk", "#5a3a28", 0.9)
-    for (x, y, s) in ((-40.0, -12.0, 1.6), (38.0, -8.0, 1.5), (-52.0, 14.0, 1.3), (46.0, 12.0, 1.4),
-                      (-8.0, 64.0, 1.5), (34.0, 62.0, 1.3), (-48.0, 63.0, 1.6), (-20.0, -66.0, 2.2),
-                      (24.0, -70.0, 2.4), (60.0, -64.0, 2.0), (-60.0, -70.0, 2.3)):
-        lowpoly_pine(T, x, y, s, leaf, trunk, rot=rng.uniform(0, 1))
-    for i in range(120):
+    wind_kind = (lk or {}).get("wind") if isinstance(lk, dict) else None
+    tstyles = ("sakura", "sakura", "autumn") if wind_kind in ("sakura", "autumn") else ("sakura", "green", "sakura")
+    for (x, y, s) in ((-18.0, -14.0, 1.45), (22.0, -14.0, 1.50), (-30.0, -24.0, 1.60), (32.0, -22.0, 1.55), (12.0, -23.0, 1.25)):
+        organic_tree(T, x, y, s, "sakura", rng)
+    for (x, y, s) in ((-40.0, -12.0, 1.45), (38.0, -8.0, 1.40), (-52.0, 14.0, 1.25), (46.0, 12.0, 1.35),
+                      (-8.0, 64.0, 1.40), (34.0, 62.0, 1.25), (-48.0, 63.0, 1.45), (-20.0, -66.0, 2.0),
+                      (24.0, -70.0, 2.1), (60.0, -64.0, 1.9), (-60.0, -70.0, 2.0)):
+        organic_tree(T, x, y, s, rng.choice(tstyles), rng)
+    for i in range(110):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(110, 320)
-        lowpoly_pine(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(2.0, 3.6), leaf, trunk, rot=rng.uniform(0, 1))
+        r = rng.uniform(110, 310)
+        organic_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.85, 3.1), rng.choice(tstyles), rng)
     T.build()
 
 
@@ -1051,11 +1475,11 @@ def build(name, scene, look=None):
             rim(rim_cfg.get("energy", 1.35), rim_cfg.get("elev", 28.0), rim_cfg.get("az", 146.0),
                 rim_cfg.get("color", "#7dd3fc" if night else "#ffe8c2"))
         else:
-            rim(energy=1.55 if night else 1.25, elev=26.0, az=146.0,
-                color="#7dd3fc" if night else "#ffe8c2")
+            rim(energy=1.95 if night else 1.65, elev=26.0, az=146.0,
+                color="#7dd3fc" if night else "#ffe4b8")
     base = name[:-6] if name.endswith("_night") and name != "baseplate_night" else name
     if base == "driveway":
-        _driveway_set(rng)
+        _driveway_set(rng, lk)
     elif base in SCHOOL_SETS:
         import sets_school
         sets_school.build(base, rng, lk)
@@ -1067,7 +1491,7 @@ def build(name, scene, look=None):
         spec.loader.exec_module(mod)
         mod.build(rng, lk)
     else:
-        _baseplate_set(rng, night)
+        _baseplate_set(rng, night, lk)
     return dict(night=night, look=lk)
 
 
@@ -1418,7 +1842,101 @@ def _ease_out(u):
     return 1 - (1 - u) ** 3
 
 
-def build_effects(data):
+def _build_ambient_wind(data, lk, set_name):
+    """Continuous drifting 3D wind leaves / sakura petals / fireflies / rain + subtle sunbeams across full clip."""
+    lk = lk or {}
+    wind_kind = lk.get("wind")
+    if lk.get("sunbeams"):
+        sun_col = lk.get("sun", {}).get("color", "#ffe6b8")
+        beam_mat = emit_mat("sunbeam_mat", sun_col, 1.4, alpha=0.055)
+        for bx, by, scx, scz in ((-16.0, -28.0, 7.0, 32.0), (6.0, -34.0, 9.0, 36.0), (22.0, -26.0, 6.5, 28.0)):
+            bpy.ops.mesh.primitive_cone_add(vertices=18, radius1=scx, radius2=scx * 0.28, depth=scz, location=(bx, by, scz * 0.48))
+            bm = bpy.context.object
+            bm.data.materials.append(beam_mat)
+            bm.visible_shadow = False
+            bm.rotation_euler = (math.radians(16), math.radians(-22), 0.0)
+    if not wind_kind:
+        return
+    fps = int(data.get("fps", 24))
+    n_fr = max(1, len(data.get("frames") or [1]))
+    dur_s = n_fr / float(fps)
+    rng = random.Random(1337 + sum(ord(c) for c in str(set_name or "")))
+
+    if wind_kind in ("sakura", "autumn", "leaves"):
+        # Mix lush falling cherry-blossom petals with drifting maple/autumn leaves across foreground & midground
+        if wind_kind == "sakura":
+            batches = [("particle_petal.png", 0.28, 46, 0.80), ("particle_maple.png", 0.14, 18, 0.95)]
+        elif wind_kind == "autumn":
+            batches = [("particle_maple.png", 0.16, 36, 1.00), ("particle_petal.png", 0.24, 22, 0.78)]
+        else:
+            batches = [("particle_maple.png", 0.14, 24, 0.95), ("particle_petal.png", 0.22, 16, 0.75)]
+        idx_p = 0
+        for tex_f, etint, n_part, sz_mult in batches:
+            lmat = leaf_card_mat(f"wind_{wind_kind}_{idx_p}", tex_f, emit_tint=etint)
+            lmat["no_haze"] = True
+            me = bpy.data.meshes.new(f"wind_{wind_kind}_quad_{idx_p}")
+            me.from_pydata([(-0.5, -0.5, 0.0), (0.5, -0.5, 0.0), (0.5, 0.5, 0.0), (-0.5, 0.5, 0.0)], [], [(0, 1, 2, 3)])
+            uv = me.uv_layers.new(name="UVMap")
+            for lp, (u, v) in zip(me.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                uv.data[lp.index].uv = (u, v)
+            me.materials.append(lmat)
+            for i in range(n_part):
+                ob = _link(bpy.data.objects.new(f"wind_{wind_kind}_{idx_p}_{i}", me))
+                ob.visible_shadow = False
+                sz = rng.uniform(0.28, 0.62) * sz_mult
+                ob.scale = (sz, sz, sz)
+                x0 = rng.uniform(-16.0, 16.0)
+                y0 = rng.uniform(-18.0, 14.0)
+                z0 = rng.uniform(1.8, 11.5)
+                vx = rng.uniform(1.6, 3.6)
+                vy = rng.uniform(-0.8, 0.8)
+                vz = -rng.uniform(0.7, 1.8)
+                ph = rng.uniform(0, 6.28)
+                rx0, ry0, rz0 = rng.uniform(0, 6), rng.uniform(0, 6), rng.uniform(0, 6)
+                wx, wy, wz = rng.uniform(1.2, 3.4), rng.uniform(1.0, 2.8), rng.uniform(0.8, 2.4)
+                for f in range(1, n_fr + 1, 2):
+                    t = (f - 1) / float(fps)
+                    px = ((x0 + vx * t + 18.0) % 36.0) - 18.0 + 0.55 * math.sin(t * 2.1 + ph)
+                    py = ((y0 + vy * t + 18.0) % 34.0) - 18.0
+                    pz = ((z0 + vz * t - 0.3) % 10.5) + 0.3
+                    ob.location = (px, py, pz)
+                    ob.rotation_euler = (rx0 + wx * t, ry0 + wy * t, rz0 + wz * t)
+                    ob.keyframe_insert("location", frame=f)
+                    ob.keyframe_insert("rotation_euler", frame=f)
+            idx_p += 1
+    elif wind_kind == "fireflies":
+        fmat = emit_mat("firefly_mat", "#ffe082", 6.5)
+        for i in range(26):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.06, 0.12))
+            ob = bpy.context.object
+            ob.data.materials.append(fmat)
+            ob.visible_shadow = False
+            x0, y0, z0 = rng.uniform(-16, 16), rng.uniform(-18, 14), rng.uniform(0.8, 6.5)
+            ph = rng.uniform(0, 6.28)
+            for f in range(1, n_fr + 1, 3):
+                t = (f - 1) / float(fps)
+                ob.location = (x0 + 0.9 * math.sin(t * 1.3 + ph), y0 + 0.7 * math.cos(t * 1.1 + ph), z0 + 0.6 * math.sin(t * 1.8 + ph))
+                ob.keyframe_insert("location", frame=f)
+    elif wind_kind == "rain":
+        rmat = emit_mat("rain_streak_mat", "#dbeafe", 1.8, alpha=0.35)
+        me = bpy.data.meshes.new("rain_streak")
+        me.from_pydata([(-0.02, 0.0, 0.0), (0.02, 0.0, 0.0), (0.02, 0.0, 1.35), (-0.02, 0.0, 1.35)], [], [(0, 1, 2, 3)])
+        me.materials.append(rmat)
+        for i in range(44):
+            ob = _link(bpy.data.objects.new(f"rain_{i}", me))
+            ob.visible_shadow = False
+            ob.rotation_euler = (0.0, math.radians(8.0), rng.uniform(0, 3.14))
+            x0, y0, z0 = rng.uniform(-16, 16), rng.uniform(-18, 14), rng.uniform(0, 15)
+            for f in range(1, n_fr + 1):
+                t = (f - 1) / float(fps)
+                pz = (z0 - t * 22.0) % 15.0
+                px = x0 - (15.0 - pz) * 0.12
+                ob.location = (px, y0, pz)
+                ob.keyframe_insert("location", frame=f)
+
+
+def build_effects(data, lk=None, set_name=None):
+    _build_ambient_wind(data, lk, set_name)
     fps = data["fps"]
     rng = random.Random(3)
     puff = mat("puff", "#eeeae6", rough=1.0, emit=0.35, spec=0.1)

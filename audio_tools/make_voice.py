@@ -6,8 +6,8 @@
 
 Three ways to make the voice (pick one in settings.json -> "voice" -> "provider"):
 
-    kokoro      FREE. Runs offline on your own computer (~340 MB download on first setup). (default)
-    edge        FREE. Microsoft's online voices (no account, no key). Needs internet.
+    edge        FREE. Microsoft's online voices (no account, no key). Needs internet.     (default)
+    kokoro      FREE. Runs on your own computer, works offline. Downloads ~340 MB the first time.
     elevenlabs  The best voices. Needs an ElevenLabs key in keys.env (free plan: about 10 minutes a month).
 
 If the picked one fails, the free ones are tried next, so you always get a voice.
@@ -23,13 +23,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 import settings  # noqa: E402
 
-DEFAULT_VOICE = {"edge": "en-US-AndrewNeural", "kokoro": "am_adam", "elevenlabs": "TX3LPaxmHKxFdv7VOQHJ"}
+DEFAULT_VOICE = {"edge": "en-US-AndrewNeural", "kokoro": "am_puck", "elevenlabs": "TX3LPaxmHKxFdv7VOQHJ"}
 SOME_VOICES = {
-    "edge": ["en-US-AndrewNeural (young man)", "en-US-BrianNeural (relaxed man)",
+    "edge": ["en-US-AndrewNeural (young man, default)", "en-US-BrianNeural (relaxed man)",
              "en-US-ChristopherNeural (deep man)", "en-US-EricNeural (bright man)", "en-US-AvaNeural (young woman)",
              "en-US-JennyNeural (friendly woman)", "en-US-AnaNeural (kid girl)", "en-GB-RyanNeural (British man)",
              "...all of them: python -m edge_tts --list-voices"],
-    "kokoro": ["am_adam (deep man, default)", "am_puck (young man)", "am_michael (man)", "am_echo (man)",
+    "kokoro": ["am_puck (young man, default)", "am_michael (man)", "am_adam (deep man)", "am_echo (man)",
                "af_heart (woman)", "af_bella (woman)", "af_nicole (soft woman)", "bm_george (British man)"],
     "elevenlabs": ["TX3LPaxmHKxFdv7VOQHJ (Liam, default)", "pNInz6obpgDQGcFmaJgB (Adam)",
                    "ErXwobaYiN019PkySvjV (Antoni)", "...or paste any voice id from elevenlabs.io/app/voice-library"],
@@ -88,16 +88,69 @@ def _pitch_shift(path, semitones):
     return path
 
 
-def kokoro(text, voice, speed, out_dir, pitch_st=0.0):
-    import numpy as np
-    import soundfile as sf
+def _resolve_kokoro_style(tts, voice_spec):
+    """Resolve a Kokoro voice ID, 'mix:va:vb:wa', or 'mix:va:wa,vb:wb,...' weighted blend."""
+    s = str(voice_spec)
+    if s.startswith("mix:") and "," in s:
+        acc = None
+        for item in s[4:].split(","):
+            vn, wt = item.split(":", 1)
+            emb = tts.get_voice_style(vn.strip()) * float(wt)
+            acc = emb if acc is None else (acc + emb)
+        return acc
+    if s.startswith("mix:"):
+        _, va, vb, wa = s.split(":", 3)
+        w = float(wa)
+        return tts.get_voice_style(va) * w + tts.get_voice_style(vb) * (1.0 - w)
+    return voice_spec
+
+
+def normalize_tts_text(text):
+    """Normalize custom channel names in ANY context so shxeesh always pronounces smoothly as one word 'sheesh'."""
+    import re
+    return re.sub(r"shxeesh", "sheesh", str(text), flags=re.I)
+
+
+def _warm_close_mic_eq(path, deep_seductive=False):
+    """Warm close-mic studio filter for calm/seductive female dialogue (smooth lows, tame harsh sibilance)."""
+    import subprocess
+    tmp = path + ".warm.wav"
+    if deep_seductive:
+        af = ("highpass=f=75,equalizer=f=185:t=q:w=1.1:g=3.2,"
+              "equalizer=f=2900:t=q:w=1.4:g=-1.6,equalizer=f=6000:t=q:w=1.5:g=-3.0")
+    else:
+        af = "equalizer=f=220:t=q:w=1.2:g=2.4,equalizer=f=5800:t=q:w=1.5:g=-2.2,highpass=f=85"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", path, "-af", af, tmp], check=True)
+    os.replace(tmp, path)
+    return path
+
+
+_FEMALE_SPEAKERS = {"mia", "zoe", "lily", "mom", "grandma", "female", "girl", "crush", "princess", "seductive"}
+
+
+def _kokoro_tts_instance():
     from kokoro_onnx import Kokoro
     kokoro_download()
-    tts = Kokoro(os.path.join(KOKORO_DIR, "kokoro-v1.0.onnx"), os.path.join(KOKORO_DIR, "voices-v1.0.bin"))
-    samples, sr = tts.create(text, voice=voice, speed=float(speed), lang="en-us")
+    return Kokoro(os.path.join(KOKORO_DIR, "kokoro-v1.0.onnx"), os.path.join(KOKORO_DIR, "voices-v1.0.bin"))
+
+
+def _kokoro_synth_one(tts, text, voice_spec, speed, out_wav, pitch_st=0.0, warm_eq=False, deep_seductive=False):
+    import numpy as np
+    import soundfile as sf
+    style = _resolve_kokoro_style(tts, voice_spec)
+    spoken = normalize_tts_text(text)
+    samples, sr = tts.create(spoken, voice=style, speed=float(speed), lang="en-us")
+    sf.write(out_wav, np.asarray(samples, dtype=np.float32), sr)
+    _pitch_shift(out_wav, pitch_st)
+    if warm_eq:
+        _warm_close_mic_eq(out_wav, deep_seductive=deep_seductive)
+    return out_wav
+
+
+def kokoro(text, voice, speed, out_dir, pitch_st=0.0, warm_eq=False):
+    tts = _kokoro_tts_instance()
     path = os.path.join(out_dir, "vo_raw.wav")
-    sf.write(path, np.asarray(samples, dtype=np.float32), sr)
-    return _pitch_shift(path, pitch_st)
+    return _kokoro_synth_one(tts, text, voice, speed, path, pitch_st=pitch_st, warm_eq=warm_eq)
 
 
 def elevenlabs(text, voice, speed, out_dir):
@@ -122,27 +175,107 @@ def elevenlabs(text, voice, speed, out_dir):
 PROVIDERS = dict(edge=edge, kokoro=kokoro, elevenlabs=elevenlabs)
 
 
+def _parse_multi_voice(clip, script_text):
+    """Detect optional multi-speaker lines via plan.json beats['speaker'] or inline '[speaker: ...]' tags.
+    Returns list of (speaker_role, text) or None if single-narrator."""
+    import re
+    pp = os.path.join(clip, "plan.json")
+    if os.path.exists(pp):
+        beats = (json.load(open(pp, encoding="utf8")).get("beats") or [])
+        if any(b.get("speaker") for b in beats):
+            segs = []
+            for b in beats:
+                sp = str(b.get("speaker") or "narrator").lower().strip()
+                tx = str(b.get("text") or "").strip()
+                if tx:
+                    role = "female" if sp in _FEMALE_SPEAKERS else "narrator"
+                    if segs and segs[-1][0] == role:
+                        segs[-1] = (role, segs[-1][1] + " " + tx)
+                    else:
+                        segs.append((role, tx))
+            return segs if segs else None
+    # Also support [mia: text...] or [female: text...] inline blocks in script.txt
+    if re.search(r"\[(mia|zoe|lily|mom|grandma|female|girl|narrator|shxeesh)\s*:", script_text, re.I):
+        parts = re.split(r"(\[(?:mia|zoe|lily|mom|grandma|female|girl|narrator|shxeesh)\s*:[^\]]+\])", script_text, flags=re.I)
+        segs = []
+        for p in parts:
+            p = p.strip()
+            if not p:
+                continue
+            m = re.match(r"^\[([a-z]+)\s*:\s*(.+)\]$", p, flags=re.I | re.S)
+            if m:
+                sp, tx = m.group(1).lower(), m.group(2).strip()
+                role = "female" if sp in _FEMALE_SPEAKERS else "narrator"
+            else:
+                role, tx = "narrator", p
+            if tx:
+                if segs and segs[-1][0] == role:
+                    segs[-1] = (role, segs[-1][1] + " " + tx)
+                else:
+                    segs.append((role, tx))
+        return segs if segs else None
+    return None
+
+
 def make(clip, provider=None, voice=None, speed=None):
     cfg = settings.load()["voice"]
-    provider = provider or cfg.get("provider", "kokoro")
-    speed = float(speed or cfg.get("speed", 1.3))
+    provider = provider or cfg.get("provider", "edge")
+    speed = float(speed or cfg.get("speed", 1.1))
     text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
     out_dir = os.path.join(clip, "audio")
     os.makedirs(out_dir, exist_ok=True)
     for old in ("vo_raw.mp3", "vo_raw.wav"):
         if os.path.exists(os.path.join(out_dir, old)):
             os.remove(os.path.join(out_dir, old))
-    order = [provider] + [p for p in ("kokoro", "edge") if p != provider]
+
+    multi = _parse_multi_voice(clip, text) if provider == "kokoro" else None
+    if multi:
+        import numpy as np
+        import soundfile as sf
+        tts = _kokoro_tts_instance()
+        male_v = (voice or cfg.get("kokoro_voice") or DEFAULT_VOICE["kokoro"]).split(" ")[0]
+        male_st = float(cfg.get("pitch_semitones", 0.0))
+        fem_v = str(cfg.get("female_voice", "af_nicole")).split(" ")[0]
+        fem_sp = float(cfg.get("female_speed", 0.96))
+        fem_st = float(cfg.get("female_pitch_semitones", -0.5))
+        fem_eq = bool(cfg.get("female_warm_eq", True))
+        fem_deep = bool(cfg.get("female_deep_seductive", True))
+        chunks, target_sr = [], 24000
+        tmp_seg = os.path.join(out_dir, "_mv_seg.wav")
+        for idx, (role, seg_text) in enumerate(multi):
+            if role == "female":
+                _kokoro_synth_one(tts, seg_text, fem_v, fem_sp, tmp_seg, pitch_st=fem_st,
+                                  warm_eq=fem_eq, deep_seductive=fem_deep)
+            else:
+                _kokoro_synth_one(tts, seg_text, male_v, speed, tmp_seg, pitch_st=male_st, warm_eq=False)
+            data, sr = sf.read(tmp_seg, dtype="float32")
+            target_sr = sr
+            # RMS normalize each speaker turn gently (~0.14) so female lines sit cleanly alongside main narrator
+            rms = float(np.sqrt(np.mean(data ** 2) + 1e-9))
+            if rms > 1e-4:
+                data = np.clip(data * (0.14 / rms), -0.95, 0.95)
+            chunks.append(data)
+            if idx < len(multi) - 1:
+                chunks.append(np.zeros(int(sr * 0.08), dtype=np.float32))
+        if os.path.exists(tmp_seg):
+            os.remove(tmp_seg)
+        path = os.path.join(out_dir, "vo_raw.wav")
+        sf.write(path, np.concatenate(chunks), target_sr)
+        print("multi-voice made with kokoro (%s + %s, %d turns) -> %s" % (male_v, fem_v, len(multi), path))
+        return path
+
+    spoken_single = normalize_tts_text(text)
+    order = [provider] + [p for p in ("edge", "kokoro") if p != provider]
     for i, p in enumerate(order):
         v = (voice or cfg.get(p + "_voice")) if i == 0 else cfg.get(p + "_voice")
         v = (v or DEFAULT_VOICE[p]).split(" ")[0]
         try:
             if p == "edge":
-                path = edge(text, v, speed, out_dir, pitch=cfg.get("edge_pitch", "+0Hz"))
+                path = edge(spoken_single, v, speed, out_dir, pitch=cfg.get("edge_pitch", "+0Hz"))
             elif p == "kokoro":
-                path = kokoro(text, v, speed, out_dir, pitch_st=float(cfg.get("pitch_semitones", 0.0)))
+                path = kokoro(spoken_single, v, speed, out_dir, pitch_st=float(cfg.get("pitch_semitones", 0.0)))
             else:
-                path = PROVIDERS[p](text, v, speed, out_dir)
+                path = PROVIDERS[p](spoken_single, v, speed, out_dir)
             print("voice made with %s (%s) -> %s" % (p, v, path))
             return path
         except Exception as e:  # noqa: BLE001  (try the next free one)

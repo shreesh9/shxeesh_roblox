@@ -55,11 +55,12 @@ import crowd  # noqa: E402
 import setinfo  # noqa: E402
 import propinfo  # noqa: E402
 import use as U  # noqa: E402
+import mood_director  # noqa: E402
 
 F = anim.F30
 FPS = 24
-AUTO = [("medium", "chest", 20), ("wide", "chest", -35), ("close", "chest", 10), ("medium", "high", 55),
-        ("medium", "ground", -50), ("wide", "high", 120), ("close", "chest", -25)]
+AUTO = [("medium", "chest", 22), ("wide", "ground", -38), ("close", "chest", 14), ("medium", "high", 52),
+        ("medium", "ground", -48), ("close", "chest", -28), ("wide", "chest", 36)]
 
 
 def _words(text):
@@ -107,7 +108,17 @@ class Plan:
         self.duration = dur
 
     def segments(self):
-        return [("b%02d" % i, b["_t0"], b["_t1"], b.get("set", "baseplate"), None) for i, b in enumerate(self.p["beats"])]
+        full_text = " ".join(b.get("text", "") for b in self.p["beats"])
+        segs = []
+        for i, b in enumerate(self.p["beats"]):
+            set_name = b.get("set", "baseplate")
+            look = b.get("look") or self.p.get("look")
+            if not look:
+                prof = mood_director.choose_story_profile(full_text, b.get("text", ""), set_name)
+                look = prof["look"]
+            b["_auto_look"] = look
+            segs.append(("b%02d" % i, b["_t0"], b["_t1"], set_name, look))
+        return segs
 
 
 def frames_of(t0, t1):
@@ -465,6 +476,9 @@ def build_beat(plan, i):
     S = anim.Scene("beat_%02d" % i, duration=(f1 - f0) / FPS, set_name=b.get("set", "baseplate"))
     if b.get("look"):
         S.look = b["look"]
+    S.auto_look = b.get("_auto_look") or b.get("look")
+    if b.get("set") in ("park", "school_front", "driveway", "baseplate", "baseplate_night"):
+        S.skybox = True
     cast = plan.p["cast"]
     who = set(b.get("place", {})) | {d["who"] for d in b.get("do", []) if "who" in d}
     actors = {}
@@ -492,6 +506,21 @@ def build_beat(plan, i):
             scale_to(actors[name], 0.0, float(sc), 0.0)
     at = lambda v: _at(b, v, T0)  # noqa: E731
     dur = S.duration
+    # First-frame clickable hero expression rule: Frame 1 of Beat 0 never stays bland idle
+    if i == 0:
+        has_t0_face = {
+            d["who"] for d in b.get("do", [])
+            if d.get("who") and (d.get("face") or d.get("do") in ("shock", "fall", "drop")) and at(d.get("at", 0.0)) < 0.12
+        }
+        full_tx = " ".join(bb.get("text", "") for bb in plan.p.get("beats", []))
+        prof = mood_director.choose_story_profile(full_tx, b.get("text", ""), b.get("set", "baseplate"))
+        hf = dict(prof.get("hook_faces") or {})
+        hf.update(plan.p.get("hook_faces") or {})
+        for nm, act_o in actors.items():
+            if nm not in has_t0_face:
+                role = cast.get(nm, nm)
+                f_hook = hf.get(nm) or hf.get(role) or ("shy_uwu" if role in ("mia", "zoe", "lily") else "confident")
+                act_o.face(0.0, f_hook)
     busy, falls, walkers, reactions = set(), [], [], []
     for d in b.get("do", []):
         verb = d["do"]
@@ -945,19 +974,26 @@ def build_beat(plan, i):
             others = [x for x in actors.values() if x not in subj_list]
             c = None
             base_az = sh.get("az", 0)
-            for daz in (0, 45, -45, 90, -90, 135, -135):      # auto-rotate until no cast member blocks the lens
-                c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
-                           az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
-                           follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
-                           world_az=sh.get("world_az", False))
-                if not others or not _blocked(S, t, others):
-                    break
-                S.cuts.pop()
-                c = None
-            if c is None:
-                c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
-                           az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
-                           follow=sh.get("follow", False), world_az=sh.get("world_az", False))
+            if sh.get("ots") in actors:
+                c = C.ots(S, t, subj, over=actors[sh["ots"]], side=sh.get("side", "right"),
+                          size=sh.get("size", 0.30), fov=sh.get("fov", 55.0),
+                          move=sh.get("move", "push"), amount=sh.get("amount"))
+            else:
+                for daz in (0, 45, -45, 90, -90, 135, -135):      # auto-rotate until no cast member blocks the lens
+                    c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
+                               az=base_az + daz, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                               follow=sh.get("follow", False), pose_t=at(sh["pose_at"]) if "pose_at" in sh else None,
+                               world_az=sh.get("world_az", False))
+                    if not others or not _blocked(S, t, others):
+                        break
+                    S.cuts.pop()
+                    c = None
+                if c is None:
+                    c = C.shot(S, t, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
+                               az=base_az, move=sh.get("move", "push"), amount=sh.get("amount", 0.25),
+                               follow=sh.get("follow", False), world_az=sh.get("world_az", False))
+            if c is not None and "dutch" in sh:
+                C.dutch(c, t, float(sh["dutch"]))
             if "kick" in sh:
                 C.kick(c, at(sh["kick"]))
             if "punch" in sh:
@@ -1058,11 +1094,83 @@ def _auto_shots(S, i, group, falls, walkers, reactions, dur):
         if subj is None:
             continue
         hook = i == 0 and k == 0
+        # Rotate seamlessly through dynamic push, lateral slides, smooth glide, crane reveal, and pull
+        cam_style = "standard"
+        auto_lk = getattr(S, "auto_look", None) or ""
+        if auto_lk in ("sakura_dusk", "rainy_twilight"):
+            cam_style = "glide"
+        elif auto_lk in ("moonlit", "night", "golden"):
+            cam_style = "dramatic"
+        if hook:
+            mv = "push"
+        elif cam_style == "glide":
+            mv = ("glide", "slide_l", "push", "slide_r", "crane")[(i + k) % 5]
+        elif cam_style == "dramatic":
+            mv = ("push", "slide_l", "crane", "slide_r", "pull")[(i + k) % 5]
+        else:
+            mv = ("push", "slide_l", "push", "slide_r", "pull", "glide")[(i + k) % 6]
         sh = C.shot(S, c, subj, size="medium" if hook else size, height=height, az=az,
-                    move="push", amount=0.45 if hook else 0.25, follow=bool(walker))
+                    move=mv, amount=0.45 if hook else None, follow=bool(walker))
+        if auto_lk == "moonlit" and (i + k) % 3 == 1 and size in ("medium", "close"):
+            C.dutch(sh, c, 3.2 if k % 2 else -3.2)
         r = next((t for t, a in reactions if c <= t < c + 1.0), None)
         if r is not None:
             C.punch(sh, r, 0.13)
+
+
+def build_thumbnail(plan):
+    """Build a 1-frame high-appeal hero thumbnail scene from plan.p['thumbnail']."""
+    th = plan.p.get("thumbnail")
+    if not th:
+        return None
+    set_name = th.get("set", plan.p["beats"][0].get("set", "baseplate"))
+    S = anim.Scene("thumb_hero", duration=1.0 / FPS, set_name=set_name)
+    if th.get("look"):
+        S.look = th["look"]
+    S.auto_look = th.get("look")
+    if set_name in ("park", "school_front", "driveway", "baseplate", "baseplate_night"):
+        S.skybox = True
+    cast = plan.p["cast"]
+    actors = {}
+    for k, (nm, pl) in enumerate((th.get("place") or {}).items()):
+        x, y, yaw = (pl + [0.0, 0.0, 0.0])[:3]
+        a = S.actor(nm, avatar=cast.get(nm, nm), x=x, y=y, yaw=yaw)
+        actors[nm] = a
+        face = (th.get("faces") or {}).get(nm)
+        pose = (th.get("poses") or {}).get(nm, "neutral")
+        A.pose(a, -0.5, pose, dur=0.01)
+        if face:
+            a.face(0.0, face)
+    for d in th.get("do", []):
+        if d.get("do") == "hold" and d.get("who") in actors:
+            hold_item(actors[d["who"]], d.get("item", "burnt_noodles"), 0.0, 1.0)
+        elif d.get("do") == "sit" and d.get("who") in actors:
+            st_ = dict(h=float(d.get("h", 0.0)), box=False)
+            SI.sit(actors[d["who"]], 0.0, seat=st_, scene=S, face=d.get("face"))
+    for pr in th.get("props", []):
+        if pr.get("prop"):
+            px, py, pz = (list(pr["pos"]) + [0.0])[:3]
+            S.props.append(dict(kind="lib", prop=pr["prop"], name=pr.get("name", pr["prop"]), said=True,
+                                pos=(px, py, pz), yaw=pr.get("yaw", 0), scale=pr.get("scale", 1.0),
+                                size=tuple(v * pr.get("scale", 1.0) for v in propinfo.size(pr["prop"]))))
+    for fx in th.get("fx", []):
+        ev = dict(fx)
+        kind = ev.pop("kind")
+        if "on" in ev and ev["on"] in actors and "pos" not in ev:
+            ao = actors[ev["on"]]
+            ev["pos"] = [ao.value("root.x", 0.0), ao.value("root.y", 0.0), float(ev.get("z", 2.5))]
+        S.effect(0.0, kind, **ev)
+    sh = th.get("shot") or {}
+    subj = list(actors.values())
+    if isinstance(sh.get("on"), str) and sh["on"] in actors:
+        subj = actors[sh["on"]]
+    elif isinstance(sh.get("on"), list):
+        subj = [actors[n] for n in sh["on"] if n in actors]
+    c = C.shot(S, 0.0, subj, size=sh.get("size", "medium"), height=sh.get("height", "chest"),
+               az=sh.get("az", 10), fov=float(sh.get("fov", 48.0)), move="hold")
+    if sh.get("dutch"):
+        C.dutch(c, 0.0, float(sh["dutch"]))
+    return S
 
 
 # ------------------------------------------------------------------ module interface for story_render / run.py
@@ -1073,6 +1181,8 @@ def load(clip):
 
     def build(index=None):
         i = int(os.environ.get("SEG", "0")) if index is None else index
+        if i == -1:
+            return build_thumbnail(plan)
         return build_beat(plan, i)
 
     return FPS, segs, frames_of, build

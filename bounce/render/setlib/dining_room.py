@@ -7,35 +7,39 @@ import math
 
 import sets as S
 import sets_school as K
-from sets import Batch, mat, emit_mat, _noise_mat, plane, cutaway
+from sets import Batch, mat, emit_mat, _noise_mat, plane, cutaway, wood_floor_mat, plaster_wall_mat
 
 
 def build(rng, lk):
     X0, X1, Y0, Y1, H = -18.0, 18.0, -13.0, 11.0, 11.0
-    planks = _noise_mat("dr_planks", "#a8683a", "#96592f", scale=6.0, rough=0.5, bump=0.1, detail=2)
+    planks = wood_floor_mat("dr_planks", tile=7.5, tint="#a8683a", tint_mix=0.35, rough_mult=0.45)
     plane("dr_floor", X0 - 30, Y0 - 30, X1 + 30, Y1 + 30, 0.0, planks)
-    wall, wain = mat("dr_wall", "#f3d9a4", 0.8), mat("dr_wain", "#8c3b2a", 0.6)
-    trim = mat("trim", "#fff8ec", 0.5)
-    sky = emit_mat("dr_window", "#ffd9a0", 1.6)
+    wall = plaster_wall_mat("dr_wall", tint="#f3e1c3", tint_mix=0.72, tile=6.0)
+    wain = mat("dr_wain", "#6b3120", 0.48)
+    trim = mat("trim", "#fff8ec", 0.45)
+    sky = emit_mat("dr_window", "#ffddb0", 1.7)
     leaves = [mat("leaf%d" % i, c, 0.7) for i, c in enumerate(("#e2711d", "#c0392b", "#f4b400", "#a0522d"))]
 
     def wall_group(name, center, size, p, n, extra=None):
         B = Batch(name)
         cx, cy = center
         B.box((cx, cy, 2.0), (size[0], size[1], 4.0), wain)
+        B.box((cx, cy, 4.05), (size[0] + 0.06, size[1] + 0.06, 0.25), trim)
         B.box((cx, cy, 4.0 + (H - 4.0) / 2), (size[0], size[1], H - 4.0), wall)
         if extra:
             extra(B)
         cutaway(B.build(), p, n)
 
-    def back(B):                                    # windows with autumn light, garland, pictures
+    def back(B):                                    # windows with warm morning light, glowing fairy orbs, framed trim
         for x in (-11.0, 0.0, 11.0):
             B.box((x, Y0 + 0.3, 6.0), (5.4, 0.2, 4.8), trim)
             B.box((x, Y0 + 0.42, 6.0), (4.8, 0.1, 4.2), sky)
             B.box((x, Y0 + 0.5, 6.0), (0.2, 0.1, 4.2), trim)
-        for k in range(40):                         # leaf garland along the top
-            x = X0 + 1 + k * (X1 - X0 - 2) / 39
-            B.box((x, Y0 + 0.4, 9.6 + 0.3 * math.sin(k * 0.8)), (0.7, 0.2, 0.5), leaves[k % 4])
+        fairy = emit_mat("dr_fairy", "#ffd384", 5.2)
+        for k in range(28):                         # warm fairy lights & autumn garland
+            x = X0 + 1 + k * (X1 - X0 - 2) / 27
+            z = 9.5 + 0.3 * math.sin(k * 0.7)
+            B.cone((x, Y0 + 0.45, z), 0.16, 0.16, 0.16, fairy if k % 2 == 0 else leaves[k % 4], sides=10)
 
     def right(B):                                   # kitchen counter + cabinets on x = +X1
         B.box((X1 - 1.5, 3.0, 1.7), (3.0, 12.0, 3.4), mat("cabinet", "#6b8f71", 0.6))

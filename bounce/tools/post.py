@@ -41,11 +41,20 @@ STYLES = {
     "big": dict(fonts=TITLE_FONTS, cap=30.0 / 540, base=0.64, pitch=56 / 960, stroke=4 / 540, track=-0.02,
                 wrap=0.85, color=(255, 255, 255)),
 }
-# "word": one spoken word at a time, lowercase, rounded heavy (user reference "nobody", 2026-11-18):
-# Fredoka Bold, white, thick black stroke, soft drop shadow, pops in.
-WORD_FONTS = [(os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf"), (700, 100))] + TITLE_FONTS
-STYLES["word"] = dict(fonts=WORD_FONTS, cap=34.0 / 540, base=0.61, pitch=56 / 960, stroke=5.0 / 540, track=0.0,
-                      wrap=0.9, color=(255, 255, 255), pop=True)
+# "word": bold ALL-CAPS geometric grotesk with overshoot pop + subtle tilt + coupled handle watermark
+WORD_FONTS = [
+    (os.path.join(ROOT, "assets", "fonts", "Montserrat-900.ttf"), None),
+    (os.path.join(ROOT, "assets", "fonts", "Montserrat-800.ttf"), None),
+    (os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf"), (700, 100)),
+] + TITLE_FONTS
+STYLES["word"] = dict(fonts=WORD_FONTS, cap=36.0 / 540, base=0.61, pitch=56 / 960, stroke=5.2 / 540, track=-0.012,
+                      wrap=0.88, color=(255, 255, 255), pop=True)
+HANDLE_FONTS = [
+    (os.path.join(ROOT, "assets", "fonts", "Montserrat-800.ttf"), None),
+    (os.path.join(WINF, "seguisb.ttf"), None),
+] + TITLE_FONTS
+STYLES["handle"] = dict(fonts=HANDLE_FONTS, cap=6.4 / 540, base=0.90, pitch=14 / 960, stroke=0.0, track=0.0,
+                        wrap=0.9, color=(255, 255, 255), pop=False)
 _font_cache = {}
 _font_lock = threading.Lock()
 
@@ -111,7 +120,7 @@ def _layout(img, text, style, baseline_px=None, scale=1.0):
     cap = st["cap"] * W * scale
     font = _font(style, round(cap * 4) / 4)
     track = st["track"] * font.size
-    sw = max(1, int(round(st["stroke"] * W * scale)))
+    sw = int(round(st["stroke"] * W * scale)) if st["stroke"] > 0 else 0
     lines = _wrap(font, text, track, st["wrap"] * W)
     y = baseline_px if baseline_px is not None else st["base"] * H
     out = []
@@ -126,33 +135,44 @@ def _render(img, items, color, shadow=True):
     if shadow:
         sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(sh)
+        sw0 = items[0][5] if items else 0
+        blur_r = max(1.0, (sw0 * 1.1) if sw0 > 0 else max(1.5, img.size[0] * 0.0022))
+        ox = sw0 * 0.5 if sw0 > 0 else max(1.0, img.size[0] * 0.0012)
+        oy = sw0 * 1.2 if sw0 > 0 else max(1.5, img.size[0] * 0.0018)
         for ln, x, y, font, track, sw in items:
             xs, _ = _advances(font, ln, track)
             for ch, cx in zip(ln, xs):
-                d.text((x + cx + sw * 0.5, y + sw * 1.2), ch, font=font, anchor="ls", fill=(0, 0, 0, 110),
-                       stroke_width=sw, stroke_fill=(0, 0, 0, 110))
-        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(1.0, sw * 1.1))))
+                d.text((x + cx + ox, y + oy), ch, font=font, anchor="ls", fill=(0, 0, 0, 125 if sw > 0 else 95),
+                       stroke_width=sw, stroke_fill=(0, 0, 0, 125 if sw > 0 else 95))
+        img.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur_r)))
     d = ImageDraw.Draw(img)
-    for pass_ in ("stroke", "fill"):           # all strokes first so neighbouring letters' strokes never cover fills
+    passes = ("stroke", "fill") if any(item[5] > 0 for item in items) else ("fill",)
+    for pass_ in passes:           # all strokes first so neighbouring letters' strokes never cover fills
         for ln, x, y, font, track, sw in items:
             xs, _ = _advances(font, ln, track)
             for ch, cx in zip(ln, xs):
                 if pass_ == "stroke":
-                    d.text((x + cx, y), ch, font=font, anchor="ls", fill=(0, 0, 0, 255), stroke_width=sw,
-                           stroke_fill=(0, 0, 0, 255))
+                    if sw > 0:
+                        d.text((x + cx, y), ch, font=font, anchor="ls", fill=(0, 0, 0, 255), stroke_width=sw,
+                               stroke_fill=(0, 0, 0, 255))
                 else:
                     d.text((x + cx, y), ch, font=font, anchor="ls", fill=color + (255,))
 
 
 _GOLD_WORDS = {
     "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "hundred", "thousand",
-    "million", "billion", "rizz", "castle", "boom", "undefeated", "gold", "win", "rich", "forever",
-    "shxeesh", "shreesh", "diamond", "legend", "boss", "crown",
+    "million", "billion", "rizz", "castle", "boom", "undefeated", "gold", "win", "rich",
+    "shxeesh", "shreesh", "diamond", "legend", "boss", "crown", "king", "queen", "wait", "actually",
 }
 _HOT_WORDS = {
-    "zero", "love", "dead", "die", "died", "trap", "trapped", "panic", "sink", "sinks", "sank", "fall", "falls",
+    "zero", "dead", "die", "died", "trap", "trapped", "panic", "sink", "sinks", "sank", "fall", "falls",
     "rumbling", "shrank", "goblin", "debt", "never", "stop", "scream", "terror", "fail", "cry", "freeze",
-    "freezes", "froze", "frozen", "vanish", "vanished", "stuck", "cursed", "doom", "doomed",
+    "freezes", "froze", "frozen", "vanish", "vanished", "stuck", "cursed", "doom", "doomed", "nah", "what",
+}
+_PINK_WORDS = {
+    "love", "kiss", "crush", "marry", "married", "princess", "princesses", "girlfriend", "boyfriend",
+    "date", "cute", "heart", "mine", "beautiful", "mia", "zoe", "lily", "said", "hey", "honestly",
+    "forever", "husband", "wife", "wedding", "smile", "blush", "darling",
 }
 
 _CAP_CFG_VAL = None
@@ -171,7 +191,7 @@ def _cap_cfg():
 
 
 def _word_accent(text, style, default_color):
-    """Highlight numeric/hype words in gold and twist/danger words in vivid red for viral word captions."""
+    """Highlight romantic/crush words pink, numbers/hype words gold, and danger words vivid red."""
     if style != "word":
         return default_color, 1.0
     cfg = _cap_cfg()
@@ -181,7 +201,10 @@ def _word_accent(text, style, default_color):
     clean = re.sub(r"[^a-z0-9:]", "", text.lower())
     if not clean:
         return default_color, 1.0
-    hi_scale = float(cfg.get("highlight_scale", 1.12))
+    hi_scale = float(cfg.get("highlight_scale", 1.10))
+    if clean in _PINK_WORDS:
+        col = tuple(int(c) for c in cfg.get("pink_color", (255, 120, 180)))
+        return col, hi_scale
     if clean in _HOT_WORDS:
         col = tuple(int(c) for c in cfg.get("hot_color", (255, 72, 82)))
         return col, hi_scale
@@ -191,28 +214,93 @@ def _word_accent(text, style, default_color):
     return default_color, 1.0
 
 
-def _draw_caps(img, live, t, fps):
-    """live: [(t0, t1, text, style)] -> draws title(s) first, then subs under the last title line."""
+def _word_bounce_and_tilt(t, t0, text, cfg):
+    """Compute @tsumazi-style spring overshoot scale and deterministic alternating subtle tilt (deg)."""
+    k = max(0.0, (t - t0) * 30.0)
+    if cfg.get("tsumazi_bounce", True):
+        # f0: 1.28 -> f1.5: 1.08 -> f2.5: 0.96 -> f4+: 1.00 (elastic overshoot snap)
+        if k < 1.5:
+            u = k / 1.5
+            scale = 1.28 - 0.20 * (u * u)
+        elif k < 2.8:
+            u = (k - 1.5) / 1.3
+            scale = 1.08 - 0.12 * u
+        elif k < 4.2:
+            u = (k - 2.8) / 1.4
+            scale = 0.96 + 0.04 * (1.0 - (1.0 - u) ** 2)
+        else:
+            scale = 1.0
+    else:
+        if k < 3.0:
+            u = min(1.0, k / 3.0)
+            scale = 0.78 + 0.22 * (1.0 - (1.0 - u) ** 2)
+        else:
+            scale = 1.0
+    max_tilt = float(cfg.get("tilt_deg", 4.2))
+    if max_tilt <= 0.05:
+        return scale, 0.0
+    h = sum((i + 1) * ord(c) for i, c in enumerate(f"{t0:.3f}:{text}"))
+    sign = -1.0 if (h % 2) else 1.0
+    mag = max_tilt * (0.55 + 0.45 * ((h // 7) % 5) / 4.0)
+    return scale, sign * mag
+
+
+def _draw_caps(img, live, t, fps, wm_spec=None, wm_vis=0.0):
+    """Draw active captions; couple bouncing @shxeesh.roblox watermark directly beneath active word when enabled."""
+    cfg = _cap_cfg()
     last_title_base = None
-    order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "sub": 3}
+    coupled_drawn = False
+    follow_wm = (
+        wm_spec is not None and wm_vis > 0.01
+        and wm_spec[2].get("follow_subtitle", True)
+        and wm_spec[2].get("handle")
+    )
+    order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "word": 2, "sub": 3}
     for t0, t1, text, style in sorted(live, key=lambda c: order.get(c[3], 9)):
         style = style if style in STYLES else "title"
         st = STYLES[style]
-        scale = 1.0
-        if st.get("pop"):
-            k = (t - t0) * 30.0                    # 30-fps frames since the caption appeared
-            if k < 3:
-                u = min(1.0, max(0.0, k / 3.0))
-                scale = 0.78 + 0.22 * (1 - (1 - u) ** 2)
+        render_text = text.upper() if (style == "word" and cfg.get("uppercase", True)) else text
         color, accent_scale = _word_accent(text, style, st["color"])
+        scale = 1.0
+        tilt = 0.0
+        if st.get("pop"):
+            scale, tilt = _word_bounce_and_tilt(t, t0, render_text, cfg)
         scale *= accent_scale
         base = None
         if style == "sub" and last_title_base is not None:
             base = last_title_base + st["below"] * img.size[1]
-        items, lb = _layout(img, text, style, base, scale)
-        if style == "title":
-            last_title_base = lb
-        _render(img, items, color)
+
+        if style == "word" and (abs(tilt) > 0.05 or follow_wm):
+            # Render word (+ synced @shxeesh.roblox handle below) onto a clean local layer, then rotate together
+            W, H = img.size
+            layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            items, lb = _layout(layer, render_text, style, base, scale)
+            _render(layer, items, color)
+            if follow_wm and not coupled_drawn:
+                coupled_drawn = True
+                wm_cfg = wm_spec[2]
+                handle = str(wm_cfg.get("handle", "@shxeesh.roblox"))
+                wm_alpha = max(0, min(255, int(round(255 * float(wm_cfg.get("opacity", 0.62)) * wm_vis))))
+                # Place small outline-free watermark cleanly below word stroke with zero overlap
+                word_cap_px = STYLES["word"]["cap"] * W * scale
+                wm_y = lb + max(28.0, word_cap_px * 0.44)
+                h_items, _ = _layout(layer, handle, "handle", baseline_px=wm_y, scale=max(0.85, min(1.22, scale)))
+                h_layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+                _render(h_layer, h_items, (248, 250, 252), shadow=True)
+                if wm_alpha < 255:
+                    hr, hg, hb, ha = h_layer.split()
+                    h_layer = Image.merge("RGBA", (hr, hg, hb, ha.point(lambda p: (p * wm_alpha) // 255)))
+                layer.alpha_composite(h_layer)
+            if abs(tilt) > 0.05:
+                cy = int(round(st["base"] * H))
+                layer = layer.rotate(tilt, resample=Image.Resampling.BICUBIC, center=(W // 2, cy))
+            img.alpha_composite(layer)
+        else:
+            items, lb = _layout(img, render_text, style, base, scale)
+            if style == "title":
+                last_title_base = lb
+            _render(img, items, color)
+    return coupled_drawn
 
 
 def _flash_alpha(effects, t):
@@ -245,12 +333,35 @@ def _watermark_spec(size):
         sys.path.insert(0, ROOT)
     import settings
     cfg = settings.load().get("watermark") or {}
+    handle = str(cfg.get("handle") or "").strip()
     rel = cfg.get("path") or ""
     path = rel if os.path.isabs(rel) else os.path.join(ROOT, rel)
-    if not rel or not os.path.exists(path):
+    if not handle and (not rel or not os.path.exists(path)):
         _wm_cache[key] = None
         return None
     W, H = size
+    opacity = max(0.0, min(1.0, float(cfg.get("opacity", 0.58))))
+    if handle:
+        # Clean outline-free small subtle fallback stamp of @shxeesh.roblox
+        pad = max(4, W // 180)
+        cap_px = max(9.0, 6.4 / 540.0 * W)
+        font = _font("handle", round(cap_px * 4) / 4)
+        _, tw = _advances(font, handle, 0.0)
+        bw = int(math.ceil(tw + pad * 4))
+        bh = int(math.ceil(cap_px * 2.2 + pad * 2))
+        stamp = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        sh = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sh)
+        bx, by = pad * 2, bh - pad * 2
+        sd.text((bx + 2, by + 2), handle, font=font, anchor="ls", fill=(0, 0, 0, int(110 * opacity)))
+        stamp.alpha_composite(sh.filter(ImageFilter.GaussianBlur(max(1.5, W * 0.0022))))
+        d = ImageDraw.Draw(stamp)
+        d.text((bx, by), handle, font=font, anchor="ls", fill=(248, 250, 252, int(255 * opacity)))
+        x = (W - bw) // 2
+        y = int(round(H * float(cfg.get("y_frac", 0.90)))) - bh // 2
+        spec = (stamp, (x, y), cfg)
+        _wm_cache[key] = spec
+        return spec
     src = Image.open(path).convert("RGBA")
     bbox = src.getbbox()
     if bbox:
@@ -503,22 +614,48 @@ def _effect_groups(data):
     return flashes, vignettes, speeds, glitches, banners
 
 
-def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec):
+def _draw_thumb_title(img, title_lines):
+    """Draw a compact viral 2-tone (white + accent red) upper-headroom thumbnail hook title matching 4M+ refs."""
+    if not title_lines:
+        return
+    W, H = img.size
+    lines = [str(ln).upper().strip() for ln in title_lines if str(ln).strip()]
+    if not lines:
+        return
+    # Subtle soft cinema edge vignette so characters pop forward
+    img.alpha_composite(_vignette_layer((W, H), "#060812", 0.34))
+    y = int(round(H * 0.135))
+    for i, ln in enumerate(lines[:2]):
+        is_accent = (i == len(lines[:2]) - 1 and len(lines[:2]) > 1)
+        cap_px = round(W * (0.068 if is_accent else 0.056))
+        font = _font("word", cap_px)
+        track = -0.020 * font.size
+        sw = max(3, int(round(W * 0.0085)))
+        _, tw = _advances(font, ln, track)
+        x = (W - tw) * 0.5
+        col = (255, 62, 74) if is_accent else (255, 255, 255)
+        _render(img, [(ln, x, y, font, track, sw)], col, shadow=True)
+        y += int(round(cap_px * 1.38))
+
+
+def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec, clean_first=False, has_thumb_title=False):
     live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
     fa, fcol = _flash_alpha(flashes, t)
-    wm_vis = _watermark_vis(t, wm_spec[2]) if wm_spec is not None else 0.0
+    is_thumb_f0 = clean_first and t < 0.04
+    thumb_hook = is_thumb_f0 and has_thumb_title
+    wm_vis = 0.0 if is_thumb_f0 else (_watermark_vis(t, wm_spec[2]) if wm_spec is not None else 0.0)
     has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in vignettes)
     has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in speeds)
     has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in glitches)
     has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in banners)
-    active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_ban
-    return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban)
+    active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_ban or thumb_hook
+    return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban, thumb_hook)
 
 
-def _burn_pil_rgba(img, t, fps, groups, state, wm_spec):
+def _burn_pil_rgba(img, t, fps, groups, state, wm_spec, thumb_title=None):
     """Apply active post-FX, flashes, captions, and watermark onto a PIL RGBA frame in RAM."""
     _flashes, vignettes, speeds, glitches, banners = groups
-    live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban = state
+    live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban, thumb_hook = state
     if has_glt:
         img = _apply_glitch(img, glitches, t, fps)
     if has_vig:
@@ -529,9 +666,12 @@ def _burn_pil_rgba(img, t, fps, groups, state, wm_spec):
         _apply_rule_banners(img, banners, t)
     if fa > 0:
         img = Image.blend(img, Image.new("RGBA", img.size, fcol + (255,)), min(1.0, fa))
+    if thumb_hook and thumb_title:
+        _draw_thumb_title(img, thumb_title)
+    coupled_wm = False
     if live:
-        _draw_caps(img, live, t, fps)
-    if wm_spec is not None and wm_vis > 0.01:
+        coupled_wm = _draw_caps(img, live, t, fps, wm_spec=wm_spec, wm_vis=wm_vis)
+    if wm_spec is not None and wm_vis > 0.01 and not coupled_wm:
         stamp, pos, _cfg = wm_spec
         if wm_vis < 0.999:
             r, g, b, a = stamp.split()
@@ -555,13 +695,16 @@ def captions(fdir, data, watermark=True):
     _cap_cfg()
     fps = data["fps"]
     t_offset = float(data.get("t0", 0.0) or 0.0)
+    clean_first = bool(data.get("clean_first_frame", False))
+    thumb_title = data.get("thumb_title")
 
     def _burn_one(f):
         t = t_offset + (int(os.path.basename(f)[:-4]) - 1) / fps
-        active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec)
+        active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec,
+                                          clean_first=clean_first, has_thumb_title=bool(thumb_title))
         if not active:
             return
-        img = _burn_pil_rgba(Image.open(f).convert("RGBA"), t, fps, groups, state, wm_spec)
+        img = _burn_pil_rgba(Image.open(f).convert("RGBA"), t, fps, groups, state, wm_spec, thumb_title=thumb_title)
         img.convert("RGB").save(f)
 
     workers = max(1, min(12, (os.cpu_count() or 4) - 1))
@@ -630,6 +773,8 @@ def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):
     _cap_cfg()
     fps = data["fps"]
     t_offset = float(data.get("t0", 0.0) or 0.0)
+    clean_first = bool(data.get("clean_first_frame", False))
+    thumb_title = data.get("thumb_title")
 
     def _process_one(idx_src):
         idx, src = idx_src
@@ -639,10 +784,11 @@ def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):
             rgb_f = _grade.grade(rgb_f, preset)
         rgb_u8 = (rgb_f * 255.0 + 0.5).astype(np.uint8)
         t = t_offset + idx / fps
-        active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec)
+        active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec,
+                                          clean_first=clean_first, has_thumb_title=bool(thumb_title))
         if active:
             pil_rgba = Image.fromarray(rgb_u8, "RGB").convert("RGBA")
-            pil_rgba = _burn_pil_rgba(pil_rgba, t, fps, groups, state, wm_spec)
+            pil_rgba = _burn_pil_rgba(pil_rgba, t, fps, groups, state, wm_spec, thumb_title=thumb_title)
             rgb_u8 = np.asarray(pil_rgba.convert("RGB"), dtype=np.uint8)
         return np.ascontiguousarray(rgb_u8).tobytes()
 

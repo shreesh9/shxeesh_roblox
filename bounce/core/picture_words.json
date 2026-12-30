@@ -129,6 +129,14 @@
    ],
    "need": [
     "prop:plates",
+    "prop:burnt_noodles",
+    "held:burnt_noodles",
+    "prop:sunday_plate",
+    "held:sunday_plate",
+    "held:burnt_toast",
+    "prop:burnt_toast",
+    "held:spicy_noodles",
+    "prop:spicy_noodles",
     "set:dining_room"
    ]
   },
@@ -531,7 +539,8 @@
     "hands"
    ],
    "need": [
-    "verb:give"
+    "verb:give",
+    "prop:helping_hands"
    ]
   },
   {
@@ -836,7 +845,11 @@
    ],
    "need": [
     "held:pool_noodle",
-    "prop:pool_noodle"
+    "prop:pool_noodle",
+    "held:burnt_noodles",
+    "prop:burnt_noodles",
+    "held:spicy_noodles",
+    "prop:spicy_noodles"
    ]
   },
   {
@@ -899,7 +912,9 @@
     "prop:shelf_photo",
     "held:camera",
     "held:dad_photo",
-    "prop:dad_photo"
+    "prop:dad_photo",
+    "held:old_photo",
+    "prop:old_photo"
    ]
   },
   {
@@ -960,10 +975,12 @@
   },
   {
    "words": [
-    "statue"
+    "statue",
+    "statues"
    ],
    "need": [
-    "prop:statue_broken"
+    "prop:statue_broken",
+    "prop:marble_statue"
    ]
   },
   {

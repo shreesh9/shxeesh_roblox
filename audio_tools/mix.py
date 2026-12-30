@@ -41,27 +41,25 @@ def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. 
         for k in (0, 0.5): put(smooth(noise(0.05), 3) * env(0.05, 0.002), (b + k) * beat, 0.05)
         b += 1
     return out[:int(d * SR)]
-vo = load('audio/vo.wav'); n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo) + int(0.35 * SR); pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]; vo = pad(vo)
-# ---- music + sound effects: copyright_free SFX + CC0 assets/sfx + optional assets/sfx/custom (<= use_user_sfx_under_sec)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 import settings as _settings
 _acfg = _settings.load().get("audio", {})
 _max_user_sfx_sec = float(_acfg.get("use_user_sfx_under_sec", 2.0))
-CF_MUSIC = os.path.join(ROOT, _acfg.get("songs_dir", os.path.join("assets", "copyright_free", "music")))
-USER_LIB = os.path.join(ROOT, _acfg.get("sfx_dir", os.path.join("assets", "sfx", "custom")))
-CF_SFX = os.path.join(ROOT, _acfg.get("copyright_free_sfx_dir", os.path.join("assets", "copyright_free", "sfx")))
-LIB = os.path.join(ROOT, "assets", "sfx")
-_default_song = _acfg.get("default_song", "shxeesh_sneaky_quirk.mp3")
+CF_MUSIC = os.path.join(ROOT, _acfg.get("songs_dir", os.path.join("sound effects and songs", "songs")))
+USER_LIB = os.path.join(ROOT, _acfg.get("sfx_dir", os.path.join("sound effects and songs", "sound effect")))
+CF_SFX = os.path.join(ROOT, _acfg.get("copyright_free_sfx_dir", os.path.join("sound effects and songs", "sound effect", "copyright_free")))
+vo = load('audio/vo.wav'); n = int(float(sys.argv[1]) * SR) if len(sys.argv) > 1 else len(vo) + int(0.35 * SR); pad = lambda x: np.pad(x, (0, max(0, n - len(x))))[:n]; vo = pad(vo)
+_default_song = _acfg.get("default_song", "bg song- aura eyes remastered.mp3")
 mfile = next((f for f in sorted(glob.glob('audio/music.*'))), None)
-if not mfile and _default_song and os.path.exists(os.path.join(CF_MUSIC, _default_song)):
+if not mfile and os.path.exists(os.path.join(CF_MUSIC, _default_song)):
     mfile = os.path.join(CF_MUSIC, _default_song)
 if not mfile and os.path.exists(os.path.join(CF_MUSIC, "shxeesh_sneaky_quirk.mp3")):
     mfile = os.path.join(CF_MUSIC, "shxeesh_sneaky_quirk.mp3")
 
 def _load_music_eq(path):
-    """Load music with gentle vocal-presence pocket (-3.5 dB @ 2.3 kHz) so strong background music keeps speech clear."""
+    """Load music with gentle vocal-presence pocket (-3.5 dB @ 2.3 kHz) so strong 70%-level music keeps speech clear."""
     subprocess.run([
         'ffmpeg', '-v', 'error', '-y', '-i', path,
         '-af', 'equalizer=f=2300:t=q:w=1.2:g=-3.5',
@@ -73,9 +71,10 @@ def _load_music_eq(path):
     return arr
 
 def _seamless_loop(raw, total_samples):
-    """Beat-matched seamless loop with cosine crossfade so short tracks loop cleanly with zero clicks."""
+    """Beat-matched seamless loop with cosine crossfade so short 7s tracks loop cleanly with zero glitches."""
     if len(raw) <= int(1.0 * SR):
         return pad(np.tile(raw, 1 + total_samples // max(1, len(raw))))
+    # Find if tail repeats an early downbeat (~0.25s..0.55s) for beat-locked seamless looping
     start_idx = 0
     end_idx = len(raw)
     if len(raw) > int(4.0 * SR):
@@ -119,31 +118,78 @@ if mfile:
     music = _seamless_loop(_raw_m, n)
 else:
     music = bed(n / SR)
+# ---- sound effects: safe user SFX (<= use_user_sfx_under_sec, non-game/TV/meme rips) + in-house copyright_free SFX + CC0 assets/sfx
+LIB = os.path.join(ROOT, "assets", "sfx")
 ALIAS = {"thud": "hit_soft", "pop": "ui_pop", "tick": "ui_toggle", "whoosh": "whoosh",
          "huss": "hype_horn", "cinematic_slam": "blast", "crack": "bone_break", "scream": "alarm_neg"}
-CUSTOM = set()
+CUSTOM = {
+    "huss": os.path.join("HUSS HUSS HUSS Sound Effect", "HUSS HUSS HUSS Sound Effect.mp3"),
+    "huh": os.path.join("z_Other", "_Unorganised", "huh.mp3"),
+    "record_scratch": os.path.join("z_Other", "_Unorganised", "Record Scratch 2.mp3"),
+    "cha_ching": os.path.join("z_Other", "_Unorganised", "cha-ching.mp3"),
+    "slap": os.path.join("Action Sound", "ImpactHumanSmack_S08IM.335.mp3"),
+    "body_fall": os.path.join("Action Sound", "ImpactBodyFall_S011HO.110.mp3"),
+    "electric_zap": os.path.join("z_Other", "_Unorganised", "ArcElectricZap_S011SF.83.mp3"),
+    "camera_whoosh": os.path.join("Whoosh", "Camera_Whoosh_01.mp3"),
+    "bone_break": os.path.join("Action Sound", "BoneBreak_S08HO.14.mp3"),
+    "crack": os.path.join("Action Sound", "CrackCrunchCelery_S011TX.10.mp3"),
+    "vine_boom": os.path.join("z_Other", "_Unorganised", "vine-boom.mp3"),
+    "gasp": os.path.join("z_Other", "_Unorganised", "Crowd Gasp_Shock.mp3"),
+    "scream": os.path.join("z_Other", "_Unorganised", "Painful Scream.mp3"),
+    "snap": os.path.join("z_Other", "_Unorganised", "SnapFinger_AP1.1190.mp3"),
+    "rumble": os.path.join("Action Sound", "ImpactEarthRock_S08IM.291.mp3"),
+    "tick_beep": os.path.join("Alarm & Chime", "AlarmBeep_BWU11.246.mp3"),
+    "magic_burst": os.path.join("z_Other", "Magic", "MagicSpellBurst_SEU03.25.mp3"),
+    "glass_crash": os.path.join("Action Sound", "ImpactGlassSmash_S011IM.202.mp3"),
+    "box_crash": os.path.join("z_Other", "Crash", "CrashBoxDrop_BWU11.197.mp3"),
+    "bell_ding": os.path.join("Bell", "BellElevatorRing_S08FO.123.mp3"),
+    "crowd_oh": os.path.join("Crowd & People", "CrowdOh_AP1.1181.mp3"),
+    "evil_laugh": os.path.join("Crowd & People", "EvilLaugh_SEU01.22.mp3"),
+    "door_slam": os.path.join("z_Other", "Door", "DoorKickWood_BWU11.202.mp3"),
+    "camera_flash": os.path.join("Camera", "CameraFlash_AP1.1315.mp3"),
+    "cartoon_boing": os.path.join("z_Other", "Cartoonish", "CARTOON BOING #2.mp3"),
+    "mud_suck": os.path.join("z_Other", "Mud", "MudSuction_AP1.1101.mp3"),
+    "coin_drop": os.path.join("z_Other", "Coin", "Coin.wav"),
+    "pencil_write": os.path.join("z_Other", "Writing", "PencilWrite_AP1.1268.mp3"),
+    "timer_wind": os.path.join("z_Other", "Electric Timer", "ElectricTimerTurn_S011TE.128.mp3"),
+}
+_RISKY_TOKENS = ("games\\mario", "games\\gta", "games\\among us", "spongebob", "discord", "z_other\\roblox", "y2mate", "yt1s")
 _CF_NAMES = set(os.path.splitext(f)[0] for f in os.listdir(CF_SFX)) if os.path.isdir(CF_SFX) else set()
 _lib = {}
+def _load_safe_user(rel_path):
+    low = rel_path.replace("/", "\\").lower()
+    if any(tok in low for tok in _RISKY_TOKENS):
+        return None
+    p = os.path.join(USER_LIB, rel_path)
+    if not os.path.exists(p):
+        return None
+    arr = load(p)
+    if _max_user_sfx_sec > 0 and (len(arr) / SR) > _max_user_sfx_sec + 0.05:
+        return None
+    return arr
+
 def sample(name, t):
     mapped = ALIAS.get(name, name)
     if name not in _lib:
         loaded = []
-        cf_p = os.path.join(CF_SFX, mapped + ".wav")
-        if not os.path.exists(cf_p):
-            cf_p = os.path.join(CF_SFX, name + ".wav")
-        if os.path.exists(cf_p):
-            loaded = [load(cf_p)]
-        if not loaded and _max_user_sfx_sec > 0 and os.path.isdir(USER_LIB):
-            fs = sorted(
-                glob.glob(os.path.join(USER_LIB, name + ".*"))
-                + glob.glob(os.path.join(USER_LIB, "*", name + ".*"))
-            )
-            for f in fs:
-                arr = load(f)
-                if (len(arr) / SR) <= _max_user_sfx_sec + 0.05:
-                    loaded.append(arr)
-            if loaded:
-                CUSTOM.add(name)
+        # 1. User library <= 2.0s non-risky SFX (when enabled via use_user_sfx_under_sec > 0)
+        if _max_user_sfx_sec > 0:
+            if name in CUSTOM:
+                arr = _load_safe_user(CUSTOM[name])
+                if arr is not None:
+                    loaded = [arr]
+            elif "/" in name or "\\" in name:
+                arr = _load_safe_user(name)
+                if arr is not None:
+                    loaded = [arr]
+        # 2. 100% copyright-free synthesized SFX (blast, sad_trombone, doom_bell, record_scratch, alarm_neg, ...)
+        if not loaded:
+            for cand in (name, mapped):
+                cf_p = os.path.join(CF_SFX, cand + ".wav")
+                if os.path.exists(cf_p):
+                    loaded = [load(cf_p)]
+                    break
+        # 3. CC0 / royalty-free assets/sfx/ fallback
         if not loaded:
             fs = sorted(glob.glob(os.path.join(LIB, mapped + "_[0-9]*.wav"))) or sorted(glob.glob(os.path.join(LIB, mapped + ".wav")))
             loaded = [load(f) for f in fs]
@@ -205,11 +251,11 @@ for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json
     f = min(int(0.15 * SR), len(seg) // 2)
     seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
     amb[i0:i1] += seg
-# duck the music smoothly under voice while keeping strong bed presence
+# duck the music smoothly under voice; strong 70% presence without drowning speech
 e = smooth(np.abs(vo), int(0.18 * SR))
-_duck_amt = float(_acfg.get("music_duck", 0.30))
+_duck_amt = float(_acfg.get("music_duck", 0.20))
 duck = 1 - _duck_amt * np.clip(e / (e.max() * 0.25 + 1e-9), 0, 1)
-_mdb = float(os.environ.get("MUSIC_DB", _acfg.get("music_db", 12.0)))
+_mdb = float(os.environ.get("MUSIC_DB", _acfg.get("music_db", 4.0)))
 music *= 10 ** ((vr - _mdb - rms(music)) / 20); music *= duck
 _mfi = int(float(_acfg.get("music_fade_in_sec", 0.8)) * SR)
 _mfo = int(float(_acfg.get("music_fade_out_sec", 0.8)) * SR)

@@ -7,6 +7,7 @@ Reads <clip_dir>/audio/vo_raw.(mp3|wav). Writes <clip_dir>/audio/vo.wav (48 kHz 
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import wave
@@ -54,7 +55,9 @@ subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo
                 "-ac", "1", out48], check=True)
 a = read(out48, SR)
 dur = len(a) / SR
-toks = open(script, encoding="utf8").read().split()
+raw_txt = open(script, encoding="utf8").read()
+clean_txt = re.sub(r"\[[a-zA-Z0-9_]+\s*:\s*(.*?)\]", r"\1", raw_txt, flags=re.DOTALL)
+toks = clean_txt.split()
 align = N.aligner()
 T = align(a, toks)
 T = N.fill(T, toks, dur)
