@@ -1,4 +1,4 @@
-# shxeesh — built by Shreesh
+# SHXEESH Roblox Engine Setup Free — built by Shreesh
 
 Automated vertical **"In this town..."** Roblox-style 3D story Shorts rendered with Blender, offline Kokoro TTS, PocketSphinx word-synced captions, and spring-physics animation.
 
