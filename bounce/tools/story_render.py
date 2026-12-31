@@ -91,6 +91,8 @@ if not args.only_post:
             if _tr.returncode == 0 and os.path.exists(_tf):
                 shutil.copy2(_tf, os.path.join(clip, "thumbnail.png"))
                 print("thumbnail hero frame ok -> thumbnail.png", flush=True)
+            else:
+                print("thumbnail hero frame FAILED:", _tr.stderr[-1200:], flush=True)
     _t_render = time.perf_counter() - _t0
 
 # ------------------------------------------------------------------ 2. collect segments + metadata
@@ -139,9 +141,9 @@ _cfg_all = _settings.load()
 _grade_preset = args.grade
 if _grade_preset == "auto":
     _grade_preset = _plan_meta.get("grade") or ((_cfg_all.get("camera") or {}).get("grade_preset")) or "cinema"
-_thumb_title = ((_plan_meta.get("thumbnail") or {}).get("title")) or None
-_first_frame_thumb = bool(((_cfg_all.get("story") or {}).get("first_frame_thumbnail", False)))
-_visual_loop = bool(((_cfg_all.get("story") or {}).get("seamless_visual_loop", False)))
+_allow_thumb_txt = bool(str(((_cfg_all.get("story") or {}).get("thumbnail_text") or "")).strip())
+_thumb_title = (((_plan_meta.get("thumbnail") or {}).get("title")) or None) if (_first_frame_thumb or _allow_thumb_txt) else None
+_thumb_doodles = ((_plan_meta.get("thumbnail") or {}).get("doodles")) or None
 if _visual_loop and len(pairs) > 2 and not _first_frame_thumb:
     # Pin exact loop closure onto Frame 1 so Frame Last -> Frame 1 replays with zero jump cut
     pairs[-1] = (pairs[0][0], pairs[-1][1])
@@ -150,8 +152,9 @@ if os.path.exists(_thumb_png):
     if _first_frame_thumb and pairs:
         pairs[0] = (_thumb_png, pairs[0][1])
     else:
-        # Polish & save standalone thumbnail without overwriting Frame 1 of the seamless loop
-        post.save_thumbnail(_thumb_png, _thumb_png, title_lines=_thumb_title, grade_preset=_grade_preset)
+        # Polish & save standalone zero-text clickable thumbnail without overwriting Frame 1 of the seamless loop
+        post.save_thumbnail(_thumb_png, _thumb_png, title_lines=_thumb_title, grade_preset=_grade_preset,
+                            doodles=_thumb_doodles)
 if not stream_final:
     if _grade_preset != "none":
         import grade

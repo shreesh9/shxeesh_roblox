@@ -776,7 +776,7 @@ def _brick_mat(name="brick", c1="#a66a5c", c2="#97604f", mortar="#d4c6c0", scale
 
 
 def distant_mountains(B, night=False, lk=None):
-    """Layered distant hazy mountain ridge ring around exterior horizons (@sxnWoolly depth)."""
+    """Layered distant hazy mountain ridge ring around exterior horizons."""
     lk = lk or {}
     col_near = "#2d2852" if night else ("#7c6c9c" if lk.get("name") in ("sakura_dusk", "rainy_twilight") else "#7286a8")
     col_far = "#1e1a3d" if night else ("#9a89ba" if lk.get("name") in ("sakura_dusk", "rainy_twilight") else "#90a4c4")

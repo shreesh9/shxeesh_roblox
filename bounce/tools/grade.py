@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 
 PRESETS = {
-    # Cinema filmic grade (@sxnWoolly-inspired split tone: cool indigo/violet shadow depth + warm golden highlights + soft halation)
+    # Cinema filmic grade (cool indigo/violet shadow depth + warm golden highlights + soft halation)
     "vivid": dict(clarity=0.38, clarity_sigma=0.022, contrast=0.34, black=0.015, gamma=0.96, vibrance=0.52,
                   sat=1.06, warm=0.055, shadow_cool=0.032, shadow_purple=0.016, halation=0.14, green_damp=0.32, green_warm=0.08),
     "cinema": dict(clarity=0.42, clarity_sigma=0.024, contrast=0.38, black=0.018, gamma=0.98, vibrance=0.50,

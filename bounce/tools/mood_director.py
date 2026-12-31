@@ -32,7 +32,7 @@ INDOOR_SETS = {"school_hall", "school_hall_night", "cafeteria", "bedroom", "dini
 
 
 def choose_story_profile(full_text, beat_text="", set_name="baseplate"):
-    """Return dict(look, wind, puddles, cam_style, hook_faces) tailored to @sxnWoolly-tier cinematic mood."""
+    """Return dict(look, wind, puddles, cam_style, hook_faces) tailored to Shxeesh Cinema atmospheric mood."""
     combined = f"{full_text or ''} {beat_text or ''}".strip()
     is_indoor = (set_name in INDOOR_SETS) or str(set_name).endswith("_room")
 

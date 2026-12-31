@@ -124,9 +124,14 @@ def check_beat(b):
     mb = _BRANDED_PLACE_RE.search(b.get("text") or "")
     if mb:
         missing.append((mb.group(0), "say just 'school'/'the pizza place' in narration (branding stays on signs only)"))
+    txt_low = (b.get("text") or "").lower()
     for e in VOCAB:
         hit = next((w for w in e["words"] if w in words), None)
         if hit is None:
+            continue
+        if hit == "give" and re.search(r"\bgive\s+it\s+a\b", txt_low):
+            continue
+        if hit == "tears" and re.search(r"\btears\s+(?:across|through|past|up|down)\b", txt_low):
             continue
         ok = any(all(part in ev for part in need.split("+")) for need in e["need"])
         if ok:

@@ -163,10 +163,27 @@ def _hand_item(kind, arm):
         root.location = loc
         root.rotation_euler = tuple(math.radians(a) for a in rot)
         return [root] + list(root.children_recursive)
-    if kind == "phone":       # held at the hand, screen toward the face
-        return [bx("phone", (0.55, 0.12, 0.95), (0, 0.18, -1.2), "#15161a"),
-                bx("phone_screen", (0.45, 0.03, 0.8), (0, 0.11, -1.2), "#7dd3fc", 1.2),
-                bx("phone_case", (0.58, 0.06, 0.98), (0, 0.26, -1.2), "#f472b6")]
+    if kind == "phone":       # sleek metallic smartphone held upright vertically out front: pink back + triple lens + glowing REC screen
+        import math as _m
+        root_p = bpy.data.objects.new("phone_grip", None)
+        scene.collection.objects.link(root_p)
+        root_p.parent = arm
+        root_p.location = (0, 0.20, -1.28)
+        root_p.rotation_euler = (_m.radians(82), 0.0, _m.radians(-14))
+        objs = [
+            bx("phone_frame", (0.64, 0.10, 1.18), (0, 0, 0), "#1e293b"),
+            bx("phone_back", (0.58, 0.04, 1.12), (0, 0.06, 0), "#f472b6"),
+            bx("phone_cam_bump", (0.26, 0.05, 0.28), (0.12, 0.09, 0.36), "#0f172a"),
+            bx("phone_lens1", (0.08, 0.06, 0.08), (0.07, 0.11, 0.42), "#38bdf8", 0.35),
+            bx("phone_lens2", (0.08, 0.06, 0.08), (0.07, 0.11, 0.30), "#38bdf8", 0.35),
+            bx("phone_lens3", (0.08, 0.06, 0.08), (0.18, 0.11, 0.36), "#94a3b8"),
+            bx("phone_flash", (0.06, 0.05, 0.06), (0.18, 0.11, 0.44), "#fef08a", 1.8),
+            bx("phone_screen", (0.54, 0.03, 1.06), (0, -0.06, 0), "#38bdf8", 1.4),
+            bx("phone_rec_dot", (0.08, 0.04, 0.08), (-0.16, -0.08, 0.38), "#ef4444", 2.4),
+        ]
+        for ob in objs:
+            ob.parent = root_p
+        return [root_p] + objs
     return [bx("camera_body", (1.0, 0.6, 0.65), (-0.3, 0.45, -1.15), "#2b2d33"),
             bx("camera_lens", (0.45, 0.45, 0.45), (-0.3, 0.9, -1.15), "#111111"),
             bx("camera_ring", (0.5, 0.06, 0.5), (-0.3, 1.12, -1.15), "#c0c4cc"),

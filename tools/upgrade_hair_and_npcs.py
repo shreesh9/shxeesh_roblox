@@ -1,7 +1,7 @@
-"""Upgrade all 10 Main Cast 3D hairs + @sxnWoolly faces using real high-poly Roblox UGC meshes,
+"""Upgrade all 10 Main Cast 3D hairs + anime faces using real high-poly Roblox UGC meshes,
 plus provide `create_npc(...)` powered by the local library of 25+ curated Roblox UGC hairs & hats.
 
-Zero blocky geometry, zero shared clone hairs on Max/Dad/Lily, and crisp 4x-SSAA @sxnWoolly faces.
+Zero blocky geometry, zero shared clone hairs on Max/Dad/Lily, and crisp 4x-SSAA anime faces.
 
 Usage:
     python tools/upgrade_hair_and_npcs.py
@@ -99,7 +99,7 @@ def upgrade_main_cast():
     _install_donor_hair("lily", "tess", acc_index=0, replace_ids=(10154313766,),
                         new_name="LilyLayeredBobHair", tint=[0.36, 0.28, 0.42], lift_y=0.14)
 
-    # Sync crisp @sxnWoolly faces across all 10 cast defaults
+    # Sync crisp anime faces across all 10 cast defaults
     face_map = {
         "shxeesh": "man_idle",
         "mia": "girl_idle",
@@ -114,7 +114,7 @@ def upgrade_main_cast():
     }
     for nm, fc in face_map.items():
         _sync_idle_face(nm, fc)
-    print("UPGRADED_UGC_3D_HAIR_AND_WOOLLY_FACES_ALL_10_CAST")
+    print("UPGRADED_UGC_3D_HAIR_AND_ANIME_FACES_ALL_10_CAST")
 
 
 # Catalog of real cached UGC hair donors for flexible story-specific NPCs

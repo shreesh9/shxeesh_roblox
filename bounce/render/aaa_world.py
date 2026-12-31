@@ -223,60 +223,143 @@ def build_town_square(rng, lk):
         place_aaa("planter_box_01", (px, -17.5, 0.0), yaw=0.0, scale=1.1)
 
 
+def _add_upright_disk(name, center, r, depth, mat, sides=48):
+    """Create a vertical disk / stepped cylinder facing +Y (ideal for tower clock dials, bezels & rosettes)."""
+    cx, cy, cz = center
+    y0, y1 = cy - depth * 0.5, cy + depth * 0.5
+    vs, fs = [], []
+    for y in (y0, y1):
+        for k in range(sides):
+            a = 2 * math.pi * k / sides
+            vs.append((cx + r * math.cos(a), y, cz + r * math.sin(a)))
+    for k in range(sides):
+        k2 = (k + 1) % sides
+        fs.append((k, k2, sides + k2, sides + k))
+    fs.append(tuple(range(sides - 1, -1, -1)))
+    fs.append(tuple(sides + k for k in range(sides)))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(vs, [], fs)
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _add_clock_bar(name, center, length, width, depth, angle_deg, mat):
+    """Create a vertical bar rotated in the XZ wall plane (facing +Y; angle_deg=0 points straight up 12:00)."""
+    cx, cy, cz = center
+    ar = math.radians(angle_deg)
+    ca, sa = math.cos(ar), math.sin(ar)
+    hw, hd, hl = width * 0.5, depth * 0.5, length * 0.5
+    # Local coords around pivot: horizontal x, depth y, vertical z in [-hl, +hl]
+    corners = [(-hw, -hd, -hl), (hw, -hd, -hl), (hw, hd, -hl), (-hw, hd, -hl),
+               (-hw, -hd, hl), (hw, -hd, hl), (hw, hd, hl), (-hw, hd, hl)]
+    vs = []
+    for lx, ly, lz in corners:
+        rx = lx * ca - lz * sa
+        rz = lx * sa + lz * ca
+        vs.append((cx + rx, cy + ly, cz + rz))
+    fs = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(vs, [], fs)
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
 def build_midnight_plaza(rng, lk):
-    """AAA New Year (Jan 1) Midnight Clocktower Plaza: giant 11:59 clockface, JAN 1 archway, stage, braziers & festive square."""
-    cob = S.wet_puddle_mat("ny_puddle_cobble", tile=7.5, tint="#4a486b", tint_mix=0.42,
+    """AAA Ancient European Gothic Clocktower Square: ornate 11:59 astronomical clocktower, townhouses & cobblestone plaza."""
+    cob = S.wet_puddle_mat("ny_puddle_cobble", tile=7.5, tint="#4c4a6b", tint_mix=0.40,
                            puddle_scale=0.07, puddle_thresh=0.47) if lk.get("puddles") else S.tex_mat(
-        "ny_cobble", "stone_tile", tile=7.5, tint="#626084", tint_mix=0.38, rough=0.66, normal=0.85)
+        "ny_cobble", "stone_tile", tile=7.5, tint="#666385", tint_mix=0.38, rough=0.66, normal=0.85)
     S.plane("ny_ground", -900, -900, 900, 900, 0.0, cob)
 
-    # Distant citadel silhouette & cityscape wings framing the New Year countdown plaza
-    place_aaa("modular_fort_01", (0.0, -108.0, 0.0), yaw=0.0, scale=0.58)
-    place_aaa("modular_urban_apartments_facade", (-68.0, -28.0, 0.0), yaw=68.0, scale=0.52)
-    place_aaa("modular_urban_apartments_facade", (68.0, -28.0, 0.0), yaw=-68.0, scale=0.52)
-    place_aaa("modular_urban_apartments_facade", (0.0, 74.0, 0.0), yaw=180.0, scale=0.55)
-    place_aaa("large_castle_door", (0.0, -26.5, 0.06), yaw=0.0, scale=1.22)
-    place_aaa("large_iron_gate", (-14.5, -24.5, 0.06), yaw=12.0, scale=1.12)
-    place_aaa("large_iron_gate", (14.5, -24.5, 0.06), yaw=-12.0, scale=1.12)
+    # Distant European citadel & enclosed historic townhouse facades framing the square
+    place_aaa("modular_fort_01", (0.0, -118.0, 0.0), yaw=0.0, scale=0.60)
+    place_aaa("modular_urban_apartments_facade", (-56.0, -28.0, 0.0), yaw=72.0, scale=0.56)
+    place_aaa("modular_urban_apartments_facade", (56.0, -28.0, 0.0), yaw=-72.0, scale=0.56)
+    place_aaa("modular_urban_apartments_facade", (-32.0, -38.0, 0.0), yaw=12.0, scale=0.52)
+    place_aaa("modular_urban_apartments_facade", (32.0, -38.0, 0.0), yaw=-12.0, scale=0.52)
+    place_aaa("modular_urban_apartments_facade", (0.0, 74.0, 0.0), yaw=180.0, scale=0.56)
+    place_aaa("large_castle_door", (0.0, -25.6, 0.06), yaw=0.0, scale=1.28)
+    place_aaa("large_iron_gate", (-14.8, -24.5, 0.06), yaw=14.0, scale=1.18)
+    place_aaa("large_iron_gate", (14.8, -24.5, 0.06), yaw=-14.0, scale=1.18)
 
-    # Bespoke Clocktower Masonry Base, Giant Glowing 11:59 Clockface & "JAN 1 • NEW YEAR" Portal Arch
-    B = S.Batch("ny_clocktower")
-    stone_m = S.tex_mat("ny_tower_stone", "stone_tile", tile=4.0, tint="#2d2b44", tint_mix=0.55, rough=0.72)
-    trim_m = S.mat("ny_gold_trim", "#fbbf24", 0.28)
-    dial_glow = S.emit_mat("ny_dial_glow", "#fff4cc", strength=2.8)
-    hand_m = S.mat("ny_clock_hand", "#0f172a", 0.25)
-    arch_bg = S.mat("ny_arch_bg", "#140f2b", 0.40)
+    # Ancient European Gothic Clocktower Architecture (weathered stone buttresses, spires & stained glass)
+    B = S.Batch("eu_clocktower")
+    stone_m = S.tex_mat("eu_tower_stone", "stone_tile", tile=3.5, tint="#3a3752", tint_mix=0.58, rough=0.76, normal=0.9)
+    trim_stone = S.tex_mat("eu_tower_trim", "stone_tile", tile=2.5, tint="#524d6e", tint_mix=0.50, rough=0.68, normal=0.7)
+    slate_m = S.tex_mat("eu_slate_roof", "roof", tile=3.0, tint="#1d253b", tint_mix=0.55, rough=0.58, normal=0.8)
+    gold_m = S.mat("eu_gilded_gold", "#e0b34a", 0.24)
+    bronze_m = S.mat("eu_dark_bronze", "#261f1a", 0.35)
+    glass_amber = S.emit_mat("eu_glass_amber", "#fbbf24", strength=1.55)
+    glass_blue = S.emit_mat("eu_glass_blue", "#818cf8", strength=1.25)
+    dial_parchment = S.emit_mat("eu_dial_parchment", "#fef3c7", strength=1.35)
 
-    B.box((0.0, -28.5, 11.5), (12.8, 5.2, 23.0), stone_m)
-    B.box((0.0, -28.5, 23.6), (14.0, 6.0, 1.2), trim_m)
-    B.box((0.0, -28.5, 25.8), (9.0, 4.4, 3.6), stone_m)
-    B.box((0.0, -28.5, 28.4), (5.2, 3.4, 2.2), trim_m)
-    # Glowing circular 11:59 clock dial
-    B.cone((0.0, -25.8, 15.6), 4.6, 4.6, 0.35, trim_m, sides=32)
-    B.cone((0.0, -25.62, 15.6), 4.1, 4.1, 0.22, dial_glow, sides=32)
-    # Clock hands set right before Midnight (11:59)
-    B.box((-0.12, -25.44, 17.2), (0.32, 0.16, 3.4), hand_m)
-    B.box((-1.05, -25.44, 16.5), (0.38, 0.16, 2.4), hand_m)
-    # Clean "JAN 1 • NEW YEAR" luminous archway banner across lower portal
-    B.box((0.0, -25.6, 8.6), (16.4, 0.5, 2.4), arch_bg)
-    B.box((0.0, -25.6, 9.85), (16.6, 0.55, 0.22), trim_m)
-    B.box((0.0, -25.6, 7.35), (16.6, 0.55, 0.22), trim_m)
-    # Raised plaza stage deck (z=0.35 cleanly below stage feet / center mic podium behind actors)
-    B.box((0.0, -14.0, 0.12), (24.0, 10.0, 0.24), stone_m)
+    # Stepped granite plinth, main gothic shaft & carved stone corner buttresses (y = -29.0)
+    B.box((0.0, -29.0, 1.1), (16.4, 7.6, 2.2), trim_stone)
+    B.box((0.0, -29.0, 12.6), (13.6, 5.8, 21.8), stone_m)
+    for bx in (-6.6, -4.2, 4.2, 6.6):
+        B.box((bx, -26.3, 12.0), (1.35, 1.4, 23.0), trim_stone)
+        B.box((bx, -25.9, 5.5), (1.65, 1.65, 11.0), stone_m)
+    # Horizontal carved stone stringcourse moldings & corbel cornices
+    for cz, cw, cd in ((9.2, 14.8, 6.5), (11.4, 15.2, 6.8), (23.4, 15.6, 7.2), (29.8, 12.6, 6.2)):
+        B.box((0.0, -29.0, cz), (cw, cd, 0.72), trim_stone)
+        B.box((0.0, -29.0, cz + 0.45), (cw + 0.5, cd + 0.4, 0.26), gold_m)
+    # Recessed gothic portal arch framing the oak door
+    B.box((0.0, -25.9, 9.8), (8.2, 0.9, 1.1), trim_stone)
+    B.box((-3.8, -25.9, 4.8), (1.4, 1.1, 9.4), trim_stone)
+    B.box((3.8, -25.9, 4.8), (1.4, 1.1, 9.4), trim_stone)
+    # Glowing stained-glass lancet windows flanking shaft & belfry gallery (z = 24..29)
+    for wx in (-5.3, 5.3):
+        B.box((wx, -26.05, 15.5), (1.1, 0.25, 4.4), bronze_m)
+        B.box((wx, -25.98, 15.5), (0.76, 0.16, 4.0), glass_amber)
+    B.box((0.0, -29.0, 26.6), (11.2, 5.0, 5.8), stone_m)
+    for lx in (-3.4, 0.0, 3.4):
+        B.box((lx, -26.45, 26.5), (1.6, 0.28, 3.8), bronze_m)
+        B.box((lx, -26.36, 26.5), (1.2, 0.18, 3.4), glass_amber if lx == 0.0 else glass_blue)
+    # Steep slate gothic central spire & 4 ornate corner turret pinnacles
+    B.cone((0.0, -29.0, 30.0), 5.6, 0.28, 14.0, slate_m, sides=8, rot=math.radians(22.5))
+    B.cone((0.0, -29.0, 44.0), 0.35, 0.04, 2.4, gold_m, sides=12)
+    for px in (-5.6, 5.6):
+        B.box((px, -26.3, 27.0), (1.8, 1.8, 6.4), trim_stone)
+        B.cone((px, -26.3, 30.2), 1.35, 0.08, 5.6, slate_m, sides=6)
+        B.cone((px, -26.3, 35.8), 0.18, 0.02, 1.1, gold_m, sides=8)
+    # Low stone stage terrace curb cleanly integrated with the cobblestone plaza
+    B.box((0.0, -14.5, 0.12), (24.0, 10.5, 0.24), trim_stone)
     B.build()
 
-    # Crisp 3D New Year text on archway banner
-    import sets_school as _ss
-    _ss.text("JAN 1  HAPPY NEW YEAR", (0.0, -25.25, 8.6), 1.18, "#fde68a",
-             rot=(math.radians(90), 0, math.radians(180)))
+    # True vertical upright Gothic Astronomical Clock Dial at z=17.4 (facing +Y cleanly!)
+    clock_c = (0.0, -25.85, 17.4)
+    _add_upright_disk("eu_clock_case", (clock_c[0], clock_c[1] - 0.10, clock_c[2]), 4.95, 0.48, bronze_m, sides=48)
+    _add_upright_disk("eu_clock_gold_ring", (clock_c[0], clock_c[1] + 0.02, clock_c[2]), 4.55, 0.34, gold_m, sides=48)
+    _add_upright_disk("eu_clock_face", (clock_c[0], clock_c[1] + 0.12, clock_c[2]), 4.08, 0.18, dial_parchment, sides=48)
+    _add_upright_disk("eu_clock_inner_ring", (clock_c[0], clock_c[1] + 0.20, clock_c[2]), 2.55, 0.08, bronze_m, sides=48)
+    _add_upright_disk("eu_clock_inner_dial", (clock_c[0], clock_c[1] + 0.22, clock_c[2]), 2.38, 0.08, dial_parchment, sides=48)
+    # 12 sculpted radial gold hour markers around the dial
+    for hr in range(12):
+        ang = -hr * 30.0
+        rad = math.radians(ang)
+        mx = clock_c[0] - math.sin(rad) * 3.45
+        mz = clock_c[2] + math.cos(rad) * 3.45
+        w_m = 0.28 if hr % 3 == 0 else 0.15
+        l_m = 0.92 if hr % 3 == 0 else 0.65
+        _add_clock_bar(f"eu_clk_tick_{hr}", (mx, clock_c[1] + 0.24, mz), l_m, w_m, 0.10, ang, bronze_m)
+    # Ornate gilded hands locked at 11:59 (just before midnight strike) + central rosette boss
+    _add_clock_bar("eu_clk_hour", (clock_c[0] + 0.62, clock_c[1] + 0.32, clock_c[2] + 0.92), 2.35, 0.32, 0.12, 32.0, bronze_m)
+    _add_clock_bar("eu_clk_min", (clock_c[0] + 0.16, clock_c[1] + 0.38, clock_c[2] + 1.48), 3.45, 0.20, 0.12, 6.0, gold_m)
+    _add_upright_disk("eu_clock_boss", (clock_c[0], clock_c[1] + 0.44, clock_c[2]), 0.42, 0.16, gold_m, sides=24)
 
-    # Warm flickering New Year braziers, glowing streetlamps & festive overhead lanterns
-    place_aaa("stone_fire_pit", (-11.0, -16.5, 0.06), yaw=0.0, scale=1.12)
-    place_aaa("stone_fire_pit", (11.0, -16.5, 0.06), yaw=0.0, scale=1.12)
-    S.point((-11.0, -16.5, 2.0), "#ff9e44", energy=220.0, radius=0.8)
-    S.point((11.0, -16.5, 2.0), "#ff9e44", energy=220.0, radius=0.8)
-    S.point((0.0, -23.0, 15.6), "#fde68a", energy=260.0, radius=1.2)
-    place_aaa("boombox", (-8.2, -11.5, 0.24), yaw=24.0, scale=1.05)
+    # Warm flickering European braziers, ornate iron streetlamps & cozy golden plaza illumination
+    place_aaa("stone_fire_pit", (-11.2, -16.5, 0.06), yaw=0.0, scale=1.15)
+    place_aaa("stone_fire_pit", (11.2, -16.5, 0.06), yaw=0.0, scale=1.15)
+    S.point((-11.2, -16.5, 2.0), "#ff9e44", energy=220.0, radius=0.8)
+    S.point((11.2, -16.5, 2.0), "#ff9e44", energy=220.0, radius=0.8)
+    S.point((0.0, -21.5, 17.4), "#fde68a", energy=240.0, radius=1.4)
+    # Soft front bounce fill so close-ups show 4-style eyes & bangs crisply while preserving moonlit gothic mood
+    S.point((0.0, 9.5, 4.6), "#dde8ff", energy=115.0, radius=4.2)
+    S.point((0.0, -0.5, 4.2), "#ffe6cc", energy=65.0, radius=3.8)
     for lx in (-22.0, -12.0, 12.0, 22.0):
         street_lamp((lx, -18.5, 0.06), yaw=0.0, glow=True, energy=175.0)
         street_lamp((lx, 18.5, 0.06), yaw=180.0, glow=True, energy=160.0)
@@ -293,3 +376,79 @@ def build_midnight_plaza(rng, lk):
         place_aaa("island_tree_01", (fx, fy, 0.0), yaw=fx * 2.1, scale=fs, shadows=False)
     for px in (-18.0, 18.0):
         place_aaa("planter_box_01", (px, -19.0, 0.06), yaw=0.0, scale=1.05)
+
+
+def build_citadel_bastion(rng, lk):
+    """AAA Cliffside Citadel Bastion, Snowy Alpine Ridge & Orbital Horizon (R2 Unlimited Aura)."""
+    cob = S.wet_puddle_mat("cb_puddle_cobble", tile=7.5, tint="#585270", tint_mix=0.38,
+                           puddle_scale=0.07, puddle_thresh=0.47) if lk.get("puddles") else S.tex_mat(
+        "cb_cobble", "stone_tile", tile=7.5, tint="#736c8a", tint_mix=0.36, rough=0.66, normal=0.85)
+    turf = S.tex_mat("cb_turf", "grass", tile=9.0, tint="#35583a", tint_mix=0.48)
+    S.plane("cb_ground", -900, -900, 900, 900, 0.0, turf)
+    S.plane("cb_terrace", -52, -32, 52, 42, 0.06, cob)
+
+    # Grand stone fortress keep backdrop + carved bastion entrance portal + wrought iron gates
+    place_aaa("modular_fort_01", (0.0, -108.0, 0.0), yaw=0.0, scale=0.56)
+    place_aaa("large_castle_door", (0.0, -25.2, 0.08), yaw=0.0, scale=1.25)
+    place_aaa("large_iron_gate", (-14.5, -24.2, 0.08), yaw=12.0, scale=1.16)
+    place_aaa("large_iron_gate", (14.5, -24.2, 0.08), yaw=-12.0, scale=1.16)
+    place_aaa("modular_urban_apartments_facade", (-66.0, -26.0, 0.0), yaw=74.0, scale=0.52)
+    place_aaa("modular_urban_apartments_facade", (66.0, -26.0, 0.0), yaw=-74.0, scale=0.52)
+
+    B = S.Batch("cb_bastion_masonry")
+    stone_m = S.tex_mat("cb_stone", "stone_tile", tile=3.6, tint="#48425e", tint_mix=0.50, rough=0.72, normal=0.85)
+    trim_m = S.tex_mat("cb_trim", "stone_tile", tile=2.5, tint="#696082", tint_mix=0.45, rough=0.64, normal=0.7)
+    gold_m = S.mat("cb_gold", "#e5b84b", 0.25)
+    snow_m = S.mat("cb_snow_cap", "#eef2ff", 0.65)
+    cyan_glow = S.emit_mat("cb_aurora", "#38bdf8", strength=2.0)
+
+    # Carved cliffside parapet battlements & flanking gilded rune pillars
+    B.box((0.0, -27.5, 4.2), (38.0, 4.2, 8.4), stone_m)
+    B.box((0.0, -27.5, 8.6), (39.0, 4.6, 0.6), trim_m)
+    for bx in range(-18, 19, 6):
+        B.box((float(bx), -26.8, 10.2), (2.4, 2.6, 2.8), trim_m)
+    for px in (-18.5, 18.5):
+        B.box((px, -14.0, 6.0), (2.6, 2.6, 12.0), stone_m)
+        B.box((px, -14.0, 12.2), (3.1, 3.1, 0.6), gold_m)
+        B.box((px, -14.0, 9.2), (2.8, 2.8, 0.4), cyan_glow)
+    # Snow-capped jagged alpine canyon peaks along distant horizon
+    for mx, my, mr, mh in ((-85.0, -145.0, 38.0, 56.0), (88.0, -145.0, 42.0, 62.0), (-42.0, -165.0, 44.0, 68.0), (45.0, -165.0, 40.0, 60.0)):
+        B.cone((mx, my, 0.0), mr, mr * 0.28, mh * 0.72, stone_m, sides=7, rot=mx * 0.1)
+        B.cone((mx, my, mh * 0.72), mr * 0.28, 0.0, mh * 0.28, snow_m, sides=7, rot=mx * 0.1)
+    B.build()
+
+    # Miniature orbital Planet Earth & aurora moon ring high in upper stratosphere (for orbital sky-launch shots!)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, radius=24.0, location=(0.0, -145.0, 108.0))
+    earth = bpy.context.active_object
+    earth.name = "cb_orbital_earth"
+    earth_mat = S.mat("cb_earth_ocean", "#1d4ed8", 0.45)
+    earth.data.materials.append(earth_mat)
+    # Continent landmasses & glowing atmospheric limb
+    land_mat = S.mat("cb_earth_land", "#16a34a", 0.72)
+    for lx, ly, lz, lr in ((-8.0, 17.0, 8.0, 9.2), (10.5, 16.0, -4.0, 8.5), (-3.0, 19.0, -10.5, 7.5)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=lr, location=(lx, -145.0 + ly, 108.0 + lz))
+        c_ob = bpy.context.active_object
+        c_ob.name = f"cb_earth_land_{int(lx)}"
+        c_ob.scale = (1.15, 0.42, 0.95)
+        c_ob.data.materials.append(land_mat)
+
+    # Warm flickering bastion braziers, ornate iron streetlamps & soft silver face bounce fill
+    place_aaa("stone_fire_pit", (-11.5, -16.0, 0.06), yaw=0.0, scale=1.15)
+    place_aaa("stone_fire_pit", (11.5, -16.0, 0.06), yaw=0.0, scale=1.15)
+    S.point((-11.5, -16.0, 2.0), "#ff9e44", energy=220.0, radius=0.8)
+    S.point((11.5, -16.0, 2.0), "#ff9e44", energy=220.0, radius=0.8)
+    S.point((0.0, 9.5, 4.8), "#e0e7ff", energy=110.0, radius=4.2)
+    for lx in (-22.0, -10.5, 10.5, 22.0):
+        street_lamp((lx, -17.5, 0.06), yaw=0.0, glow=True, energy=165.0)
+        street_lamp((lx, 17.5, 0.06), yaw=180.0, glow=True, energy=150.0)
+
+    T = S.Batch("cb_foliage_lights")
+    for (tx, ty) in ((-30.0, -15.0), (30.0, -15.0), (-34.0, 14.0), (34.0, 14.0)):
+        S.organic_tree(T, tx, ty, 1.38, "sakura", rng)
+    S.distant_mountains(T, bool(lk.get("night")), lk)
+    S.lantern_string(T, (-22.0, -17.5, 11.2), (22.0, -17.5, 11.2), count=13, sag=1.2)
+    T.build()
+    for fx, fy, fs in ((-44.0, -24.0, 1.3), (44.0, -24.0, 1.3), (-42.0, 28.0, 1.35), (42.0, 28.0, 1.35)):
+        place_aaa("island_tree_01", (fx, fy, 0.0), yaw=fx * 1.9, scale=fs, shadows=False)
+    for px in (-18.0, 18.0):
+        place_aaa("planter_box_01", (px, -18.5, 0.06), yaw=0.0, scale=1.05)

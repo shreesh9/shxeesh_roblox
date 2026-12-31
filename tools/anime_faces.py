@@ -12,7 +12,7 @@
 - Ultra-soft Gaussian airbrushed cheek & lip blush + full 70-expression library + per-character sets.
 
 Usage:
-    python tools/woolly_faces.py
+    python tools/anime_faces.py
 """
 import argparse
 import math

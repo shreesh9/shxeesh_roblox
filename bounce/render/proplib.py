@@ -1379,6 +1379,45 @@ def prescription_slip(k):
     k.cyl(0.14, 0.12, (0.34, 0.12, 0.50), "#f8fafc", sides=14, rough=0.4)
 
 
+def knight_shield(k):
+    """Towering carved bronze & oak bastion shield with raised golden hand-gauntlet crest."""
+    oak, bronze, gold = "#5c3a21", "#2b231d", "#e5b84b"
+    k.box((4.4, 0.52, 6.0), (0, 0, 3.0), oak, rough=0.68, bevel=0.12)
+    # Ornate bronze border frame & corner studs
+    for sx in (-2.05, 2.05):
+        k.box((0.44, 0.64, 6.2), (sx, 0, 3.0), bronze, rough=0.32, bevel=0.06)
+    for sz in (0.22, 5.78):
+        k.box((4.6, 0.64, 0.46), (0, 0, sz), bronze, rough=0.32, bevel=0.06)
+    # Raised golden circular crest medallion + 5-finger emblem
+    k.cyl(1.45, 0.22, (0, 0.28, 3.15), bronze, rot=(90, 0, 0), sides=28, rough=0.3)
+    k.cyl(1.22, 0.26, (0, 0.30, 3.15), gold, rot=(90, 0, 0), sides=28, rough=0.22)
+    k.box((0.88, 0.22, 0.92), (0, 0.38, 2.88), bronze, bevel=0.05)
+    for fx, fz, fh in ((-0.36, 3.55, 0.72), (-0.12, 3.68, 0.85), (0.14, 3.66, 0.82), (0.38, 3.50, 0.66), (-0.56, 3.02, 0.52)):
+        k.box((0.18, 0.20, fh), (fx, 0.42, fz), gold, bevel=0.03)
+    # Brass rivets along shield corners
+    for rx in (-1.95, 1.95):
+        for rz in (0.45, 1.8, 4.2, 5.55):
+            k.sphere(0.11, (rx, 0.34, rz), gold, rough=0.2)
+
+
+def aura_bolt(k):
+    """Supersonic golden-cyan plasma energy dart with glowing swept fins."""
+    k.cyl(0.12, 2.6, (0, 0, 1.3), "#fef08a", rot=(90, 0, 0), sides=16, emit=2.8)
+    k.cone(0.32, 0.85, (0, 1.4, 1.3), "#38bdf8", rot=(90, 0, 0), sides=16, emit=4.2) if hasattr(k, "cone") else k.cyl(0.22, 0.9, (0, 1.4, 1.3), "#38bdf8", rot=(90, 0, 0), r2=0.02, sides=16, emit=4.2)
+    # Energy trailing plasma ring & swept golden tail vanes
+    k.cyl(0.55, 0.14, (0, -0.45, 1.3), "#7dd3fc", rot=(90, 0, 0), sides=20, emit=2.2)
+    for ang in (-35, 35):
+        k.box((0.08, 1.1, 0.72), (0, -0.65, 1.3), "#facc15", rot=(0, ang, 0), emit=2.4)
+
+
+def bastion_spear(k):
+    """Gilded knight halberd / spear held upright in guard fist."""
+    k.cyl(0.08, 6.2, (0, 0, 3.1), "#3b2718", sides=14, rough=0.55)
+    k.cyl(0.11, 0.32, (0, 0, 5.45), "#e5b84b", sides=14, rough=0.25)
+    k.box((0.68, 0.12, 0.18), (0, 0, 5.55), "#e5b84b", bevel=0.03)
+    k.cyl(0.18, 1.25, (0, 0, 6.20), "#cbd5e1", r2=0.02, sides=8, rough=0.2)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -1394,7 +1433,8 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "burnt_noodles sunday_plate exam_fail flour_pile "
     "burnt_toast laundry_basket helping_hands spicy_noodles pencil potted_plant old_photo model_plane "
     "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note "
-    "engraved_box coin_pouch lantern_glass worn_shoe candle_drip prescription_slip").split()}
+    "engraved_box coin_pouch lantern_glass worn_shoe candle_drip prescription_slip "
+    "knight_shield aura_bolt bastion_spear").split()}
 
 
 def build(name, parent=None):

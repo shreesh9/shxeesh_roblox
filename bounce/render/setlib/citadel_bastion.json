@@ -1,0 +1,9 @@
+{
+  "use": "Ancient cliffside fortress bastion overlooking snow peaks & glowing twilight canyon (high-aura action duels & sky launches)",
+  "look": "sakura_dusk",
+  "surface": "concrete",
+  "ambience": ["amb_park", 32],
+  "stage": [-24, -14, 24, 16],
+  "lanes": [[-46, -12, 46, -12], [-46, 12, 46, 12]],
+  "spots": [[-14, 8, 170], [14, 8, 190]]
+}

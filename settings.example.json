@@ -109,7 +109,7 @@
   "captions": {
     "keyword_highlight": true,
     "uppercase": true,
-    "tsumazi_bounce": true,
+    "overshoot_bounce": true,
     "tilt_deg": 0.0,
     "clean_first_frame": true,
     "gold_color": [250, 204, 21],
@@ -141,7 +141,7 @@
     "max_seconds": 40,
     "target_seconds": 30,
     "duration_scope": "final_video_total",
-    "narrative_style": "woolly_cinematic",
+    "narrative_style": "shxeesh_cinematic",
     "avoid_in_this_town_opening": true,
     "seamless_loop": true,
     "seamless_visual_loop": true,

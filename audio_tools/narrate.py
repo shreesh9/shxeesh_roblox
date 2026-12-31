@@ -38,6 +38,17 @@ def num(n):
 
 
 def spoken(tok):
+    mc = re.fullmatch(r"(\d{1,2}):([0-5]\d)", tok.strip(".,!?;:\"'"))
+    if mc:
+        h, mn = int(mc.group(1)), int(mc.group(2))
+        out = num(h)
+        if mn == 0:
+            out += ["o'clock"]
+        elif mn < 10:
+            out += ["oh"] + num(mn)
+        else:
+            out += num(mn)
+        return out
     out = []
     for part in re.split(r"-", tok):
         m = re.fullmatch(r"(\$?)(\d+)(%?)(st|nd|rd|th|s)?", part)

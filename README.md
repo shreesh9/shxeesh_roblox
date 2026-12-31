@@ -4,8 +4,8 @@ Create 30–40 second high-detail vertical 3D Roblox-style animated Shorts (and 
 
 ![The 10 upgraded 3D characters that come with it](assets/cast_lineup.jpg)
 
-### Living 3D World Map (Top View — 8 Connected Districts + Auto-Expanding Grid)
-Every district (`Citadel Hill`, `Shreesh Academy`, `Shxeesh Manor`, `Downtown & Cafe`, `Blossom Park`, `Skyline Heights`, `Sports Quad`, `Night Market`) connects onto one cohesive Living World built from CC0 PBR `.gltf` structures, streetlights, foliage, and furnishings (`python tools/world_map.py` auto-places new reference-reel districts onto open perimeter blocks with zero empty voids):
+### Living 3D World Map (Top View — 10 Connected Districts + Auto-Expanding Grid)
+Every district (`Citadel Hill`, `Shreesh Academy`, `Shxeesh Manor`, `Downtown & Cafe`, `Blossom Park`, `Skyline Heights`, `Sports Quad`, `Night Market`, `Midnight Plaza`, `Citadel Bastion`) connects onto one cohesive Living World built from CC0 PBR `.gltf` structures, streetlights, foliage, and furnishings (`python tools/world_map.py` auto-places new reference-reel districts onto open perimeter blocks with zero empty voids):
 
 ![Shxeesh Living World Map (Top View)](assets/world_map.png)
 

@@ -165,7 +165,8 @@ _GOLD_WORDS = {
     "shxeesh", "shreesh", "diamond", "legend", "boss", "crown", "king", "queen", "wait", "actually",
 }
 _HOT_WORDS = {
-    "zero", "dead", "die", "died", "trap", "trapped", "panic", "sink", "sinks", "sank", "fall", "falls",
+    "zero", "bitch", "hell", "shut", "bullshit", "rigged",
+    "dead", "die", "died", "trap", "trapped", "panic", "sink", "sinks", "sank", "fall", "falls",
     "rumbling", "shrank", "goblin", "debt", "never", "stop", "scream", "terror", "fail", "cry", "freeze",
     "freezes", "froze", "frozen", "vanish", "vanished", "stuck", "cursed", "doom", "doomed", "nah", "what",
 }
@@ -215,9 +216,9 @@ def _word_accent(text, style, default_color):
 
 
 def _word_bounce_and_tilt(t, t0, text, cfg):
-    """Compute @tsumazi-style spring overshoot scale and deterministic alternating subtle tilt (deg)."""
+    """Compute spring overshoot scale and deterministic alternating subtle tilt (deg)."""
     k = max(0.0, (t - t0) * 30.0)
-    if cfg.get("tsumazi_bounce", True):
+    if cfg.get("overshoot_bounce", True):
         # f0: 1.28 -> f1.5: 1.08 -> f2.5: 0.96 -> f4+: 1.00 (elastic overshoot snap)
         if k < 1.5:
             u = k / 1.5
@@ -598,55 +599,81 @@ def _apply_rule_banners(img, banners, t):
 
 
 def _apply_impact_frames(img, impacts, t, fps):
-    """Fast 0.08s-0.20s anime impact frames: high-contrast ink threshold + alternating invert + radial slash needles."""
+    """Sakuga anime impact frames: denoised crisp manga ink silhouettes, jagged lightning cracks, crimson invert & speed spikes."""
     W, H = img.size
     for e in impacts:
         t0 = float(e.get("t0", e.get("t", 0.0)))
-        dur = max(0.08, min(0.22, float(e.get("dur", 0.14))))
+        dur = max(0.10, min(0.36, float(e.get("dur", 0.24))))
         t1 = float(e.get("t1", t0 + dur))
         if not (t0 <= t <= t1):
             continue
         style = str(e.get("style", "anime")).lower()
         fr_idx = max(0, int(round((t - t0) * fps)))
-        arr = np.asarray(img.convert("RGB"), dtype=np.float32)
-        lum = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
-        # Crisp adaptive anime ink threshold + edge contours (so character silhouettes pop even on bright backgrounds)
-        thresh = float(np.percentile(lum, 54))
-        bw = (lum > thresh).astype(np.float32)
-        gx = np.abs(np.diff(lum, axis=1, prepend=lum[:, :1]))
-        gy = np.abs(np.diff(lum, axis=0, prepend=lum[:1, :]))
-        edge = (gx + gy) > 22.0
-        # Alternate between stark inverted ink (f0, f2...) and white-hot/crimson silhouette (f1...) like Sakuga anime
-        if style == "invert" or (style == "anime" and fr_idx % 2 == 0):
-            fg = np.array([10.0, 10.0, 14.0]) if fr_idx % 2 == 0 else np.array([252.0, 250.0, 248.0])
-            bg = np.array([252.0, 250.0, 248.0]) if fr_idx % 2 == 0 else np.array([10.0, 10.0, 14.0])
-        elif style == "crimson":
-            fg = np.array([245.0, 28.0, 42.0]) if fr_idx % 2 == 0 else np.array([252.0, 250.0, 248.0])
-            bg = np.array([10.0, 8.0, 12.0])
+        bgr = cv2.cvtColor(np.asarray(img.convert("RGB")), cv2.COLOR_RGB2BGR)
+        # Edge-preserving smooth before threshold so ink blocks read crisp and bold like Sakuga anime cels (no pixel grit)
+        smooth = cv2.bilateralFilter(bgr, 7, 45, 45)
+        lum = cv2.cvtColor(smooth, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        hi = lum > float(np.percentile(lum, 58))
+        mid = lum > float(np.percentile(lum, 36))
+        sx_ = cv2.Sobel(lum, cv2.CV_32F, 1, 0, ksize=3)
+        sy_ = cv2.Sobel(lum, cv2.CV_32F, 0, 1, ksize=3)
+        edge = (np.abs(sx_) + np.abs(sy_)) > 65.0
+        edge = cv2.dilate(edge.astype(np.uint8), np.ones((max(2, W // 260), max(2, W // 260)), np.uint8)) > 0
+
+        # Multi-frame Sakuga palette cycle:
+        # f0: white-hot flash + pure ink silhouette | f1: stark black void + crimson shock rim | f2: pure B&W ink + electric cyan/white | f3: crimson invert
+        phase = fr_idx % 4
+        out = np.zeros((H, W, 3), dtype=np.float32)
+        if style == "crimson":
+            if phase in (0, 2):
+                bg_c, mid_c, fg_c, edge_c = (10, 8, 14), (200, 22, 36), (252, 248, 246), (252, 248, 246)
+            else:
+                bg_c, mid_c, fg_c, edge_c = (242, 26, 40), (14, 10, 16), (255, 255, 255), (8, 8, 12)
         else:
-            fg = np.array([252.0, 250.0, 248.0])
-            bg = np.array([10.0, 10.0, 14.0])
-        out = bw[..., None] * fg + (1.0 - bw[..., None]) * bg
-        out[edge] = bg if fr_idx % 2 == 0 else fg
+            if phase == 0:
+                bg_c, mid_c, fg_c, edge_c = (252, 250, 246), (210, 212, 220), (8, 10, 14), (8, 10, 14)
+            elif phase == 1:
+                bg_c, mid_c, fg_c, edge_c = (8, 8, 14), (228, 28, 44), (252, 250, 246), (252, 250, 246)
+            elif phase == 2:
+                bg_c, mid_c, fg_c, edge_c = (10, 12, 18), (64, 210, 255), (252, 250, 246), (8, 10, 14)
+            else:
+                bg_c, mid_c, fg_c, edge_c = (248, 246, 244), (28, 28, 36), (235, 32, 48), (8, 8, 12)
+
+        out[:, :] = bg_c
+        out[mid] = mid_c
+        out[hi] = fg_c
+        out[edge] = edge_c
         im_out = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
 
-        # Sharp jagged anime radial impact needles bursting from focal center `(cx, cy)`
+        # Sharp jagged anime radial impact needles + branching lightning bolts from focal hit `(cx, cy)`
         cx = W * float(e.get("cx", 0.50))
         cy = H * float(e.get("cy", 0.44))
         d = ImageDraw.Draw(im_out)
-        rng = np.random.default_rng(707 + fr_idx * 31)
-        r_max = math.hypot(W, H) * 0.72
-        n_rays = int(e.get("rays", 36))
-        ray_col = tuple(int(c) for c in fg) + (255,)
-        inv_col = tuple(int(c) for c in bg) + (255,)
+        rng = np.random.default_rng(707 + fr_idx * 43)
+        r_max = math.hypot(W, H) * 0.78
+        n_rays = int(e.get("rays", 42))
+        spike_a = tuple(int(c) for c in fg_c) + (255,)
+        spike_b = tuple(int(c) for c in bg_c) + (255,)
+        accent_l = (255, 255, 255, 255) if phase % 2 == 1 else (12, 12, 18, 255)
         for i in range(n_rays):
-            ang = 2 * math.pi * (i + rng.uniform(-0.28, 0.28)) / n_rays
-            ri = min(W, H) * rng.uniform(0.10, 0.34)
-            wa = rng.uniform(0.008, 0.026)
+            ang = 2 * math.pi * (i + rng.uniform(-0.32, 0.32)) / n_rays
+            ri = min(W, H) * rng.uniform(0.08, 0.30)
+            wa = rng.uniform(0.008, 0.028)
             p0 = (cx + math.cos(ang) * ri, cy + math.sin(ang) * ri)
             p1 = (cx + math.cos(ang - wa) * r_max, cy + math.sin(ang - wa) * r_max)
             p2 = (cx + math.cos(ang + wa) * r_max, cy + math.sin(ang + wa) * r_max)
-            d.polygon([p0, p1, p2], fill=(ray_col if i % 2 == 0 else inv_col))
+            d.polygon([p0, p1, p2], fill=(spike_a if i % 2 == 0 else spike_b))
+        # Jagged Sakuga lightning crackle arcs radiating out from center
+        bolt_w = max(2, int(round(W * 0.0045)))
+        for b in range(7):
+            ang = 2 * math.pi * (b + rng.uniform(-0.35, 0.35)) / 7.0
+            pts = [(cx + math.cos(ang) * W * 0.04, cy + math.sin(ang) * W * 0.04)]
+            r_cur = W * 0.04
+            for _seg in range(6):
+                r_cur += W * rng.uniform(0.06, 0.14)
+                a_j = ang + rng.uniform(-0.26, 0.26)
+                pts.append((cx + math.cos(a_j) * r_cur, cy + math.sin(a_j) * r_cur))
+            d.line(pts, fill=accent_l, width=bolt_w)
         img = im_out
     return img
 
@@ -702,7 +729,7 @@ def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm
     has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in vignettes)
     has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in speeds)
     has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in glitches)
-    has_imp = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + max(0.08, min(0.22, float(e.get("dur", 0.14)))))) for e in impacts)
+    has_imp = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + max(0.10, min(0.36, float(e.get("dur", 0.24)))))) for e in impacts)
     has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in banners)
     active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_imp or has_ban or thumb_hook
     return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_imp, has_ban, thumb_hook)
@@ -809,8 +836,60 @@ def _codec_args():
     return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium"]
 
 
-def save_thumbnail(src_png, dst_png, title_lines=None, grade_preset="cinema"):
-    """Grade & optionally stamp a bold viral 2-tone thumbnail title onto a standalone YouTube thumbnail PNG."""
+def _draw_thumb_doodles(rgba, doodles):
+    """Draw expressive glowing manga/comic thumbnail accents (hearts, !?, sparks, shock lines) with zero text."""
+    if not doodles:
+        return
+    W, H = rgba.size
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    sharp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    dg, ds = ImageDraw.Draw(glow), ImageDraw.Draw(sharp)
+
+    def _heart(dr, cx, cy, sz, col, w):
+        pts = []
+        for k in range(29):
+            t_ = 2.0 * math.pi * k / 28.0
+            hx = 16 * (math.sin(t_) ** 3)
+            hy = -(13 * math.cos(t_) - 5 * math.cos(2 * t_) - 2 * math.cos(3 * t_) - math.cos(4 * t_))
+            pts.append((cx + hx * sz / 16.0, cy + hy * sz / 16.0))
+        dr.line(pts + [pts[0]], fill=col, width=w, joint="curve")
+
+    for item in doodles:
+        kind = str(item.get("kind", "hearts")).lower()
+        px, py = (item.get("pos") or [0.25, 0.25])[:2]
+        cx, cy = W * float(px), H * float(py)
+        s = W * 0.042 * float(item.get("scale", 1.0))
+        lw = max(3, int(round(s * 0.14)))
+        if kind in ("hearts", "heart"):
+            for dx, dy, sc, col_g, col_s in (
+                (0.0, 0.0, 1.0, (255, 65, 145, 210), (255, 235, 248, 255)),
+                (s * 1.1, -s * 0.85, 0.62, (255, 90, 165, 195), (255, 255, 255, 245)),
+            ):
+                _heart(dg, cx + dx, cy + dy, s * sc, col_g, lw * 3)
+                _heart(ds, cx + dx, cy + dy, s * sc, col_s, lw)
+        elif kind in ("bang_question", "shock_marks"):
+            # Twin stylized curved comic '!?' glyph strokes (drawn procedurally, no text font dependency)
+            for dr, w_m, c1, c2 in ((dg, lw * 3, (255, 45, 90, 210), (255, 90, 130, 195)),
+                                    (ds, lw + 1, (255, 65, 105, 255), (255, 255, 255, 255))):
+                dr.line([(cx - s * 0.45, cy - s * 1.15), (cx - s * 0.30, cy + s * 0.18)], fill=c1, width=w_m)
+                dr.ellipse([cx - s * 0.40, cy + s * 0.38, cx - s * 0.16, cy + s * 0.62], fill=c1)
+                q_pts = [(cx + s * 0.10, cy - s * 0.85), (cx + s * 0.42, cy - s * 1.15),
+                         (cx + s * 0.78, cy - s * 0.82), (cx + s * 0.36, cy - s * 0.15), (cx + s * 0.34, cy + s * 0.15)]
+                dr.line(q_pts, fill=c2, width=w_m, joint="curve")
+                dr.ellipse([cx + s * 0.22, cy + s * 0.38, cx + s * 0.46, cy + s * 0.62], fill=c2)
+        elif kind in ("sparks", "shock_zig"):
+            for ang_d in (-28, 12, 48):
+                a = math.radians(ang_d)
+                p0 = (cx + math.cos(a) * s * 0.35, cy + math.sin(a) * s * 0.35)
+                p1 = (cx + math.cos(a) * s * 1.35, cy + math.sin(a) * s * 1.35)
+                dg.line([p0, p1], fill=(255, 220, 90, 210), width=lw * 3)
+                ds.line([p0, p1], fill=(255, 255, 255, 255), width=lw)
+    rgba.alpha_composite(glow.filter(ImageFilter.GaussianBlur(max(4, W // 110))))
+    rgba.alpha_composite(sharp)
+
+
+def save_thumbnail(src_png, dst_png, title_lines=None, grade_preset="cinema", doodles=None):
+    """Grade & polish a standalone zero-text clickable YouTube thumbnail (optional comic doodles only)."""
     im = Image.open(src_png).convert("RGB")
     if grade_preset and grade_preset != "none":
         import grade as _grade
@@ -820,6 +899,8 @@ def save_thumbnail(src_png, dst_png, title_lines=None, grade_preset="cinema"):
             rgb_f = _grade.grade(rgb_f, preset)
             im = Image.fromarray(np.clip(np.rint(rgb_f * 255.0), 0, 255).astype(np.uint8), "RGB")
     rgba = im.convert("RGBA")
+    if doodles:
+        _draw_thumb_doodles(rgba, doodles)
     if title_lines:
         _cap_cfg()
         _draw_thumb_title(rgba, title_lines)

@@ -126,10 +126,13 @@ def frames_of(t0, t1):
 
 
 def _at(b, v, T0):
-    """'wN[+-x]' or seconds-from-beat-start -> segment-local seconds."""
+    """'wN[+-x]', 'end', or seconds-from-beat-start -> segment-local seconds."""
     if isinstance(v, (int, float)):
         return max(0.0, b["_t0"] - T0 + v)
-    m = re.match(r"w(\d+)\s*([+-]\s*[\d.]+)?$", str(v).strip())
+    sv = str(v).strip().lower()
+    if sv == "end":
+        return max(0.0, b["_t1"] - T0)
+    m = re.match(r"w(\d+)\s*([+-]\s*[\d.]+)?$", sv)
     if not m:
         return max(0.0, b["_t0"] - T0)
     i = min(int(m.group(1)), len(b["_wt"]) - 1)
@@ -677,11 +680,18 @@ def build_beat(plan, i):
                 sink_to(a, t + 0.05, _depth_at(a, t) + d.get("sink", 0.3), 0.3)
                 S.effect(t + 0.1, "sfx", name="hit_soft_light", gain=0.3)
             reactions.append((t, a))
-        elif verb == "photo":                        # camera to the eye, flash; the target rises a notch
-            A.pose(a, t - 0.3, {"rarm.swing": 95, "larm.swing": 95, "rarm.raise": 18, "larm.raise": 18,
-                                "head.nod": 5}, face=d.get("face", "happy"))
-            hold_item(a, d.get("item", "camera"), max(0.0, t - 0.5), t + 1.0)
-            S.effect(t, "flash", color="#ffffff", half=2.0, peak=d.get("flash", 0.6), frames=6)
+        elif verb == "photo":                        # one-handed phone/camera held out front cleanly toward subject, flash + target lift
+            item_p = d.get("item", "phone")
+            t_hold_end = at(d["until"]) if "until" in d else dur
+            if item_p == "phone":
+                A.pose(a, max(0.0, t - 0.35), {"rarm.swing": 84, "rarm.raise": -22, "rarm.twist": -14,
+                                               "larm.swing": 8, "torso.twist": -10, "head.nod": 2},
+                       face=d.get("face", "happy"))
+            else:
+                A.pose(a, t - 0.3, {"rarm.swing": 95, "larm.swing": 95, "rarm.raise": 18, "larm.raise": 18,
+                                    "head.nod": 5}, face=d.get("face", "happy"))
+            hold_item(a, item_p, max(0.0, t - 0.65), t_hold_end)
+            S.effect(t, "flash", color="#ffffff", half=2.0, peak=d.get("flash", 0.45), frames=5)
             S.effect(t, "sfx", name="ui_toggle", gain=0.7)
             if d.get("target") in actors:
                 tg = actors[d["target"]]

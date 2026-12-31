@@ -186,6 +186,32 @@
         "street_lamp_01",
         "fir_tree_01"
       ]
+    },
+    {
+      "id": "citadel_bastion",
+      "title": "CITADEL BASTION",
+      "center": [
+        225,
+        0
+      ],
+      "badge_pos": [
+        225,
+        -42
+      ],
+      "road_to": [
+        170,
+        0
+      ],
+      "color": "#facc15",
+      "kind": "plaza",
+      "assets": [
+        "modular_fort_01",
+        "large_castle_door",
+        "large_iron_gate",
+        "knight_shield",
+        "island_tree_01",
+        "stone_fire_pit"
+      ]
     }
   ]
 }

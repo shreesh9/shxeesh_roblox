@@ -106,9 +106,27 @@ def _resolve_kokoro_style(tts, voice_spec):
 
 
 def normalize_tts_text(text):
-    """Normalize custom channel names in ANY context so shxeesh always pronounces smoothly as one word 'sheesh'."""
+    """Normalize custom channel names & clock times so shxeesh says 'sheesh' and '11:59' speaks smoothly without pause."""
     import re
+    _ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+             "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+             "eighteen", "nineteen"]
+    _TENS = ["", "", "twenty", "thirty", "forty", "fifty"]
+
+    def _clock(m):
+        h, mn = int(m.group(1)), int(m.group(2))
+        hs = _ONES[h] if h < 20 else f"{_TENS[h // 10]} {_ONES[h % 10]}".strip()
+        if mn == 0:
+            return f"{hs} o'clock"
+        if mn < 10:
+            return f"{hs} oh {_ONES[mn]}"
+        if mn < 20:
+            return f"{hs} {_ONES[mn]}"
+        rem = (" " + _ONES[mn % 10]) if (mn % 10) else ""
+        return f"{hs} {_TENS[mn // 10]}{rem}"
+
     s = re.sub(r"shxeesh(?:'s)?", lambda m: "sheesh's" if m.group(0).lower().endswith("'s") else "sheesh", str(text), flags=re.I)
+    s = re.sub(r"\b(\d{1,2}):([0-5]\d)\b", _clock, s)
     return s
 
 
@@ -144,60 +162,76 @@ def _role_for_speaker(sp):
 
 
 def _infer_beat_delivery(b, look_name="day", role="narrator"):
-    """Infer atmosphere & beat-matched speed/pitch tweaks so voice tone matches the scene and line."""
+    """Infer atmosphere & dynamic beat-matched pitch, speed, and intensity (scream, aura_drop, urgent, tease)."""
+    import re
     tone = str(b.get("tone") or b.get("mood") or "").lower().strip()
-    txt = str(b.get("text") or "").lower()
+    raw_txt = str(b.get("text") or "")
+    txt = raw_txt.lower()
     face = ""
     for d in (b.get("do") or []):
         if d.get("face"):
             face = str(d["face"]).lower()
-    pitch_d, speed_m = 0.0, 1.0
+    pitch_d, speed_m, edge_hz = 0.0, 1.0, 0
+    has_caps = bool(re.search(r"\b[A-Z]{3,}\b", raw_txt))
 
     # Subtle scene atmosphere baseline (midnight/rain/horror slightly more grounded; day/sunny brisker)
     lk = str(look_name or "").lower()
     if lk in ("moonlit", "rainy_twilight", "hall_night", "midnight"):
-        pitch_d -= 0.20
-        speed_m *= 0.97
+        pitch_d -= 0.15
+        speed_m *= 0.98
     elif lk in ("sakura_dusk", "golden", "dusk"):
         pitch_d -= 0.10
-        speed_m *= 0.98
+        speed_m *= 0.99
 
-    # Emotional delivery per line (`aura_drop`, `cocky`, `angry`, `panicked`, `urgent`, `seductive`)
-    if tone in ("aura_drop", "cold", "deadpan") or any(k in face for k in ("mog_", "cold", "bored", "calm")) or "..." in txt:
-        pitch_d -= 0.75 if role != "narrator" else 0.35
-        speed_m *= 0.94 if role != "narrator" else 0.96
+    # Dynamic line intensity matched to character & scene drama
+    if tone in ("aura_drop", "cold", "deadpan") or (role == "hero" and any(k in face for k in ("mog_", "cold", "bored", "calm"))):
+        pitch_d -= 0.95 if role != "narrator" else 0.45
+        speed_m *= 0.88 if role != "narrator" else 0.95
+        edge_hz = -12 if role != "narrator" else -4
+    elif tone in ("scream", "rage", "yell", "angry") or (has_caps and "!" in raw_txt) or ("!" in txt and any(w in txt for w in ("bitch", "zero", "shut", "hell", "damn", "now", "run"))):
+        # Aggressive shout: brighter raised vocal pitch + fast punch + edge strain (never muddy/low-energy)
+        pitch_d += 1.65 if role != "narrator" else 0.55
+        speed_m *= 1.12 if role != "narrator" else 1.08
+        edge_hz = 16
     elif tone in ("cocky", "smug", "flex") or any(k in face for k in ("cocky", "devious", "triumph", "fang")):
         pitch_d += 0.45 if role != "narrator" else 0.20
-        speed_m *= 1.04
-    elif tone in ("angry", "rage", "yell", "shout") or "!" in txt and any(w in txt for w in ("bitch", "shut", "zero", "hell", "damn", "now")):
-        pitch_d += 0.55 if role != "narrator" else 0.30
-        speed_m *= 1.06
-    elif tone in ("scared", "panic", "worried", "urgent") or any(k in face for k in ("scared", "shocked", "wtf", "worried", "nervous")):
-        pitch_d += 0.65 if role != "narrator" else 0.25
         speed_m *= 1.05
+        edge_hz = 5
+    elif tone in ("scared", "panic", "worried", "urgent") or any(k in face for k in ("scared", "shocked", "wtf", "worried", "nervous")):
+        pitch_d += 0.70 if role != "narrator" else 0.35
+        speed_m *= 1.10 if role != "narrator" else 1.07
+        edge_hz = 8
+    elif tone in ("hype", "action"):
+        pitch_d += 0.30
+        speed_m *= 1.08
+        edge_hz = 4
     elif tone in ("seductive", "tease", "whisper") or any(k in face for k in ("flirty", "shy_uwu", "stare_blush")):
-        pitch_d -= 0.40
-        speed_m *= 0.94
-    return round(pitch_d, 2), round(speed_m, 3)
+        pitch_d -= 0.45
+        speed_m *= 0.92
+        edge_hz = -6
+    return round(pitch_d, 2), round(speed_m, 3), int(edge_hz)
 
 
-def _edge_synth_one(text, voice_name, base_speed, out_wav, pitch_st=0.0, chest_eq=True):
-    """Synthesize via Microsoft Neural (`edge_tts`), apply close-mic chest EQ & exact pitch/speed, trim pauses."""
+def _edge_synth_one(text, voice_name, base_speed, out_wav, pitch_st=0.0, chest_eq=True, edge_hz=0, aggro=False):
+    """Synthesize via Microsoft Neural (`edge_tts`), apply expressive pitch/rate/EQ & tight trim."""
     import edge_tts
     import numpy as np
     import soundfile as sf
     import subprocess
     spoken = normalize_tts_text(text)
     tmp_mp3 = out_wav + ".raw.mp3"
-    # Keep Edge TTS rate gentle near native (+0%..+8%) so natural human intonation stays 100% intact
-    er = "%+d%%" % max(-12, min(18, round((float(base_speed) - 1.0) * 100)))
-    asyncio.run(edge_tts.Communicate(spoken, voice_name, rate=er).save(tmp_mp3))
+    er = "%+d%%" % max(-15, min(28, round((float(base_speed) - 1.0) * 100)))
+    ep = "%+dHz" % max(-30, min(35, int(round(edge_hz))))
+    vol = "+20%" if aggro else "+0%"
+    asyncio.run(edge_tts.Communicate(spoken, voice_name, rate=er, pitch=ep, volume=vol).save(tmp_mp3))
     sr = 24000
     chain = []
     if abs(float(pitch_st)) > 0.03:
         r = 2.0 ** (float(pitch_st) / 12.0)
         chain.append(f"asetrate={int(round(sr * r))},aresample={sr},atempo={1.0 / r:.5f}")
-    if chest_eq:
+    if aggro:
+        chain.append("highpass=f=90,equalizer=f=2100:t=q:w=1.1:g=4.2,equalizer=f=4200:t=q:w=1.3:g=2.4,acompressor=threshold=-22dB:ratio=4.5:attack=3:release=50")
+    elif chest_eq:
         chain.append("highpass=f=75,equalizer=f=155:t=q:w=1.2:g=2.4,equalizer=f=3400:t=q:w=1.4:g=1.6,acompressor=threshold=-20dB:ratio=2.8:attack=5:release=60")
     af = ",".join(chain) if chain else "anull"
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp_mp3, "-af", af, "-ar", str(sr), "-ac", "1", out_wav], check=True)
@@ -260,7 +294,7 @@ PROVIDERS = dict(edge=edge, kokoro=kokoro, elevenlabs=elevenlabs)
 
 def _parse_multi_voice(clip, script_text):
     """Detect optional multi-speaker lines via plan.json beats['speaker'] or inline '[speaker: ...]' tags.
-    Returns list of (speaker_role, text, pitch_delta, speed_mult) or None if single-narrator."""
+    Returns list of (speaker_role, text, pitch_delta, speed_mult, edge_hz, aggro) or None if single-narrator."""
     import re
     pp = os.path.join(clip, "plan.json")
     if os.path.exists(pp):
@@ -274,11 +308,12 @@ def _parse_multi_voice(clip, script_text):
                 tx = str(b.get("text") or "").strip()
                 if tx:
                     role = _role_for_speaker(sp)
-                    pd, sm = _infer_beat_delivery(b, look_name=look_name, role=role)
-                    if segs and segs[-1][0] == role and abs(segs[-1][2] - pd) < 0.25 and abs(segs[-1][3] - sm) < 0.04:
-                        segs[-1] = (role, segs[-1][1] + " " + tx, segs[-1][2], segs[-1][3])
+                    pd, sm, ehz = _infer_beat_delivery(b, look_name=look_name, role=role)
+                    agg = (ehz >= 12) or (str(b.get("tone") or "").lower() in ("scream", "rage", "angry", "yell"))
+                    if segs and segs[-1][0] == role and abs(segs[-1][2] - pd) < 0.25 and abs(segs[-1][3] - sm) < 0.04 and segs[-1][5] == agg:
+                        segs[-1] = (role, segs[-1][1] + " " + tx, segs[-1][2], segs[-1][3], segs[-1][4], agg)
                     else:
-                        segs.append((role, tx, pd, sm))
+                        segs.append((role, tx, pd, sm, ehz, agg))
             return segs if segs else None
     tag_pat = "|".join(sorted(_ALL_TAG_SPEAKERS))
     if re.search(rf"\[(?:{tag_pat})\s*:", script_text, re.I):
@@ -295,11 +330,12 @@ def _parse_multi_voice(clip, script_text):
             else:
                 role, tx = "narrator", p
             if tx:
-                pd, sm = _infer_beat_delivery({"text": tx}, look_name="day", role=role)
-                if segs and segs[-1][0] == role and abs(segs[-1][2] - pd) < 0.25:
-                    segs[-1] = (role, segs[-1][1] + " " + tx, segs[-1][2], segs[-1][3])
+                pd, sm, ehz = _infer_beat_delivery({"text": tx}, look_name="day", role=role)
+                agg = ehz >= 12
+                if segs and segs[-1][0] == role and abs(segs[-1][2] - pd) < 0.25 and segs[-1][5] == agg:
+                    segs[-1] = (role, segs[-1][1] + " " + tx, segs[-1][2], segs[-1][3], segs[-1][4], agg)
                 else:
-                    segs.append((role, tx, pd, sm))
+                    segs.append((role, tx, pd, sm, ehz, agg))
         return segs if segs else None
     return None
 
@@ -343,17 +379,23 @@ def make(clip, provider=None, voice=None, speed=None):
             role, seg_text = item[0], item[1]
             pd = float(item[2]) if (scene_act and len(item) > 2) else 0.0
             sm = float(item[3]) if (scene_act and len(item) > 3) else 1.0
+            ehz = int(item[4]) if (scene_act and len(item) > 4) else 0
+            agg = bool(item[5]) if (scene_act and len(item) > 5) else False
             if role == "female":
                 _kokoro_synth_one(tts, seg_text, fem_v, fem_sp * sm, tmp_seg, pitch_st=fem_st + pd,
                                   warm_eq=fem_eq, deep_seductive=fem_deep)
             elif role == "hero" or role in _OTHER_MALE_SPEAKERS:
                 off = cast_offs.get(role, {}) if role in _OTHER_MALE_SPEAKERS else {}
                 t_sp = float(off.get("speed", hero_sp)) * sm
-                t_st = hero_st + float(off.get("pitch_semitones", 0.0)) + pd
+                base_off = float(off.get("pitch_semitones", 0.0))
+                if agg and base_off < -1.0:
+                    # Keep screaming rage forceful and clear instead of sluggish bass rumble
+                    base_off = -0.8
+                t_st = hero_st + base_off + pd
                 if hero_v.startswith("edge:"):
                     ev = hero_v.split(":", 1)[1]
                     try:
-                        _edge_synth_one(seg_text, ev, t_sp, tmp_seg, pitch_st=t_st, chest_eq=True)
+                        _edge_synth_one(seg_text, ev, t_sp, tmp_seg, pitch_st=t_st, chest_eq=True, edge_hz=ehz, aggro=agg)
                     except Exception as e:
                         print("edge hero fallback -> kokoro:", e)
                         _kokoro_synth_one(tts, seg_text, "mix:am_adam:0.45,am_liam:0.35,am_michael:0.20",
@@ -361,7 +403,12 @@ def make(clip, provider=None, voice=None, speed=None):
                 else:
                     _kokoro_synth_one(tts, seg_text, hero_v, t_sp, tmp_seg, pitch_st=t_st, warm_eq=False)
             else:
-                _kokoro_synth_one(tts, seg_text, male_v, speed * sm, tmp_seg, pitch_st=male_st + pd, warm_eq=False)
+                synth_tx = seg_text
+                # Guard open-loop final preposition (e.g. "...close at") with a trailing comma so Kokoro never drops the last word
+                loop_tail = (idx == len(multi) - 1) and bool(__import__("re").search(r"\b(?:at|on|in|for|with|before|into|until|why|when)\s*[.,!]*$", seg_text.strip(), __import__("re").I))
+                if loop_tail:
+                    synth_tx = __import__("re").sub(r"[.\s]+$", "", seg_text.strip()) + ","
+                _kokoro_synth_one(tts, synth_tx, male_v, speed * sm, tmp_seg, pitch_st=male_st + pd, warm_eq=False)
             data, sr = sf.read(tmp_seg, dtype="float32")
             target_sr = sr
             # RMS normalize each speaker turn gently (~0.14) so female lines sit cleanly alongside main narrator
@@ -370,7 +417,8 @@ def make(clip, provider=None, voice=None, speed=None):
                 data = np.clip(data * (0.14 / rms), -0.95, 0.95)
             chunks.append(data)
             if idx < len(multi) - 1:
-                chunks.append(np.zeros(int(sr * 0.08), dtype=np.float32))
+                gap_s = 0.16 if role != multi[idx + 1][0] else 0.10
+                chunks.append(np.zeros(int(sr * gap_s), dtype=np.float32))
         if os.path.exists(tmp_seg):
             os.remove(tmp_seg)
         path = os.path.join(out_dir, "vo_raw.wav")
