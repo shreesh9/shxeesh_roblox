@@ -138,3 +138,79 @@ def place(model_id, loc=(0, 0, 0), yaw=0, scale=1.0, shadows=True, tint=(1, 1, 1
 
 def size(model_id):
     return load(model_id)[1]["size_studs"]
+
+
+_aaa_cache = {}
+STUD_PER_METER = 3.5714
+
+
+def load_aaa(asset_id):
+    """Import a CC0 Poly Haven glTF/glb asset once per scene and cache prototype (mesh, materials) + local bounds."""
+    if asset_id in _aaa_cache:
+        return _aaa_cache[asset_id]
+    gltf_path = os.path.join(ROOT, "assets", "aaa_glb", asset_id, f"{asset_id}.gltf")
+    if not os.path.exists(gltf_path):
+        raise FileNotFoundError(f"Missing AAA glTF asset: {gltf_path}")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=gltf_path)
+    new_objs = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new_objs if o.type == "MESH"]
+    # Collect mesh datas and compute combined meter bounding box
+    from mathutils import Vector
+    mins = Vector((1e9, 1e9, 1e9))
+    maxs = Vector((-1e9, -1e9, -1e9))
+    proto_meshes = []
+    for o in meshes:
+        mw = o.matrix_world.copy()
+        me = o.data
+        # Bake object transform into a copy of the mesh in Z-up meter space so placements share clean origin
+        me_copy = me.copy()
+        me_copy.transform(mw)
+        me_copy.update()
+        for v in me_copy.vertices:
+            for k in range(3):
+                mins[k] = min(mins[k], v.co[k])
+                maxs[k] = max(maxs[k], v.co[k])
+        proto_meshes.append(me_copy)
+    # Remove temporary imported hierarchy objects (keep cached clean meshes + materials)
+    for o in new_objs:
+        bpy.data.objects.remove(o, do_unlink=True)
+    cx = 0.5 * (mins.x + maxs.x)
+    cy = 0.5 * (mins.y + maxs.y)
+    z0 = mins.z
+    for me in proto_meshes:
+        for v in me.vertices:
+            v.co.x = (v.co.x - cx) * STUD_PER_METER
+            v.co.y = (v.co.y - cy) * STUD_PER_METER
+            v.co.z = (v.co.z - z0) * STUD_PER_METER
+        me.update()
+    size_studs = (
+        round((maxs.x - mins.x) * STUD_PER_METER, 3),
+        round((maxs.y - mins.y) * STUD_PER_METER, 3),
+        round((maxs.z - mins.z) * STUD_PER_METER, 3),
+    )
+    _aaa_cache[asset_id] = (proto_meshes, size_studs)
+    return _aaa_cache[asset_id]
+
+
+def place_aaa(asset_id, loc=(0, 0, 0), yaw=0, scale=1.0, shadows=True, name_prefix="aaa"):
+    """Place a grounded PBR CC0 Poly Haven glTF asset at `loc` (in studs), centered on X/Y with base on loc[2]."""
+    proto_meshes, _ = load_aaa(asset_id)
+    root = bpy.data.objects.new(f"{name_prefix}_{asset_id}", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = loc
+    root.rotation_euler = (0, 0, math.radians(yaw))
+    if isinstance(scale, (int, float)):
+        root.scale = (scale, scale, scale)
+    else:
+        root.scale = tuple(scale)
+    for idx, me in enumerate(proto_meshes):
+        ob = bpy.data.objects.new(f"{name_prefix}_{asset_id}_{idx}", me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.parent = root
+        if not shadows:
+            try:
+                ob.visible_shadow = False
+            except Exception:
+                pass
+    return root

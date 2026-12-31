@@ -122,14 +122,17 @@ def head_material(name, face_path, color):
 
 def accessory_material(name, tex_path, tint, acc_name=""):
     low = (acc_name or name or "").lower()
-    is_hair = ("hair" in low) or (tex_path and "acc_hair" in tex_path.lower())
-    is_metal = any(k in low for k in ("chain", "buckle", "crown", "armor", "metal", "ring", "sword", "shield", "star"))
+    is_hair = ("hair" in low) or ("buns" in low) or ("pigtail" in low) or (tex_path and "acc_hair" in tex_path.lower())
+    is_metal = any(k in low for k in ("chain", "buckle", "crown", "armor", "metal", "ring", "sword", "shield", "star", "clip", "choker", "pendant", "glasses"))
+    is_leather = any(k in low for k in ("belt", "boot", "shoe", "strap", "phone", "headphone"))
     if is_hair:
-        mat, nt, bsdf = _principled(name, roughness=0.28, spec=0.72, coat=0.42, sheen=0.24)
+        mat, nt, bsdf = _principled(name, roughness=0.38, spec=0.48, coat=0.08, sheen=0.22)
     elif is_metal:
-        mat, nt, bsdf = _principled(name, roughness=0.24, spec=0.76, metallic=0.76, coat=0.30)
+        mat, nt, bsdf = _principled(name, roughness=0.18, spec=0.85, metallic=0.92, coat=0.45)
+    elif is_leather:
+        mat, nt, bsdf = _principled(name, roughness=0.36, spec=0.58, coat=0.16, sheen=0.12)
     else:
-        mat, nt, bsdf = _principled(name, roughness=0.52, spec=0.42, sheen=0.28)
+        mat, nt, bsdf = _principled(name, roughness=0.58, spec=0.36, sheen=0.30)
     tint = lin(tint)
     base_col = None
     if tex_path:
@@ -144,6 +147,22 @@ def accessory_material(name, tex_path, tint, acc_name=""):
             base_col = mul.outputs[2]
         else:
             base_col = tex.outputs["Color"]
+
+        # Optional high-detail normal & roughness maps generated beside tex_path (<stem>_nrm.png / _rough.png)
+        stem, ext = os.path.splitext(tex_path)
+        nrm_path = stem + "_nrm" + ext
+        if os.path.exists(nrm_path):
+            ntex = _tex_node(nt, nrm_path)
+            ntex.image.colorspace_settings.name = "Non-Color"
+            nmap = nt.nodes.new("ShaderNodeNormalMap")
+            nmap.inputs["Strength"].default_value = 0.85
+            nt.links.new(ntex.outputs["Color"], nmap.inputs["Color"])
+            nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+        rgh_path = stem + "_rough" + ext
+        if os.path.exists(rgh_path):
+            rtex = _tex_node(nt, rgh_path)
+            rtex.image.colorspace_settings.name = "Non-Color"
+            nt.links.new(rtex.outputs["Color"], bsdf.inputs["Roughness"])
     else:
         base_col = (tint[0], tint[1], tint[2], 1)
 
@@ -234,11 +253,27 @@ def import_avatar(avatar_dir, name=None):
             ob.location = conv(p["center"]) - conv(p["pivot"])
         parts[pname], joints[pname] = ob, joint
 
+    hair_piv = _empty(name + "_hair_piv", col, 0.2)
+    hair_piv.parent = parts["Head"]
+    hair_piv.location = (0.0, 0.0, 0.35)
+    hair_objs = []
     for a in data["accessories"]:
         tex = os.path.join(avatar_dir, a["texture"]) if a["texture"] else None
-        mat = accessory_material("%s_acc_%s" % (name, a["id"]), tex, a["tint"], acc_name=a.get("name", ""))
-        ob = make_mesh("%s_%s" % (name, a["name"]), a, mat, col)
-        ob.parent = parts[a["part"]]
+        aname = a.get("name", "")
+        mat = accessory_material("%s_acc_%s" % (name, a["id"]), tex, a["tint"], acc_name=aname)
+        ob = make_mesh("%s_%s" % (name, aname), a, mat, col)
+        alow = aname.lower()
+        is_h = (a.get("part") == "Head") and (
+            "hair" in alow or "buns" in alow or "pigtail" in alow or "bow" in alow or "clip" in alow
+            or (a.get("texture") or "").lower().startswith("acc_hair")
+        )
+        if is_h:
+            ob.parent = hair_piv
+            ob.location = (0.0, 0.0, -0.35)
+            hair_objs.append(ob)
+        else:
+            ob.parent = parts[a["part"]]
 
-    return dict(root=root, joints=joints, parts=parts, collection=col, height=data.get("height", 1.0),
-                type=data.get("rig", "R6"), root_part=data.get("root_part", "Torso"), data=data)
+    return dict(root=root, joints=joints, parts=parts, collection=col, hair_piv=hair_piv, hair_objs=hair_objs,
+                height=data.get("height", 1.0), type=data.get("rig", "R6"), root_part=data.get("root_part", "Torso"),
+                data=data)

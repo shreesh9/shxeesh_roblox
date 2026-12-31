@@ -134,15 +134,17 @@ FACE_ALIASES = {
 }
 
 
-def set_face(rig, fname):
+def set_face(rig, fname, avatar_name=""):
     if not fname or fname in ("neutral", "idle"):
         return
     key = fname if os.path.exists(os.path.join(FACES, fname + ".png")) else FACE_ALIASES.get(fname, fname)
-    p = os.path.join(FACES, key + ".png")
+    p_av = os.path.join(FACES, f"{avatar_name}_{key}.png") if avatar_name else ""
+    p = p_av if (p_av and os.path.exists(p_av)) else os.path.join(FACES, key + ".png")
     if not os.path.exists(p):
         print("no face", p)
         return
-    img = face_imgs.setdefault(key, bpy.data.images.load(p, check_existing=True))
+    cache_k = f"{avatar_name}:{key}" if avatar_name else key
+    img = face_imgs.setdefault(cache_k, bpy.data.images.load(p, check_existing=True))
     for slot in rig["parts"]["Head"].material_slots:
         for n in slot.material.node_tree.nodes:
             if n.type == "TEX_IMAGE":
@@ -162,7 +164,7 @@ def build(name, st, loc=(0, 0)):
             continue
         j.rotation_mode = ORDER.get(part, "XYZ")
         j.rotation_euler = e
-    set_face(rig, st.get("face"))
+    set_face(rig, st.get("face"), st.get("avatar", ""))
     for ob in rig["collection"].objects:
         if ob.type == "MESH" and ob.name.endswith("_Head"):
             for poly in ob.data.polygons:

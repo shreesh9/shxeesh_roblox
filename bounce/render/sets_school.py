@@ -439,18 +439,21 @@ def bedroom(rng, lk):
         fr.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)
         out += fr.build()
         wb = Batch("window")
-        win_col, win_emit = ("#5c7ac8", 1.15) if is_night else ("#ffe7c4", 1.75)
+        win_col, win_emit = ("#46589e", 0.72) if is_night else ("#ffd6a4", 0.85)
         wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", win_col, win_emit))
         wb.box((7.0, -Y + 0.35, 5.6), (5.4, 0.2, 0.25), trim)
         wb.box((7.0, -Y + 0.35, 5.6), (0.25, 0.2, 4.8), trim)
-        curtain_m = mat("curtain", "#9e4756", 0.85)
-        wb.box((4.1, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), curtain_m)
-        wb.box((9.9, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), curtain_m)
+        wb.box((7.0, -Y + 0.35, 4.4), (5.2, 0.18, 0.20), trim)
+        wb.box((7.0, -Y + 0.35, 6.8), (5.2, 0.18, 0.20), trim)
+        curtain_m = mat("curtain", "#853848", 0.88)
+        wb.box((4.1, -Y + 0.5, 5.4), (1.1, 0.4, 6.0), curtain_m)
+        wb.box((9.9, -Y + 0.5, 5.4), (1.1, 0.4, 6.0), curtain_m)
+        wb.box((7.0, -Y + 0.55, 8.2), (6.6, 0.35, 0.45), curtain_m)
         # Warm glowing fairy-light orbs strung softly along back wall for shallow-DOF cinema bokeh
         fairy_m = emit_mat("bed_fairy", "#ffd384", 5.8)
-        for fk in range(9):
-            fx = -10.5 + fk * 2.6
-            fz = 6.8 - 0.50 * abs(math.sin(fk * 0.7))
+        for fk in range(11):
+            fx = -10.8 + fk * 2.15
+            fz = 7.2 - 0.55 * abs(math.sin(fk * 0.7))
             wb.cone((fx, -Y + 0.6, fz), 0.16, 0.16, 0.16, fairy_m, sides=10)
         # Framed wall prints with warm wood borders instead of bare flat squares
         for pk, px in enumerate((-9.2, -5.0)):
@@ -460,35 +463,19 @@ def bedroom(rng, lk):
         out += wb.build()
         return out
 
-    def left():                                  # x = -X: bed + framed wall prints
-        bb = Batch("bed")
-        bb.box((-X + 3.4, -3.0, 0.9), (6.4, 10.5, 1.8), mat("bed_frame", "#6b4226", 0.45))
-        bb.box((-X + 3.4, -3.0, 2.1), (6.0, 10.0, 0.8), mat("mattress", "#faf8f4", 0.75))
-        bb.box((-X + 3.4, -1.6, 2.6), (6.2, 7.4, 0.3), mat("blanket", "#3b6998", 0.82))
-        bb.box((-X + 3.4, -7.0, 2.8), (4.0, 1.6, 0.8), mat("pillow", "#fff8eb", 0.85))
-        bb.box((-X + 0.4, -3.0, 2.8), (0.5, 10.6, 5.6), mat("headboard", "#6b4226", 0.48))
+    def left():                                  # x = -X: wall art (AAA GothicBed + Nightstand placed via aaa_world)
+        bb = Batch("bed_art")
         for k in range(3):
             bb.box((-X + 0.12, 3.0 + k * 2.6, 7.0), (0.14, 2.2, 2.8), mat("art_fr", "#6b4226", 0.45))
             bb.box((-X + 0.20, 3.0 + k * 2.6, 7.0), (0.08, 1.8, 2.4), pcols[(k + 2) % len(pcols)])
         return bb.build()
 
-    def right():                                 # x = +X: desk, glowing lamp, potted plant, warm framed art
-        out = [place("bookshelf", (X - 1.4, -6.5, 0.0), yaw=-90, scale=0.9)]
-        db = Batch("desk")
-        wood = mat("desk_wood", "#b87a46", 0.42)
-        db.box((X - 1.8, 2.5, 3.0), (3.2, 6.0, 0.3), wood)
-        for dy in (-0.3, 5.3):
-            db.box((X - 1.8, dy, 1.45), (3.0, 0.3, 2.9), wood)
-        db.box((X - 1.6, 1.0, 3.9), (1.2, 1.6, 1.4), mat("monitor", "#1c222d", 0.32))
-        db.box((X - 2.0, 1.0, 3.9), (0.05, 1.4, 1.1), emit_mat("screen", "#66c7ff", 1.4))
-        db.box((X - 1.8, 4.3, 3.35), (0.45, 0.45, 0.40), mat("lamp_base", "#b48a3e", 0.25))
-        db.cone((X - 1.8, 4.3, 3.65), 0.55, 0.35, 0.65, emit_mat("lamp_shade", "#ffdc9a", 3.6), sides=16)
+    def right():                                 # x = +X: wall art (AAA desk/laptop/chair/cabinet placed via aaa_world)
+        db = Batch("desk_art")
         for k in range(3):
             db.box((X - 0.12, -1.0 + k * 3.0, 7.0), (0.14, 2.4, 3.0), mat("art_fr2", "#6b4226", 0.45))
             db.box((X - 0.20, -1.0 + k * 3.0, 7.0), (0.08, 2.0, 2.6), pcols[k % len(pcols)])
-        out += db.build()
-        point((X - 2.1, 4.3, 4.7), "#ffca7a", 240.0 if is_night else 140.0, 0.55)
-        return out
+        return db.build()
 
     wall("room_back", (0, -Y - 0.25), (2 * X, 0.5), (0, -Y, 0), (0, 1, 0), back)
     def front():                                 # y = +Y: paneled oak door + glowing crack
@@ -506,18 +493,16 @@ def bedroom(rng, lk):
     rb.cone((0.0, -2.0, 0.0), 4.8, 4.8, 0.05, mat("rug", "#b8948a", 0.94), sides=32)
     rb.cone((0.0, -2.0, 0.0), 3.6, 3.6, 0.07, mat("rug2", "#f2ebe0", 0.94), sides=32)
     rb.build(shadows=False)
-    # Sleek walnut storage bench & potted plant tucked flush on the back/side corners (never blocking foreground!)
-    acc = Batch("room_accents")
-    acc.box((-9.8, 6.2, 0.9), (2.4, 2.2, 1.8), mat("plant_pot", "#d9d2c5", 0.65))
-    acc.cone((-9.8, 6.2, 1.85), 0.7, 1.2, 1.8, mat("plant_leaf", "#4d7c4f", 0.72), sides=12)
-    acc.cone((-9.8, 6.2, 3.1), 1.0, 0.2, 1.3, mat("plant_leaf2", "#629460", 0.72), sides=12)
-    acc.build()
+    # Luxury AAA CC0 PBR Bedroom Furniture (GothicBed_01, ClassicNightstand_01, laptop, sofa, botanicals)
+    import aaa_world as _aaa
+    _aaa.upgrade_bedroom_aaa(X, Y, is_night, lights)
     C = Batch("room_ceiling")
     C.box((0, 0, H + 0.2), (2 * X + 40, 2 * Y + 40, 0.4), mat("ceiling", "#e8e3da" if not is_night else "#212736", 0.8))
     C.cone((0.0, 0.0, H - 0.15), 0.55, 0.42, 0.20, emit_mat("ceil_lamp", "#ffe6ba", 1.8 if not is_night else 0.45), sides=16)
     cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
-    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 900.0 * lights, "#fff0db" if not is_night else "#7d9cff", shadow=True, square=True)
-    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 520.0 * (0.45 if is_night else 1.0), "#ffdfb8" if not is_night else "#6c8ce0", shadow=False, rot=(math.radians(90), 0, 0))
+    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 340.0 * lights, "#ffe9ce" if not is_night else "#7d9cff", shadow=True, square=True)
+    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 190.0 * (0.45 if is_night else 1.0), "#ffdfb8" if not is_night else "#6c8ce0", shadow=False, rot=(math.radians(90), 0, 0))
+    point((0.0, -Y + 2.5, 7.6), "#ffcf86", 120.0 * lights, 0.8)
 
 
 # ------------------------------------------------------------------ park
@@ -552,50 +537,10 @@ def park(rng, lk):
             G.cone((x + rng.uniform(-2.6, 2.6), y + rng.uniform(-0.8, 0.8), 0.35), 0.35, 0.0, 0.5,
                    rng.choice(beds), 6)
     G.build()
-    place("playground", (2.0, -40.0, 0.0), yaw=0, scale=0.42)
     for x in (-22.0, -6.0, 10.0, 34.0):
         place("park_bench", (x, -4.6, 0.0), yaw=180, occ=True)
-    for x in (-18.0, 18.0):
-        place("bin", (x + 3.0, -4.5, 0.0), yaw=0, occ=True)
-    # Cozy neighborhood corner shopfront pavilion behind the park (HOSHI-style striped awning + glowing glass!)
-    shop = Batch("park_cafe")
-    shop_wall = plaster_wall_mat("cafe_wall", tint="#f5efe6", tint_mix=0.55)
-    shop_wood = wood_floor_mat("cafe_wood", tile=4.0, tint="#b57444", tint_mix=0.25)
-    shop_roof = roof_shingle_mat("cafe_roof", tint="#384056", tint_mix=0.55)
-    shop_trim = mat("cafe_trim", "#ffffff", 0.50)
-    shop_glass = emit_mat("cafe_glass", "#ffe8b6", 2.2)
-    awn_r = mat("awn_red", "#e1473d", 0.72)
-    awn_w = mat("awn_cream", "#fbf5eb", 0.72)
-    sx, sy = -18.0, -24.0
-    shop.box((sx, sy, 0.25), (17.0, 12.0, 0.5), concrete_mat("cafe_step"))
-    shop.box((sx, sy - 0.8, 4.4), (15.0, 9.6, 8.2), shop_wall)
-    shop.box((sx, sy + 4.3, 0.45), (15.6, 2.2, 0.25), shop_wood)
-    shop.cone((sx, sy - 0.8, 8.5), 11.5, 0.0, 4.2, shop_roof, 4, math.radians(45))
-    shop.box((sx, sy + 4.0, 8.6), (16.4, 2.0, 0.45), shop_trim)
-    # Glowing shop display window + doorway + pillars
-    shop.box((sx - 2.6, sy + 4.1, 3.6), (7.6, 0.4, 4.8), shop_wood)
-    shop.box((sx - 2.6, sy + 4.22, 3.6), (6.8, 0.16, 4.0), shop_glass)
-    shop.box((sx + 3.6, sy + 4.1, 3.0), (3.4, 0.4, 5.8), shop_wood)
-    shop.box((sx + 3.6, sy + 4.22, 3.0), (2.6, 0.16, 5.0), shop_glass)
-    for k in range(8):
-        ax = sx - 5.6 + k * 1.6
-        shop.box((ax, sy + 5.1, 6.2), (1.55, 2.6, 0.22), awn_r if k % 2 == 0 else awn_w, yaw=0)
-    # Hanging glowing Japanese lanterns + signboard
-    shop.box((sx, sy + 4.6, 7.6), (9.0, 0.35, 1.5), mat("cafe_sign", "#b9382e", 0.5))
-    for lx in (sx - 6.4, sx + 6.4):
-        shop.cone((lx, sy + 5.6, 5.2), 0.45, 0.45, 0.9, emit_mat("lantern_em", "#ffb86c", 3.6), sides=12)
-    shop.build()
-    text(_brand("pizza_shop_name", "SHREESH CAFE"), (sx, sy + 4.85, 7.6), 0.85, "#fff8e6", rot=(math.radians(90), 0, math.radians(180)))
-    point((sx, sy + 6.2, 4.8), "#ffd699", energy=220.0, radius=0.8)
-    place("vending", (sx + 9.2, sy + 4.5, 0.25), yaw=0, scale=0.85, occ=True)
-    for (x, y) in ((-16.0, 16.0), (14.0, 18.0), (40.0, 14.0)):
-        place("picnic", (x, y, 0.0), yaw=rng.uniform(-20, 20), occ=True)
-    for x in (-40.0, -8.0, 22.0, 52.0):
-        place("lamp", (x, 4.2, 0.1), yaw=0, scale=0.9, occ=True)
-        place("lamp", (x + 16, -4.2, 0.1), yaw=180, scale=0.9, occ=True)
-        if lk.get("name") in ("sakura_dusk", "rainy_twilight", "night", "golden", "dusk"):
-            point((x, 4.2, 8.8), "#ffe0a6", energy=160.0, radius=0.6)
-            point((x + 16, -4.2, 8.8), "#ffe0a6", energy=160.0, radius=0.6)
+    import aaa_world as _aaa
+    _aaa.upgrade_park_aaa(lk)
     wind_kind = lk.get("wind")
     tree_styles = (
         ("sakura", "sakura", "autumn") if wind_kind == "sakura"
@@ -617,8 +562,10 @@ def park(rng, lk):
         organic_tree(T, x, y, rng.uniform(1.1, 1.75), rng.choice(tree_styles), rng)
     for i in range(105):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(100, 290)
+        r = rng.uniform(100, 260)
         organic_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.85, 3.1), rng.choice(tree_styles), rng)
+    S.distant_mountains(T, bool(lk.get("night")), lk)
+    S.lantern_string(T, (-12.0, -16.0, 8.2), (16.0, -16.0, 8.2), count=11, sag=1.2)
     # Soft foreground grass & clover tufts along path edges (depth framing)
     tuft_m = leaf_card_mat("pk_grass_tuft", "leaf_cluster_green.png", emit_tint=0.05)
     for i in range(36):
@@ -778,21 +725,14 @@ def school_front(rng, lk):
                      rng.choice(tree_styles), rng)
     for i in range(110):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(130, 310)
+        r = rng.uniform(130, 270)
         organic_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.85, 3.0), rng.choice(tree_styles), rng)
+    S.distant_mountains(T, bool(lk.get("night")), lk)
+    S.lantern_string(T, (-24.0, -25.0, 9.5), (-9.0, -27.5, 11.2), count=7, sag=0.9)
+    S.lantern_string(T, (9.0, -27.5, 11.2), (24.0, -25.0, 9.5), count=7, sag=0.9)
     T.build()
-    for i, x in enumerate((-130.0, -75.0, -20.0, 35.0, 90.0, 145.0)):
-        place(M["houses"][i % 3], (x, 82.0, 0), yaw=180, scale=1.0)
-    for x in (-62.0, -36.0, 40.0, 66.0):
-        place("lamp", (x, 4.4, 0.18), yaw=180, scale=0.9, occ=True)
-    place("bin", (-30.0, 4.0, 0.16), occ=True)
-    bs = Batch("busstop")                                 # bus stop: pole + sign + bench
-    bs.box((12.0, -3.8, 4.0), (0.2, 0.2, 8.0), mat("pole2", "#94a3b8", 0.3))
-    bs.box((12.0, -3.8, 7.4), (1.6, 0.1, 1.2), mat("busstop", "#facc15", 0.5))
-    bs.build()
-    place("park_bench", (30.0, 3.9, 0.16), yaw=180, occ=True)
-    for x in (-40.0, 70.0):
-        place("mailbox", (x, 4.2, 0.16), yaw=180, occ=True)
+    import aaa_world as _aaa
+    _aaa.upgrade_school_front_aaa(lk)
 
 
 def school_bus(loc=(0, 0, 0), yaw=0.0):

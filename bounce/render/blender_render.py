@@ -70,8 +70,8 @@ ee.taa_render_samples = SAMPLES
 final = QUALITY == "final"
 for attr, val in (("use_shadows", True), ("use_raytracing", True), ("shadow_ray_count", 2),
                   ("shadow_step_count", 10 if final else 8), ("use_fast_gi", True),
-                  ("fast_gi_distance", 12.0), ("shadow_resolution_scale", 1.0 if final else 0.75),
-                  ("bokeh_max_size", 70.0), ("gi_diffuse_bounces", 2)):
+                  ("fast_gi_distance", 16.0), ("shadow_resolution_scale", 1.0 if final else 0.75),
+                  ("bokeh_max_size", 110.0), ("gi_diffuse_bounces", 2)):
     try:
         setattr(ee, attr, val)
     except Exception:
@@ -427,17 +427,22 @@ FACE_ALIASES = {
     "evil": "devious", "scream": "excited_yell", "terror": "scared",
     "sleep": "tired", "scowl": "furious_scowl", "smirk": "devious",
     "money": "triumph", "cringe": "pain", "worried": "worried_plead",
+    "tongue_out": "chaotic_blep", "freaky": "chaotic_blep", "fang_grin": "devious",
 }
 
 
-def face_image(fname):
+def face_image(fname, avatar_name=""):
     if not fname or fname in ("neutral", "idle"):
         return None
-    if fname not in face_imgs:
-        key = fname if os.path.exists(os.path.join(FACES, fname + ".png")) else FACE_ALIASES.get(fname, fname)
-        p = os.path.join(FACES, key + ".png")
-        face_imgs[fname] = bpy.data.images.load(p, check_existing=True) if os.path.exists(p) else None
-    return face_imgs[fname]
+    cache_key = f"{avatar_name}:{fname}" if avatar_name else fname
+    if cache_key not in face_imgs:
+        resolved = fname if os.path.exists(os.path.join(FACES, fname + ".png")) else FACE_ALIASES.get(fname, fname)
+        # Prefer character-specific eye-colored variant `<avatar>_<expr>.png` if present
+        p_av = os.path.join(FACES, f"{avatar_name}_{resolved}.png") if avatar_name else ""
+        p_def = os.path.join(FACES, resolved + ".png")
+        p = p_av if (p_av and os.path.exists(p_av)) else p_def
+        face_imgs[cache_key] = bpy.data.images.load(p, check_existing=True) if os.path.exists(p) else None
+    return face_imgs[cache_key]
 
 
 # ------------------------------------------------------------------ compositor: bloom + grade
@@ -637,7 +642,29 @@ def _apply_frame(scn, *_):
         fn = st.get("face")
         if name in face_nodes:
             node, orig = face_nodes[name]
-            node.image = (face_image(fn) if fn else None) or orig   # None = the avatar's own face
+            av_n = data["actors"].get(name, name)
+            node.image = (face_image(fn, av_n) if fn else None) or orig   # None = the avatar's own face
+        # Dynamic 3D hair physics: secondary velocity-lag sway + wind flutter on hair pivot
+        hpiv = rigs[name].get("hair_piv")
+        if hpiv is not None and vis:
+            prev_fr = frames[max(0, i - 1)]
+            pst = prev_fr["actors"].get(name, st)
+            fps_v = float(data.get("fps", 24.0))
+            dx = (st["loc"][0] - pst["loc"][0]) * fps_v
+            dy = (st["loc"][1] - pst["loc"][1]) * fps_v
+            dz = (st["loc"][2] - pst["loc"][2]) * fps_v
+            yaw_r = math.radians(st.get("yaw", 0.0))
+            # Transform horizontal velocity into character local space so moving forward tilts hair back
+            fwd_v = -dx * math.sin(yaw_r) + dy * math.cos(yaw_r)
+            lat_v = dx * math.cos(yaw_r) + dy * math.sin(yaw_r)
+            d_yaw = ((st.get("yaw", 0.0) - pst.get("yaw", 0.0) + 180.0) % 360.0 - 180.0) * fps_v
+            phase = sum(ord(c) for c in name) * 0.7
+            w_p = 1.6 * math.sin(t_now * 2.7 + phase) + 0.8 * math.cos(t_now * 4.3 + phase)
+            w_r = 1.4 * math.cos(t_now * 2.2 + phase)
+            rx = max(-14.0, min(14.0, fwd_v * 0.45 - dz * 1.1 + w_p))
+            ry = max(-11.0, min(11.0, -lat_v * 0.38 + w_r))
+            rz = max(-16.0, min(16.0, -d_yaw * 0.045 + 0.9 * math.sin(t_now * 1.9 + phase)))
+            hpiv.rotation_euler = (math.radians(rx), math.radians(ry), math.radians(rz))
     bsets.update_effects(scn.frame_current, data, fr)
     bsets.update_cutaways(fr["cam"]["pos"], fr["cam"].get("target"))
     bsets.apply_shot_hides(fr.get("cut", 0), (scn.frame_current - 1) / data["fps"])   # per shot, never mid-shot

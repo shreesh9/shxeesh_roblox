@@ -1,0 +1,9 @@
+{
+  "use": "downtown Shreesh town plaza: urban facades, coffee cart, outdoor tables, streetlights, hangout",
+  "look": "sakura_dusk",
+  "surface": "concrete",
+  "ambience": ["amb_street", 28],
+  "stage": [-18, -12, 18, 12],
+  "lanes": [[-45, -8, 45, -8], [-45, 8, 45, 8]],
+  "spots": [[-12, 6, 160], [12, -5, -20]]
+}

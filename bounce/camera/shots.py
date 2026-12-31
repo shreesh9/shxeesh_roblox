@@ -529,11 +529,11 @@ def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, mov
     if not 1.0 <= dist - so <= 4.5:
         print("shots.ots WARNING: camera %.1f studs behind %s's head (wants 1.5-2.5); adjust size/fov"
               % (dist - so, over.name))
-    hz = (bo["top"] - 1.6) if height is None else height                # shoulder height (~4 studs standing)
-    pos = (over_head[0] + d[0] * back - lat[0] * sgn * 0.9, over_head[1] + d[1] * back - lat[1] * sgn * 0.9, hz)
+    hz = (bo["top"] - 1.15) if height is None else height                # upper-shoulder / ear height for clear 9:16 OTS
+    pos = (over_head[0] + d[0] * back - lat[0] * sgn * 1.85, over_head[1] + d[1] * back - lat[1] * sgn * 1.85, hz)
     dist, caz, el = _orbit_of(pos, hs)
     v = dict(tx=hs[0], ty=hs[1], tz=hs[2], dist=dist, az=caz, el=el, fov=fov, roll=0.0,
-             sx=-(-0.17 * sgn) * ASPECT, sy=0.40 - 0.5)
+             sx=(0.14 * sgn) * ASPECT, sy=0.40 - 0.5)
     return _cut(S, t, v, subject, "ots", move, amount, drift, fg=over, **kw)
 
 

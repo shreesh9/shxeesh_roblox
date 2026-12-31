@@ -44,6 +44,8 @@ def write(path, a, sr):
     w.writeframes((np.clip(a, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
 
 
+_acfg = settings.load().get("audio") or {}
+_intro_sec = float(_acfg.get("intro_music_hook_sec", 0.0))
 a = read(raw, SR)
 a = N.tidy(a, SR, maxp)
 d0 = len(a) / SR
@@ -54,13 +56,19 @@ out48 = os.path.join(A, "vo.wav")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tight, "-filter:a", "atempo=%.4f" % speed, "-ar", "48000",
                 "-ac", "1", out48], check=True)
 a = read(out48, SR)
+if _intro_sec > 0.01:
+    lead = np.zeros(int(round(_intro_sec * SR)), dtype=np.float32)
+    a = np.concatenate([lead, a])
+    write(out48, a, SR)
 dur = len(a) / SR
 raw_txt = open(script, encoding="utf8").read()
 clean_txt = re.sub(r"\[[a-zA-Z0-9_]+\s*:\s*(.*?)\]", r"\1", raw_txt, flags=re.DOTALL)
 toks = clean_txt.split()
 align = N.aligner()
-T = align(a, toks)
-T = N.fill(T, toks, dur)
+T = align(a[int(round(_intro_sec * SR)):] if _intro_sec > 0.01 else a, toks)
+T = N.fill(T, toks, len(a) / SR - _intro_sec)
+if _intro_sec > 0.01:
+    T = [(s + _intro_sec, e + _intro_sec) for s, e in T]
 json.dump(dict(words=toks, times=[[round(s, 3), round(e, 3)] for s, e in T], duration=round(dur, 3)),
           open(os.path.join(clip, "timings.json"), "w"), indent=0)
 miss = sum(1 for x in align(a, toks) if x is None)

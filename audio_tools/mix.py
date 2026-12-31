@@ -251,18 +251,41 @@ for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json
     f = min(int(0.15 * SR), len(seg) // 2)
     seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
     amb[i0:i1] += seg
-# duck the music smoothly under voice; strong 70% presence without drowning speech
-e = smooth(np.abs(vo), int(0.18 * SR))
-_duck_amt = float(_acfg.get("music_duck", 0.20))
-duck = 1 - _duck_amt * np.clip(e / (e.max() * 0.25 + 1e-9), 0, 1)
+# Dynamic dialogue-reactive music curve:
+#   - 0.0s -> intro_hook_sec (1.0s): music punches in immediately (zero slow fade!) + subtle beat drop right at 1.0s
+#   - Active speech: smoothly ducks (~45-60% energy, deeper on quiet/soft speech), swells up (~120%) in pauses & aura payoffs
+#   - Seamless loop: ends smoothly matching intro energy without harsh silence cut
+_intro_hook = float(_acfg.get("intro_music_hook_sec", 0.0))
+_dynamic_curve = bool(_acfg.get("dynamic_music_curve", True))
+e = smooth(np.abs(vo), int(0.14 * SR))
+_speech_gate = np.clip(e / (e.max() * 0.22 + 1e-9), 0.0, 1.0)
+_duck_amt = float(_acfg.get("music_duck", 0.38 if _dynamic_curve else 0.20))
+_pause_swell = 1.24 if _dynamic_curve else 1.0
+duck = _pause_swell * (1.0 - _speech_gate) + (1.0 - _duck_amt) * _speech_gate
+if _intro_hook > 0.05:
+    ih = min(n, int(round(_intro_hook * SR)))
+    duck[:ih] = np.maximum(duck[:ih], 1.32)
+    # Place clean beat-drop sub-hit right at intro_hook boundary if not already scheduled nearby
+    has_drop = any(abs(float(ev[0]) - _intro_hook) < 0.30 for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []))
+    if not has_drop:
+        drop_sig = sample("cinematic_slam", _intro_hook)
+        if drop_sig is None:
+            drop_sig = SFX["thud"]()
+        if drop_sig is not None:
+            drop_sig = drop_sig / (np.abs(drop_sig).max() + 1e-9) * 0.55 * K_SFX
+            i0 = max(0, ih - int(0.03 * SR))
+            m = min(len(drop_sig), n - i0)
+            if m > 0:
+                sfx[i0:i0 + m] += drop_sig[:m]
 _mdb = float(os.environ.get("MUSIC_DB", _acfg.get("music_db", 4.0)))
-music *= 10 ** ((vr - _mdb - rms(music)) / 20); music *= duck
-_mfi = int(float(_acfg.get("music_fade_in_sec", 0.8)) * SR)
-_mfo = int(float(_acfg.get("music_fade_out_sec", 0.8)) * SR)
+music *= 10 ** ((vr - _mdb - rms(music)) / 20)
+music *= duck
+_mfi = int(float(0.04 if _intro_hook > 0.05 else _acfg.get("music_fade_in_sec", 0.8)) * SR)
+_mfo = int(float(0.08 if bool(_acfg.get("seamless_audio_loop", True)) else _acfg.get("music_fade_out_sec", 0.8)) * SR)
 if _mfi > 0 and len(music) > _mfi:
-    music[:_mfi] *= np.linspace(0, 1, _mfi)
+    music[:_mfi] *= np.linspace(0.35 if _intro_hook > 0.05 else 0.0, 1.0, _mfi)
 if _mfo > 0 and len(music) > _mfo:
-    music[-_mfo:] *= np.linspace(1, 0, _mfo)
+    music[-_mfo:] *= np.linspace(1.0, 0.35 if bool(_acfg.get("seamless_audio_loop", True)) else 0.0, _mfo)
 for c0, c1 in cuts:
     i0, i1 = int(c0 * SR), int(c1 * SR)
     if i1 > i0:

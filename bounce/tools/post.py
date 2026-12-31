@@ -751,6 +751,24 @@ def _codec_args():
     return ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "17", "-preset", "medium"]
 
 
+def save_thumbnail(src_png, dst_png, title_lines=None, grade_preset="cinema"):
+    """Grade & optionally stamp a bold viral 2-tone thumbnail title onto a standalone YouTube thumbnail PNG."""
+    im = Image.open(src_png).convert("RGB")
+    if grade_preset and grade_preset != "none":
+        import grade as _grade
+        preset = _grade.PRESETS.get(grade_preset)
+        if preset is not None:
+            rgb_f = np.asarray(im, dtype=np.float32) * (1.0 / 255.0)
+            rgb_f = _grade.grade(rgb_f, preset)
+            im = Image.fromarray(np.clip(np.rint(rgb_f * 255.0), 0, 255).astype(np.uint8), "RGB")
+    rgba = im.convert("RGBA")
+    if title_lines:
+        _cap_cfg()
+        _draw_thumb_title(rgba, title_lines)
+    os.makedirs(os.path.dirname(dst_png), exist_ok=True)
+    rgba.convert("RGB").save(dst_png, quality=95)
+
+
 def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):
     """Single-pass grade + post-FX + captions + watermark in RAM piped directly as raw RGB24 to NVENC/libx264."""
     if not src_paths:

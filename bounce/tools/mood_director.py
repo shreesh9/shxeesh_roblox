@@ -6,20 +6,24 @@ when a beat does not explicitly force its own "look".
 """
 import re
 
+SNOW_WINTER_RE = re.compile(
+    r"\b(snow|snowing|christmas|winter|blizzard|frost|freeze|freezing|cold|christmas eve|fireplace)\b",
+    re.I,
+)
 ROMANCE_RE = re.compile(
-    r"\b(crush|love|date|kiss|marry|married|wedding|girlfriend|boyfriend|valentine|heart|blush|mia|rizz|princess|forever|umbrella|flower|flowers|rose|roses)\b",
+    r"\b(crush|love|date|kiss|marry|married|wedding|girlfriend|boyfriend|valentine|heart|blush|mia|rizz|princess|forever|umbrella|flower|flowers|rose|roses|poppy|poppies)\b",
     re.I,
 )
 SAD_RAIN_RE = re.compile(
-    r"\b(rain|umbrella|cry|crying|tears|sad|lonely|broke|goodbye|hospital|grave|funeral|missed|empty|alone|sorry)\b",
+    r"\b(rain|umbrella|cry|crying|tears|sad|lonely|broke|goodbye|hospital|grave|funeral|missed|empty|alone|sorry|died|dying)\b",
     re.I,
 )
 SPOOKY_NIGHT_RE = re.compile(
-    r"\b(midnight|ghost|goblin|monster|curse|cursed|shadow|night|dark|haunted|scary|freeze|froze|vanish|moon|11:59|new year|dead|graveyard)\b",
+    r"\b(midnight|ghost|goblin|monster|curse|cursed|shadow|night|dark|haunted|scary|freeze|froze|vanish|moon|11:59|new year|dead|graveyard|star|stars|eclipse|morning|candle)\b",
     re.I,
 )
 GOLDEN_RICH_RE = re.compile(
-    r"\b(sunset|golden|rich|castle|king|crown|champion|win|trophy|million|karma|talent|fly|flying|hero|morning)\b",
+    r"\b(sunset|golden|rich|castle|king|crown|champion|win|trophy|million|karma|talent|fly|flying|hero|morning|coin|coins|gold|sun)\b",
     re.I,
 )
 
@@ -28,38 +32,45 @@ INDOOR_SETS = {"school_hall", "school_hall_night", "cafeteria", "bedroom", "dini
 
 
 def choose_story_profile(full_text, beat_text="", set_name="baseplate"):
-    """Return dict(look, wind, puddles, cam_style, hook_faces) tailored to story & beat mood."""
+    """Return dict(look, wind, puddles, cam_style, hook_faces) tailored to @sxnWoolly-tier cinematic mood."""
     combined = f"{full_text or ''} {beat_text or ''}".strip()
     is_indoor = (set_name in INDOOR_SETS) or str(set_name).endswith("_room")
+
+    # Winter / blizzard beats get snow wind + purple-indigo moonlit or golden hearth contrast
+    if SNOW_WINTER_RE.search(beat_text or ""):
+        hf = {"shxeesh": "worried_plead", "mia": "teary", "max": "serious", "zoe": "concerned", "leo": "sad_dot"}
+        if is_indoor:
+            return dict(look="room" if set_name == "bedroom" else "hall_night", wind="dust_motes", puddles=False, cam_style="dramatic", hook_faces=hf)
+        return dict(look="moonlit", wind="snow", puddles=True, cam_style="dramatic", hook_faces=hf)
 
     # Determine dominant emotional/visual atmosphere from story & current beat
     if SPOOKY_NIGHT_RE.search(beat_text or "") or (SPOOKY_NIGHT_RE.search(combined) and not ROMANCE_RE.search(beat_text or "")):
         hf = {"shxeesh": "shocked", "mia": "worried_plead", "max": "scared", "zoe": "scared", "leo": "shocked"}
         if is_indoor:
-            return dict(look="hall_night", wind=None, puddles=False, cam_style="dramatic", hook_faces=hf)
+            return dict(look="hall_night", wind="dust_motes", puddles=False, cam_style="dramatic", hook_faces=hf)
         return dict(look="moonlit", wind="sakura", puddles=True, cam_style="dramatic", hook_faces=hf)
 
     if SAD_RAIN_RE.search(beat_text or ""):
         hf = {"shxeesh": "concerned", "mia": "worried_plead", "max": "sad_dot", "zoe": "crying_sob", "leo": "pensive"}
         if is_indoor:
-            return dict(look="room" if set_name == "bedroom" else "hall", wind=None, puddles=False, cam_style="soft", hook_faces=hf)
+            return dict(look="room" if set_name == "bedroom" else "hall_night", wind="dust_motes", puddles=False, cam_style="soft", hook_faces=hf)
         return dict(look="rainy_twilight", wind="rain", puddles=True, cam_style="glide", hook_faces=hf)
 
     if ROMANCE_RE.search(beat_text or "") or ROMANCE_RE.search(combined):
         hf = {"shxeesh": "smug", "mia": "shy_uwu", "max": "furious_scowl", "zoe": "shock_blush", "leo": "cocky_side"}
         if is_indoor:
-            return dict(look="room" if set_name == "bedroom" else "hall", wind=None, puddles=False, cam_style="glide", hook_faces=hf)
+            return dict(look="room" if set_name == "bedroom" else "hall", wind="dust_motes", puddles=False, cam_style="glide", hook_faces=hf)
         return dict(look="sakura_dusk", wind="sakura", puddles=True, cam_style="glide", hook_faces=hf)
 
     if GOLDEN_RICH_RE.search(beat_text or "") or GOLDEN_RICH_RE.search(combined):
         hf = {"shxeesh": "confident", "mia": "flirty", "max": "shocked", "zoe": "amazed", "leo": "excited_yell"}
         if is_indoor:
             return dict(look="hall_night" if SPOOKY_NIGHT_RE.search(combined) else "room" if set_name == "bedroom" else "hall",
-                        wind=None, puddles=False, cam_style="hero", hook_faces=hf)
+                        wind="dust_motes", puddles=False, cam_style="hero", hook_faces=hf)
         return dict(look="sakura_dusk" if ROMANCE_RE.search(combined) else "golden", wind="sakura", puddles=True, cam_style="hero", hook_faces=hf)
 
     # Default outdoor atmosphere favors signature purple twilight (sakura_dusk) with drifting sakura petals & leaves
     hf = {"shxeesh": "confident", "mia": "shy_uwu", "max": "cocky_side", "zoe": "curious", "leo": "happy_blep"}
     if is_indoor:
-        return dict(look="room" if set_name == "bedroom" else "hall", wind=None, puddles=False, cam_style="standard", hook_faces=hf)
+        return dict(look="room" if set_name == "bedroom" else "hall", wind="dust_motes", puddles=False, cam_style="standard", hook_faces=hf)
     return dict(look="sakura_dusk", wind="sakura", puddles=True, cam_style="glide", hook_faces=hf)

@@ -21,6 +21,11 @@ RENDERABLE_HELD = set(propinfo.HAND)            # hand items the renderer builds
 def _evidence(b):
     ev = set()
     ev.add("set:" + b.get("set", ""))
+    if b.get("set") in ("castle_plaza", "school_front"):
+        ev.update({"prop:maze_door", "set:maze_gate"})
+    for fc in (b.get("faces") or {}).values():
+        if fc:
+            ev.add("face:" + fc)
     for p in b.get("props", []):
         for nm in {p.get("name"), p.get("prop")} - {None}:
             ev.add("prop:" + nm.lower())
@@ -90,8 +95,9 @@ def _words(text):
 
 
 _FEMALE_SPEAKERS = {"mia", "mom", "zoe", "lily", "grandma", "female", "girl", "teen"}
+_HERO_SPEAKERS = {"shxeesh", "harish", "hero"}
 _THIRD_PERSON_SPEECH_RE = re.compile(
-    r"\b(?:she|her|mia|mom|zoe|lily|grandma)\s+"
+    r"\b(?:she|he|her|him|mia|mom|zoe|lily|grandma|shxeesh|harish)\s+"
     r"(?:said|whispered|teased|blushed|laughed|smiled|smirked|added|replied|yelled|groaned|shouted|cried|gasped|turned|looked|stepped|sighed|grinned)\b"
     r"|\bproving\s+(?:why|how)\b|\breminding\s+(?:everyone|me|us)\s+(?:why|how)\b",
     re.I,
@@ -111,7 +117,7 @@ def check_beat(b):
     waive = {k.lower(): v for k, v in (b.get("not_shown") or {}).items()}
     missing, waived, warn = [], [], []
     sp = str(b.get("speaker") or "").lower().strip()
-    if sp in _FEMALE_SPEAKERS:
+    if sp in _FEMALE_SPEAKERS or sp in _HERO_SPEAKERS:
         m3 = _THIRD_PERSON_SPEECH_RE.search(b.get("text") or "")
         if m3:
             missing.append(("speaker:%s" % sp, "1st-person dialogue only (move %r into a narrator beat)" % m3.group(0)))

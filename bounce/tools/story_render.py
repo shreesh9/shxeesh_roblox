@@ -35,7 +35,7 @@ ap.add_argument("--segs", default=None)
 ap.add_argument("--only-post", action="store_true")
 ap.add_argument("--ambience", action="store_true", help="add per-set ambience beds (off by default: user 2026-11-18)")
 ap.add_argument("--jobs", type=int, default=3, help="segments rendered at the same time")
-ap.add_argument("--grade", default="vivid", help="colour grade preset from grade.py, or none")
+ap.add_argument("--grade", default="auto", help="colour grade preset from grade.py, auto (plan/settings->cinema), or none")
 ap.add_argument("--music-db", default=None, help="music bed level under the voice, dB (defaults to settings.json)")
 args = ap.parse_args()
 clip = os.path.abspath(args.clip)
@@ -130,14 +130,32 @@ for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
             if "t1" in pe:
                 pe["t1"] = base + float(pe["t1"])
             post_fx.append(pe)
-thumb_png = os.path.join(clip, "thumbnail.png")
-if os.path.exists(thumb_png) and pairs:
-    # Override Frame 1 (0001.png / frame 0 of MP4) with bespoke peak-appeal hero thumbnail if generated
-    pairs[0] = (thumb_png, pairs[0][1])
+_pp_meta = os.path.join(clip, "plan.json")
+_plan_meta = json.load(open(_pp_meta, encoding="utf8")) if os.path.exists(_pp_meta) else {}
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+import settings as _settings
+_cfg_all = _settings.load()
+_grade_preset = args.grade
+if _grade_preset == "auto":
+    _grade_preset = _plan_meta.get("grade") or ((_cfg_all.get("camera") or {}).get("grade_preset")) or "cinema"
+_thumb_title = ((_plan_meta.get("thumbnail") or {}).get("title")) or None
+_first_frame_thumb = bool(((_cfg_all.get("story") or {}).get("first_frame_thumbnail", False)))
+_visual_loop = bool(((_cfg_all.get("story") or {}).get("seamless_visual_loop", False)))
+if _visual_loop and len(pairs) > 2 and not _first_frame_thumb:
+    # Pin exact loop closure onto Frame 1 so Frame Last -> Frame 1 replays with zero jump cut
+    pairs[-1] = (pairs[0][0], pairs[-1][1])
+_thumb_png = os.path.join(clip, "thumbnail.png")
+if os.path.exists(_thumb_png):
+    if _first_frame_thumb and pairs:
+        pairs[0] = (_thumb_png, pairs[0][1])
+    else:
+        # Polish & save standalone thumbnail without overwriting Frame 1 of the seamless loop
+        post.save_thumbnail(_thumb_png, _thumb_png, title_lines=_thumb_title, grade_preset=_grade_preset)
 if not stream_final:
-    if args.grade != "none":
+    if _grade_preset != "none":
         import grade
-        grade.grade_files(pairs, args.grade)
+        grade.grade_files(pairs, _grade_preset)
     else:
         for s, d in pairs:
             shutil.copyfile(s, d)
@@ -155,25 +173,18 @@ if os.path.exists(cp):                         # show the spoken language
     c = json.load(open(cp, encoding="utf8"))
     words, times = c["words"], c["times"]
 caps = []
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
-import settings as _settings
-_cfg_all = _settings.load()
-_clean_first = (_cfg_all.get("captions") or {}).get("clean_first_frame", True)
+_clean_first = (_cfg_all.get("captions") or {}).get("clean_first_frame", False)
 for k, w in enumerate(words):
     t0 = times[k][0]
-    if k == 0 and _clean_first:
-        # Keep exact Frame 1 (0.00..0.06s) unobstructed so YouTube Shorts picks a clean clickable thumbnail frame
+    if k == 0 and _clean_first and _first_frame_thumb:
         t0 = max(t0, 0.08)
     t1 = times[k + 1][0] if k + 1 < len(words) else tm["duration"]
     text = w.strip('".,!?;:¿¡').lower()
     if text and t1 > t0:
         caps.append([t0, t1, text, "word"])
-_thumb_title = None
-_pp_meta = os.path.join(clip, "plan.json")
-if os.path.exists(_pp_meta):
-    _thumb_title = ((json.load(open(_pp_meta, encoding="utf8")).get("thumbnail") or {}).get("title")) or None
-data = dict(fps=FPS, captions=caps, effects=post_fx, clean_first_frame=_clean_first, thumb_title=_thumb_title)
+data = dict(fps=FPS, captions=caps, effects=post_fx,
+            clean_first_frame=bool(_clean_first and _first_frame_thumb),
+            thumb_title=_thumb_title if _first_frame_thumb else None)
 if not stream_final:
     post.captions(fdir, data)
 _t_caps = time.perf_counter() - _t_caps0
@@ -187,10 +198,6 @@ subprocess.run([sys.executable, os.path.join(ROOT, "audio_tools", "mix.py"), "%.
                check=True, env=_mix_env)
 _t_mix = time.perf_counter() - _t_mix0
 _t_sheet = 0.0
-thumb_png = os.path.join(clip, "thumbnail.png")
-if os.path.exists(thumb_png) and pairs:
-    # Override Frame 1 (0001.png / frame 0 of MP4) with bespoke peak-appeal hero thumbnail if generated
-    pairs[0] = (thumb_png, pairs[0][1])
 if not stream_final:
     _t_sheet0 = time.perf_counter()
     post.sheet(fdir, clip, FPS, per=FPS * 3, cols=8, w=120)
@@ -198,7 +205,7 @@ if not stream_final:
 _t_enc0 = time.perf_counter()
 silent = os.path.join(clip, "silent.mp4")
 if stream_final:
-    post.encode_stream([s for s, _ in pairs], silent, data, grade_preset=args.grade)
+    post.encode_stream([s for s, _ in pairs], silent, data, grade_preset=_grade_preset)
 else:
     post.encode(fdir, silent, FPS)
 out = os.path.join(clip, "out.mp4")

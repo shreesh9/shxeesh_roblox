@@ -1312,6 +1312,73 @@ def rupee_note(k):
     k.sphere(0.12, (-0.24, 0.01, 0.28), "#fef3c7", rough=0.5)
 
 
+def engraved_box(k):
+    """Mahogany keepsake chest with brass corner bands, hinged lid, nameplate, and glowing core inside."""
+    wood, brass, core = "#4a2518", "#eab308", "#fde68a"
+    k.box((1.24, 0.92, 0.52), (0, 0, 0.26), wood, rough=0.45, bevel=0.04)
+    for sx in (-0.56, 0.56):
+        k.box((0.10, 0.96, 0.54), (sx, 0, 0.27), brass, rough=0.25, bevel=0.01)
+    k.box((0.68, 0.08, 0.22), (0, 0.47, 0.28), brass, rough=0.22, bevel=0.01)
+    k.box((1.26, 0.94, 0.14), (0, -0.18, 0.68), "#5c2e1e", rot=(-32, 0, 0), rough=0.42, bevel=0.03)
+    k.sphere(0.18, (0, 0.02, 0.54), core, emit=3.6)
+
+
+def coin_pouch(k):
+    """Stitched suede drawstring money bag tied with gold cord and embossed crown coins spilling out."""
+    suede, cord, gold = "#78350f", "#facc15", "#fbbf24"
+    k.sphere(0.42, (0, 0, 0.36), suede, rough=0.82, scale=(1.05, 1.0, 0.95))
+    k.cyl(0.22, 0.26, (0, 0, 0.72), suede, r2=0.34, sides=16, rough=0.82)
+    k.torus(0.23, 0.04, (0, 0, 0.64), cord, rough=0.35)
+    for ox, oy, oz, rz in ((-0.12, 0.10, 0.84, 15), (0.12, 0.06, 0.86, -22), (0.0, -0.06, 0.90, 8)):
+        k.cyl(0.16, 0.04, (ox, oy, oz), gold, rot=(72, 0, rz), sides=16, rough=0.2, emit=0.25)
+
+
+def lantern_glass(k):
+    """Wrought-iron hanging lantern with top ring, stepped cap, warm glass panes, and glowing candle."""
+    iron, glass, flame = "#1e293b", "#fef3c7", "#ffb347"
+    k.cyl(0.38, 0.12, (0, 0, 0.06), iron, r2=0.32, sides=12, rough=0.35)
+    k.cyl(0.28, 0.72, (0, 0, 0.48), glass, sides=12, emit=1.15)
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        k.box((0.06, 0.06, 0.76), (math.cos(a) * 0.32, math.sin(a) * 0.32, 0.48), iron, bevel=0.01)
+    k.cyl(0.10, 0.34, (0, 0, 0.30), "#fffbeb", sides=12)
+    k.sphere(0.10, (0, 0, 0.54), flame, emit=5.5)
+    k.cyl(0.36, 0.24, (0, 0, 0.96), iron, r2=0.14, sides=12, rough=0.35)
+    k.torus(0.14, 0.03, (0, 0, 1.22), iron, rot=(90, 0, 0), rough=0.3)
+
+
+def worn_shoe(k):
+    """Detailed scuffed leather/canvas sneaker with sole tread, eyelets, and torn patch."""
+    upper, sole, patch = "#475569", "#cbd5e1", "#e2e8f0"
+    k.box((0.58, 1.18, 0.14), (0, 0.06, 0.07), sole, rough=0.75, bevel=0.03)
+    k.box((0.52, 0.98, 0.34), (0, -0.02, 0.28), upper, rough=0.82, bevel=0.06)
+    k.sphere(0.26, (0, 0.42, 0.25), upper, rough=0.82, scale=(1.0, 1.15, 0.75))
+    k.box((0.30, 0.32, 0.05), (0, 0.18, 0.46), patch, rot=(-12, 0, 0), rough=0.9)
+    k.box((0.36, 0.18, 0.04), (0, 0.10, 0.02), "#1e293b", rough=0.95)  # worn sole hole
+
+
+def candle_drip(k):
+    """Brass candle saucer holding melted dripping wax pillar and glowing amber flame."""
+    brass, wax, flame = "#d97706", "#fffbeb", "#ffb347"
+    k.cyl(0.38, 0.08, (0, 0, 0.04), brass, r2=0.44, sides=18, rough=0.25)
+    k.cyl(0.18, 0.68, (0, 0, 0.42), wax, sides=16, rough=0.55)
+    for dx, dy, h in ((0.16, 0.04, 0.38), (-0.14, 0.08, 0.28), (0.04, -0.16, 0.44)):
+        k.cyl(0.035, h, (dx, dy, 0.74 - h * 0.5), wax, sides=8, rough=0.5)
+    k.cyl(0.02, 0.10, (0, 0, 0.80), "#1f2937", sides=6)
+    k.sphere(0.09, (0, 0, 0.90), flame, emit=6.5, scale=(0.8, 0.8, 1.6))
+
+
+def prescription_slip(k):
+    """Stamped pharmacy prescription paper pinned beside an amber glass medicine bottle."""
+    k.box((0.88, 0.04, 1.16), (-0.08, 0, 0.58), "#f8fafc", rough=0.68, bevel=0.01)
+    k.box((0.68, 0.05, 0.14), (-0.08, 0.01, 0.96), "#dc2626", emit=0.35)
+    for rz in (0.74, 0.58, 0.42):
+        k.box((0.62, 0.05, 0.04), (-0.08, 0.01, rz), "#475569")
+    # Small amber medicine vial clipped alongside
+    k.cyl(0.13, 0.44, (0.34, 0.12, 0.24), "#b45309", sides=14, rough=0.18)
+    k.cyl(0.14, 0.12, (0.34, 0.12, 0.50), "#f8fafc", sides=14, rough=0.4)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -1326,7 +1393,8 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "gold_coin sponge_bucket duffel_bag sedan_car moving_truck car_keys anger_creature "
     "burnt_noodles sunday_plate exam_fail flour_pile "
     "burnt_toast laundry_basket helping_hands spicy_noodles pencil potted_plant old_photo model_plane "
-    "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note").split()}
+    "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note "
+    "engraved_box coin_pouch lantern_glass worn_shoe candle_drip prescription_slip").split()}
 
 
 def build(name, parent=None):

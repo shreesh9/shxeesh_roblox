@@ -18,17 +18,24 @@ import cv2
 import numpy as np
 
 PRESETS = {
-    # v2 (user 2026-11-18: "slightly brighter, slightly less contrast and saturation, don't change it a lot")
-    "vivid": dict(clarity=0.35, clarity_sigma=0.022, contrast=0.30, black=0.012, gamma=0.93, vibrance=0.55,
-                  sat=1.05, warm=0.04, shadow_cool=0.0, green_damp=0.3, green_warm=0.10),
+    # Cinema filmic grade (@sxnWoolly-inspired split tone: cool indigo/violet shadow depth + warm golden highlights + soft halation)
+    "vivid": dict(clarity=0.38, clarity_sigma=0.022, contrast=0.34, black=0.015, gamma=0.96, vibrance=0.52,
+                  sat=1.06, warm=0.055, shadow_cool=0.032, shadow_purple=0.016, halation=0.14, green_damp=0.32, green_warm=0.08),
+    "cinema": dict(clarity=0.42, clarity_sigma=0.024, contrast=0.38, black=0.018, gamma=0.98, vibrance=0.50,
+                   sat=1.04, warm=0.065, shadow_cool=0.042, shadow_purple=0.022, halation=0.18, green_damp=0.36, green_warm=0.06),
     "vivid_v1": dict(clarity=0.45, clarity_sigma=0.022, contrast=0.42, black=0.025, gamma=1.0, vibrance=0.75,
                      sat=1.12, warm=0.05, shadow_cool=0.0, green_damp=0.3, green_warm=0.10),
 }
 
 
 def grade(rgb, p):
-    """rgb float32 HxWx3 in 0..1 (sRGB) -> graded."""
+    """rgb float32 HxWx3 in 0..1 (sRGB) -> filmic graded with optional shadow split-tone & soft halation."""
     x = rgb
+    hal = float(p.get("halation", 0.0))
+    if hal > 0.0:
+        hi = np.clip((x - 0.72) / 0.28, 0.0, 1.0)
+        glow = cv2.GaussianBlur(hi, (0, 0), max(3.0, 0.018 * x.shape[1]))
+        x = np.clip(x + glow * hal, 0.0, 1.0)
     L = x @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     # 1. clarity
     sig = p["clarity_sigma"] * x.shape[1]
@@ -39,7 +46,7 @@ def grade(rgb, p):
     s = x * x * (3 - 2 * x)
     x = x + p["contrast"] * (s - x)
     x = (x - p["black"]) / (1 - p["black"])
-    x = np.clip(x, 0, 1) ** p.get("gamma", 1.0)          # gamma < 1 lifts the mids (brighter, no clipping)
+    x = np.clip(x, 0, 1) ** p.get("gamma", 1.0)
     # 3. vibrance + saturation
     L = (x @ np.array([0.2126, 0.7152, 0.0722], np.float32))[..., None]
     mx, mn = x.max(2, keepdims=True), x.min(2, keepdims=True)
@@ -47,15 +54,16 @@ def grade(rgb, p):
     green = np.clip((x[..., 1:2] - np.maximum(x[..., 0:1], x[..., 2:3])) * 4, 0, 1)
     k = p["sat"] * (1 + p["vibrance"] * 4 * sat * (1 - sat)) - p["green_damp"] * green
     x = L + (x - L) * k
-    x[..., 0:1] += p["green_warm"] * green * x[..., 1:2]          # grass toward yellow-green, like the refs
-    # 4. warm the non-sky, cool the deep shadows a touch
+    x[..., 0:1] += p["green_warm"] * green * x[..., 1:2]
+    # 4. warm key highlights + cool blue-violet shadow split-toning
     r, g, b = x[..., 0], x[..., 1], x[..., 2]
     sky = np.clip((b - np.maximum(r, g)) * 5, 0, 1)
-    w = p["warm"] * (1 - sky) * np.clip(L[..., 0] * 2, 0, 1)
+    w = p["warm"] * (1 - sky) * np.clip(L[..., 0] * 1.8, 0, 1)
     x[..., 0] = r * (1 + w)
-    x[..., 2] = b * (1 - w)
-    sh = p["shadow_cool"] * np.clip(1 - L[..., 0] * 3, 0, 1)
-    x[..., 2] += sh
+    x[..., 2] = b * (1 - w * 0.75)
+    sh_mask = np.clip(1 - L[..., 0] * 2.8, 0, 1)
+    x[..., 2] += p["shadow_cool"] * sh_mask
+    x[..., 0] += float(p.get("shadow_purple", 0.0)) * sh_mask
     return np.clip(x, 0, 1)
 
 

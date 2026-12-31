@@ -14,6 +14,9 @@
     "female_warm_eq": true,
     "female_deep_seductive": true,
     "female_first_person_only": true,
+    "hero_voice": "mix:am_adam:0.55,am_fenrir:0.45",
+    "hero_speed": 1.12,
+    "hero_pitch_semitones": 2.0,
     "pronunciation_map": {
       "shxeesh": "sheesh",
       "scope": "any_context_substring"
@@ -49,9 +52,23 @@
   },
   "cast": {
     "order": ["shxeesh", "mia", "max", "zoe", "mom", "dad", "grandma", "leo", "lily", "noob"],
-    "man_idle": ["shxeesh", "max", "leo", "noob"],
+    "man_idle": ["shxeesh", "max", "leo", "dad"],
     "girl_idle": ["mia", "zoe", "lily"],
-    "woman_idle": ["mom"]
+    "woman_idle": ["mom", "grandma"],
+    "noob_idle": ["noob"],
+    "relationships": {
+      "couples": [["shxeesh", "mia"], ["max", "zoe"], ["lily", "leo"]],
+      "siblings": {
+        "shxeesh": ["lily"],
+        "lily": ["shxeesh"],
+        "max": ["noob"],
+        "noob": ["max"],
+        "leo": ["zoe"],
+        "zoe": ["leo"]
+      },
+      "parents_of_shxeesh_and_lily": {"mom": "mom", "dad": "dad", "grandma": "grandma"},
+      "notes": "Max has ONLY Noob as brother. Leo has Zoe as sister. Grandma, Dad, and Mom are family of Shxeesh and Lily."
+    }
   },
   "faces": {
     "dir": "assets/generated/faces",
@@ -108,15 +125,23 @@
     "sakura_trees_and_falling_leaves": true
   },
   "story": {
+    "workflow_mode": "reference_reel_1to1",
+    "one_shot_batches": false,
+    "expanding_world_map": true,
+    "no_empty_world_voids": true,
     "batch_size": 10,
     "min_seconds": 30,
     "max_seconds": 40,
     "target_seconds": 30,
     "duration_scope": "final_video_total",
+    "narrative_style": "woolly_cinematic",
+    "avoid_in_this_town_opening": true,
     "seamless_loop": true,
-    "loop_style": "end_loops_to_in_this_town",
+    "seamless_visual_loop": true,
+    "loop_style": "first_and_last_frame_identical",
     "hud_rule_banner": false,
-    "first_frame_thumbnail": true,
+    "first_frame_thumbnail": false,
+    "standalone_thumbnail_dir": "ALL SHORTS/thumbnail",
     "auto_cleanup_clips": true,
     "numbered_exports": true,
     "bespoke_props_required": true,
@@ -124,5 +149,5 @@
     "report_build_timings": true
   },
   "blender": "",
-  "render_jobs": 3
+  "render_jobs": 1
 }

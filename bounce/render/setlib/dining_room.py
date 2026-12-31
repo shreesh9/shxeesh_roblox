@@ -11,13 +11,15 @@ from sets import Batch, mat, emit_mat, _noise_mat, plane, cutaway, wood_floor_ma
 
 
 def build(rng, lk):
+    is_night = bool((lk or {}).get("night") or (lk or {}).get("name") == "hall_night")
+    lights = float((lk or {}).get("lights", 0.38 if is_night else 0.72))
     X0, X1, Y0, Y1, H = -18.0, 18.0, -13.0, 11.0, 11.0
-    planks = wood_floor_mat("dr_planks", tile=7.5, tint="#a8683a", tint_mix=0.35, rough_mult=0.45)
+    planks = wood_floor_mat("dr_planks", tile=7.5, tint="#9e6034" if not is_night else "#724729", tint_mix=0.35, rough_mult=0.42)
     plane("dr_floor", X0 - 30, Y0 - 30, X1 + 30, Y1 + 30, 0.0, planks)
-    wall = plaster_wall_mat("dr_wall", tint="#f3e1c3", tint_mix=0.72, tile=6.0)
-    wain = mat("dr_wain", "#6b3120", 0.48)
-    trim = mat("trim", "#fff8ec", 0.45)
-    sky = emit_mat("dr_window", "#ffddb0", 1.7)
+    wall = plaster_wall_mat("dr_wall", tint="#ead5b5" if not is_night else "#7a708c", tint_mix=0.72, tile=6.0)
+    wain = mat("dr_wain", "#5e2a1b", 0.48)
+    trim = mat("trim", "#f7efe2", 0.45)
+    sky = emit_mat("dr_window", "#48599e" if is_night else "#ffd29e", 0.72 if is_night else 0.90)
     leaves = [mat("leaf%d" % i, c, 0.7) for i, c in enumerate(("#e2711d", "#c0392b", "#f4b400", "#a0522d"))]
 
     def wall_group(name, center, size, p, n, extra=None):
@@ -51,42 +53,11 @@ def build(rng, lk):
     wall_group("dr_front", (0, Y1 + 0.25), (X1 - X0, 0.5), (0, Y1, 0), (0, -1, 0))
     wall_group("dr_left", (X0 - 0.25, (Y0 + Y1) / 2), (0.5, Y1 - Y0), (X0, 0, 0), (1, 0, 0))
     wall_group("dr_right", (X1 + 0.25, (Y0 + Y1) / 2), (0.5, Y1 - Y0), (X1 - 3.2, 0, 0), (-1, 0, 0), right)
-    # dinner table along x behind the actors
-    T = Batch("table")
-    wood = mat("table_wood", "#6e3b1f", 0.5)
-    T.box((0, -6.0, 2.8), (20.0, 5.0, 0.4), wood)
-    for x in (-9.3, 9.3):
-        for y in (-8.0, -4.0):
-            T.box((x, y, 1.3), (0.5, 0.5, 2.6), wood)
-    T.box((0, -6.0, 3.02), (20.4, 5.4, 0.06), mat("tablecloth", "#e98a2e", 0.8))
-    T.box((0, -6.0, 3.06), (20.6, 1.4, 0.04), mat("runner", "#7a2e1d", 0.8))
-    plate, gold = mat("plate", "#fbfbf8", 0.3), mat("gold", "#d4a017", 0.3)
-    for x in range(-8, 9, 4):
-        for y in (-7.8, -4.2):
-            T.cone((x, y, 3.06), 0.75, 0.75, 0.06, plate, sides=16)
-    ham, glaze = mat("ham", "#c9625a", 0.5), mat("ham_glaze", "#a8452e", 0.5)
-    T.cone((0, -6.0, 3.06), 1.4, 1.4, 0.08, gold, sides=20)                  # the ham (the last line)
-    T.cone((0, -6.0, 3.12), 1.1, 0.7, 1.1, ham, sides=12)
-    T.cone((0, -6.0, 4.2), 0.7, 0.2, 0.35, glaze, sides=12)
-    for x, c in ((-5.0, "#d97b29"), (5.0, "#7b3f1c"), (-2.5, "#f1c27d"), (2.6, "#7cb342")):   # pies, dishes
-        T.cone((x, -6.0, 3.06), 0.9, 0.9, 0.35, mat("dish%d" % int(x * 10), c, 0.5), sides=16)
-    for x in (-7.5, 7.5):                                                    # candles
-        T.box((x, -6.0, 3.6), (0.25, 0.25, 1.1), mat("candle", "#fff3e0", 0.5))
-        T.box((x, -6.0, 4.25), (0.15, 0.15, 0.25), emit_mat("flame", "#ffb347", 6.0))
-    for x in range(-8, 9, 4):                                                # chairs on the far side
-        T.box((x, -10.0, 1.4), (1.8, 1.8, 0.3), wood)
-        T.box((x, -10.85, 2.8), (1.8, 0.3, 2.8), wood)
-    T.build()
-    T = Batch("pumpkins")
-    pumpkin = mat("pumpkin", "#ef7d1a", 0.6)
-    for (x, y, s) in ((-15.5, -10.5, 1.3), (-14.0, -11.5, 0.9), (15.0, 8.5, 1.1), (-15.0, 8.0, 1.0)):
-        T.cone((x, y, 0.0), s, s * 0.95, s * 1.1, pumpkin, sides=10)
-        T.box((x, y, s * 1.25), (0.2, 0.2, 0.4), mat("stem", "#4b6b2b", 0.6))
-    T.build()
-    S.point((0, -6.0, 7.0), "#ffcf8a", 600.0, 1.0)
+    # Luxury AAA CC0 PBR dining table, chandelier, console & botanicals (zero chunky slab furniture)
+    import aaa_world as _aaa
+    _aaa.upgrade_dining_aaa(X1, abs(Y0), is_night, lights)
     C = Batch("dr_ceiling")
-    C.box((0, 0, H + 0.2), (X1 - X0 + 60, Y1 - Y0 + 60, 0.4), mat("ceiling", "#fbf6ee", 0.8))
-    C.cone((0, -6.0, H - 0.3), 1.6, 0.6, 0.3, emit_mat("chandelier", "#ffe0a8", 4.0), sides=12)
+    C.box((0, 0, H + 0.2), (X1 - X0 + 60, Y1 - Y0 + 60, 0.4), mat("ceiling", "#f2ece1" if not is_night else "#25213a", 0.8))
     cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
-    K.area_light((0, -2.0, H - 0.4), (8.0, 8.0), 1200.0, "#ffe8cc", shadow=True, square=True)
-    K.area_light((0, Y0 + 1.0, 6.0), (30.0, 5.0), 500.0, "#ffd9a0", shadow=False, rot=(math.radians(90), 0, 0))
+    K.area_light((0, -2.0, H - 0.4), (8.0, 8.0), 420.0 * lights, "#ffe3be" if not is_night else "#7d8fe6", shadow=True, square=True)
+    K.area_light((0, Y0 + 1.0, 6.0), (30.0, 5.0), 170.0 * lights, "#ffd49a" if not is_night else "#6c7fd8", shadow=False, rot=(math.radians(90), 0, 0))

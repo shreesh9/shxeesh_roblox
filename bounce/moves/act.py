@@ -130,6 +130,12 @@ POSES = {
     "flex_l": {"larm.raise": -42, "larm.swing": 160, "rarm.raise": 84, "rarm.swing": 25, "head.tilt": -12,
                "head.turn": 10, "torso.twist": 25},
     "wave": {"rarm.raise": -25, "rarm.swing": 162, "head.tilt": 10},
+    # Cinematic story acting poses (@sxnWoolly expressive silhouettes: grief slump, chest clutch, whisper lean, tender gift)
+    "slump": {"arms.raise": (8, 8), "arms.swing": (-14, -14), "torso.pitch": 18, "head.nod": 24, "head.tilt": -6},
+    "clutch_chest": {"arms.swing": (96, 98), "arms.twist": (58, 56), "torso.pitch": 8, "head.nod": 14, "head.tilt": 6},
+    "lean_whisper": {"rarm.swing": 112, "rarm.twist": 44, "larm.swing": 12, "torso.pitch": 14, "head.nod": 8, "head.tilt": -12},
+    "offer_both": {"arms.swing": (78, 78), "arms.raise": (-12, -12), "arms.twist": (18, 18), "torso.pitch": 8, "head.nod": 10},
+    "plead": {"arms.swing": (108, 108), "arms.twist": (38, 38), "torso.pitch": 10, "head.nod": -8, "head.tilt": 8},
 }
 POSES["ta-da"] = POSES["tada"] = POSES["both_arms_up"]
 POSES["carry"] = POSES["hold_forward"]

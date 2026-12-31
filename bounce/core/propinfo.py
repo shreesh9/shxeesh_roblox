@@ -141,6 +141,13 @@ PROPS = {
     "kitty_cat":      dict(size=(1.4, 1.8, 1.45)),
     "frying_pan":     dict(size=(1.2, 2.1, 0.45), hand=True, grip=(0.0, -0.25, -1.65), hold_rot=(-80.0, 0.0, 0.0)),
     "rupee_note":     dict(size=(1.15, 0.08, 0.62), hand=True, grip=(0.0, -0.45, -1.62), hold_rot=(-85.0, 0.0, 0.0)),
+    # Cinematic high-detail storytelling props (@sxnWoolly narrative tier)
+    "engraved_box":   dict(size=(1.35, 1.05, 0.85), hand=True, grip=(0.0, -0.40, -1.68), hold_rot=(-68.0, 0.0, 0.0)),
+    "coin_pouch":     dict(size=(0.95, 0.95, 1.15), hand=True, grip=(0.0, -0.35, -1.68), hold_rot=(-55.0, 0.0, 0.0)),
+    "lantern_glass":  dict(size=(0.90, 0.90, 1.55), hand=True, grip=(0.0, -0.35, -1.55), hold_rot=(-25.0, 0.0, 0.0)),
+    "worn_shoe":      dict(size=(0.75, 1.35, 0.65), hand=True, grip=(0.0, -0.35, -1.68), hold_rot=(-70.0, 0.0, 0.0)),
+    "candle_drip":    dict(size=(0.85, 0.85, 1.15), hand=True, grip=(0.0, -0.35, -1.72), hold_rot=(-65.0, 0.0, 0.0)),
+    "prescription_slip": dict(size=(1.05, 0.14, 1.32), hand=True, grip=(0.0, -0.50, -1.62), hold_rot=(-88.0, 0.0, 0.0)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

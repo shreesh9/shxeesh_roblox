@@ -126,6 +126,16 @@ def _warm_close_mic_eq(path, deep_seductive=False):
 
 
 _FEMALE_SPEAKERS = {"mia", "zoe", "lily", "mom", "grandma", "female", "girl", "crush", "princess", "seductive"}
+_HERO_SPEAKERS = {"shxeesh", "harish", "hero"}
+
+
+def _role_for_speaker(sp):
+    s = str(sp or "narrator").lower().strip()
+    if s in _FEMALE_SPEAKERS:
+        return "female"
+    if s in _HERO_SPEAKERS:
+        return "hero"
+    return "narrator"
 
 
 def _kokoro_tts_instance():
@@ -188,15 +198,15 @@ def _parse_multi_voice(clip, script_text):
                 sp = str(b.get("speaker") or "narrator").lower().strip()
                 tx = str(b.get("text") or "").strip()
                 if tx:
-                    role = "female" if sp in _FEMALE_SPEAKERS else "narrator"
+                    role = _role_for_speaker(sp)
                     if segs and segs[-1][0] == role:
                         segs[-1] = (role, segs[-1][1] + " " + tx)
                     else:
                         segs.append((role, tx))
             return segs if segs else None
-    # Also support [mia: text...] or [female: text...] inline blocks in script.txt
-    if re.search(r"\[(mia|zoe|lily|mom|grandma|female|girl|narrator|shxeesh)\s*:", script_text, re.I):
-        parts = re.split(r"(\[(?:mia|zoe|lily|mom|grandma|female|girl|narrator|shxeesh)\s*:[^\]]+\])", script_text, flags=re.I)
+    # Also support [mia: text...], [shxeesh: ...], [harish: ...] inline blocks in script.txt
+    if re.search(r"\[(mia|zoe|lily|mom|grandma|female|girl|narrator|shxeesh|harish|hero)\s*:", script_text, re.I):
+        parts = re.split(r"(\[(?:mia|zoe|lily|mom|grandma|female|girl|narrator|shxeesh|harish|hero)\s*:[^\]]+\])", script_text, flags=re.I)
         segs = []
         for p in parts:
             p = p.strip()
@@ -205,7 +215,7 @@ def _parse_multi_voice(clip, script_text):
             m = re.match(r"^\[([a-z]+)\s*:\s*(.+)\]$", p, flags=re.I | re.S)
             if m:
                 sp, tx = m.group(1).lower(), m.group(2).strip()
-                role = "female" if sp in _FEMALE_SPEAKERS else "narrator"
+                role = _role_for_speaker(sp)
             else:
                 role, tx = "narrator", p
             if tx:
@@ -240,12 +250,17 @@ def make(clip, provider=None, voice=None, speed=None):
         fem_st = float(cfg.get("female_pitch_semitones", -0.5))
         fem_eq = bool(cfg.get("female_warm_eq", True))
         fem_deep = bool(cfg.get("female_deep_seductive", True))
+        hero_v = str(cfg.get("hero_voice", "mix:am_adam:0.55,am_fenrir:0.45")).split(" ")[0]
+        hero_sp = float(cfg.get("hero_speed", 1.12))
+        hero_st = float(cfg.get("hero_pitch_semitones", 2.0))
         chunks, target_sr = [], 24000
         tmp_seg = os.path.join(out_dir, "_mv_seg.wav")
         for idx, (role, seg_text) in enumerate(multi):
             if role == "female":
                 _kokoro_synth_one(tts, seg_text, fem_v, fem_sp, tmp_seg, pitch_st=fem_st,
                                   warm_eq=fem_eq, deep_seductive=fem_deep)
+            elif role == "hero":
+                _kokoro_synth_one(tts, seg_text, hero_v, hero_sp, tmp_seg, pitch_st=hero_st, warm_eq=False)
             else:
                 _kokoro_synth_one(tts, seg_text, male_v, speed, tmp_seg, pitch_st=male_st, warm_eq=False)
             data, sr = sf.read(tmp_seg, dtype="float32")

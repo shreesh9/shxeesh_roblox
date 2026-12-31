@@ -35,94 +35,94 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 LOOKS = {
     "day": dict(
-        exposure=0.0, sat=1.14, contrast=0.06, lift=(0.0, 0.0, 0.0),
-        bloom=0.32, bloom_threshold=0.95, bloom_size=0.52,
+        exposure=0.0, sat=1.14, contrast=0.08, lift=(0.0, 0.0, 0.0),
+        bloom=0.36, bloom_threshold=0.92, bloom_size=0.54,
         hdri="day_puresky.hdr", hdri_strength=0.36, hdri_sat=1.18,
         haze=dict(color="#cfe6f4", start=62.0, scale=165.0, max=0.68),
-        dof=((18.0, 0.4), (10.0, 3.8), (5.5, 8.0)),
+        dof=((18.0, 1.1), (10.0, 7.0), (5.5, 14.0)),
         sun=dict(energy=2.75, elev=44.0, az=-38.0, color="#fff0d8", angle=2.2),
-        ambient=dict(color="#9eb0f0", strength=0.62),
+        ambient=dict(color="#8ca2eb", strength=0.56),
         wind="leaves",
     ),
     "night": dict(
-        exposure=0.02, sat=1.15, contrast=0.10, lift=(0.0, 0.0, 0.0),
-        bloom=0.52, bloom_threshold=0.92, bloom_size=0.60,
-        hdri="night_puresky.hdr", hdri_strength=0.65, hdri_sat=1.15,
+        exposure=0.02, sat=1.16, contrast=0.12, lift=(0.0, 0.0, 0.01),
+        bloom=0.56, bloom_threshold=0.90, bloom_size=0.62,
+        hdri="night_puresky.hdr", hdri_strength=0.65, hdri_sat=1.18,
         orb=dict(color="#cfeaff", radius=48.0, dist=580.0, elev=14.0, az=18.0, emit=2.6),
-        haze=dict(color="#0f2532", start=32.0, scale=65.0, max=0.84),
-        dof=((18.0, 1.0), (10.0, 5.5), (5.5, 9.5)),
+        haze=dict(color="#151b42", start=32.0, scale=68.0, max=0.84),
+        dof=((18.0, 1.5), (10.0, 9.2), (5.5, 16.8)),
         sun=dict(energy=3.8, elev=45.0, az=35.0, color="#dce8ff", angle=2.2),
         ambient=dict(color="#4f5eb8", strength=0.45),
         wind="fireflies",
     ),
     "interior": dict(
-        exposure=0.65, sat=0.90, contrast=-0.02, lift=(0.028, 0.010, 0.018),
-        bloom=0.42, bloom_threshold=0.85, bloom_size=0.52,
+        exposure=0.36, sat=0.98, contrast=0.04, lift=(0.018, 0.008, 0.014),
+        bloom=0.46, bloom_threshold=0.84, bloom_size=0.56,
         haze=None,
-        dof=((16.0, 0.4), (10.0, 3.2), (5.5, 6.5)),
-        sun=dict(energy=2.0, elev=58.0, az=-22.0, color="#fff4ec", angle=6.0),
-        ambient=dict(color="#f2e4ec", strength=0.92),
+        dof=((16.0, 1.1), (10.0, 7.2), (5.5, 14.0)),
+        sun=dict(energy=1.6, elev=58.0, az=-22.0, color="#fff4ec", angle=6.0),
+        ambient=dict(color="#cbbdd6", strength=0.58),
     ),
 }
 LOOKS["hall"] = dict(
-    exposure=0.06, sat=1.08, contrast=0.06, lift=(0.0, 0.0, 0.0),
-    bloom=0.38, bloom_threshold=0.90, bloom_size=0.52, haze=None,
-    dof=((16.0, 0.4), (10.0, 3.4), (5.5, 7.0)),
+    exposure=0.02, sat=1.10, contrast=0.08, lift=(0.0, 0.0, 0.006),
+    bloom=0.42, bloom_threshold=0.88, bloom_size=0.55, haze=None,
+    dof=((16.0, 1.1), (10.0, 7.0), (5.5, 13.8)),
     sun=dict(energy=0.0, elev=70.0, az=-30.0, color="#fff6ea", angle=8.0, shadow=False),
-    ambient=dict(color="#eef0ff", strength=0.58), lights=1.0)
+    ambient=dict(color="#b9c2f0", strength=0.46), lights=0.72, wind="dust_motes")
 LOOKS["hall_night"] = dict(
-    exposure=0.02, sat=1.12, contrast=0.10, lift=(0.0, 0.0, 0.0),
-    bloom=0.62, bloom_threshold=0.85, bloom_size=0.62, haze=None,
-    dof=((16.0, 1.0), (10.0, 5.2), (5.5, 8.8)),
+    exposure=0.0, sat=1.14, contrast=0.12, lift=(0.006, 0.0, 0.014),
+    bloom=0.62, bloom_threshold=0.84, bloom_size=0.64, haze=None,
+    dof=((16.0, 1.6), (10.0, 9.2), (5.5, 16.8)),
     sun=dict(energy=0.0, elev=40.0, az=40.0, color="#9fb4ff", angle=4.0, shadow=False),
-    ambient=dict(color="#5a6cc0", strength=0.9), lights=0.4, night=True)
+    ambient=dict(color="#4b479e", strength=0.62), lights=0.32, night=True, wind="dust_motes")
 LOOKS["room"] = dict(
-    exposure=0.28, sat=1.08, contrast=0.06, lift=(0.01, 0.0, 0.0),
-    bloom=0.44, bloom_threshold=0.88, bloom_size=0.52, haze=None,
-    dof=((16.0, 0.4), (10.0, 3.6), (5.5, 7.2)),
+    exposure=0.14, sat=1.10, contrast=0.08, lift=(0.008, 0.002, 0.008),
+    bloom=0.48, bloom_threshold=0.86, bloom_size=0.56, haze=None,
+    dof=((16.0, 1.2), (10.0, 7.8), (5.5, 15.0)),
     sun=dict(energy=0.0, elev=40.0, az=-30.0, color="#fff1dc", angle=4.0, shadow=False),
-    ambient=dict(color="#f6ecf0", strength=0.62), lights=1.0)
+    ambient=dict(color="#bfa8ce", strength=0.44), lights=0.68, wind="dust_motes")
 LOOKS["dusk"] = dict(
-    exposure=0.0, sat=1.18, contrast=0.08, lift=(0.01, 0.002, 0.004),
-    bloom=0.38, bloom_threshold=0.96, bloom_size=0.58,
-    hdri="golden_puresky.hdr", hdri_strength=0.34, hdri_sat=1.30,
-    orb=dict(color="#ffcf84", radius=38.0, dist=600.0, elev=12.0, az=22.0, emit=2.8),
-    haze=dict(color="#f2a37a", start=50.0, scale=140.0, max=0.68),
-    dof=((18.0, 0.5), (10.0, 4.0), (5.5, 8.2)),
+    exposure=0.0, sat=1.18, contrast=0.10, lift=(0.01, 0.002, 0.006),
+    bloom=0.46, bloom_threshold=0.92, bloom_size=0.60,
+    hdri="golden_puresky.hdr", hdri_strength=0.34, hdri_sat=1.32,
+    orb=dict(color="#ffcf84", radius=40.0, dist=600.0, elev=12.0, az=22.0, emit=2.8),
+    haze=dict(color="#f2a37a", start=48.0, scale=135.0, max=0.68),
+    dof=((18.0, 1.4), (10.0, 8.2), (5.5, 15.6)),
     sun=dict(energy=3.1, elev=16.0, az=-52.0, color="#ffb270", angle=2.8),
-    ambient=dict(color="#b88ad8", strength=0.56),
+    ambient=dict(color="#9c72d4", strength=0.52),
     sky=[(0.0, "#ffcf8a"), (0.05, "#ff9a62"), (0.2, "#e2607a"), (0.55, "#6a4aa8"), (1.0, "#2d2a6e")],
     clouds=[(0.5, "#d9879a"), (0.75, "#ffd2a8")],
-    wind="autumn")
+    puddles=True, sunbeams=True, wind="autumn")
 LOOKS["golden"] = dict(LOOKS["dusk"])
 LOOKS["sakura_dusk"] = dict(
-    exposure=0.0, sat=1.18, contrast=0.08, lift=(0.012, 0.0, 0.018),
-    bloom=0.38, bloom_threshold=0.95, bloom_size=0.58,
-    hdri="twilight_puresky.hdr", hdri_strength=0.32, hdri_sat=1.36,
-    orb=dict(color="#ffd4e8", radius=38.0, dist=600.0, elev=13.0, az=-18.0, emit=2.6),
-    haze=dict(color="#b27cd4", start=46.0, scale=135.0, max=0.68),
-    dof=((18.0, 0.5), (10.0, 4.0), (5.5, 8.2)),
-    sun=dict(energy=2.65, elev=19.0, az=-44.0, color="#ffd0e4", angle=2.6),
-    ambient=dict(color="#9668de", strength=0.64),
-    puddles=True, wind="sakura")
+    exposure=0.0, sat=1.18, contrast=0.10, lift=(0.012, 0.0, 0.018),
+    bloom=0.48, bloom_threshold=0.92, bloom_size=0.60,
+    hdri="twilight_puresky.hdr", hdri_strength=0.32, hdri_sat=1.38,
+    orb=dict(color="#ffd4e8", radius=40.0, dist=600.0, elev=13.0, az=-18.0, emit=2.6),
+    haze=dict(color="#a974cf", start=44.0, scale=130.0, max=0.70),
+    dof=((18.0, 1.4), (10.0, 8.6), (5.5, 16.0)),
+    sun=dict(energy=2.75, elev=18.5, az=-44.0, color="#ffd0e4", angle=2.6),
+    ambient=dict(color="#8e60d8", strength=0.56),
+    puddles=True, sunbeams=True, wind="sakura")
 LOOKS["rainy_twilight"] = dict(
-    exposure=0.0, sat=1.14, contrast=0.09, lift=(0.0, 0.0, 0.015),
-    bloom=0.40, bloom_threshold=0.95, bloom_size=0.58,
+    exposure=0.0, sat=1.14, contrast=0.10, lift=(0.0, 0.0, 0.016),
+    bloom=0.46, bloom_threshold=0.92, bloom_size=0.60,
     hdri="twilight_puresky.hdr", hdri_strength=0.28, hdri_sat=1.30,
-    haze=dict(color="#7e6ca8", start=42.0, scale=125.0, max=0.70),
-    dof=((18.0, 0.5), (10.0, 4.4), (5.5, 8.6)),
+    haze=dict(color="#7e6ca8", start=40.0, scale=120.0, max=0.72),
+    dof=((18.0, 1.4), (10.0, 8.4), (5.5, 15.8)),
     sun=dict(energy=2.1, elev=22.0, az=-40.0, color="#ffd1e8", angle=4.2),
-    ambient=dict(color="#847ec8", strength=0.68),
+    ambient=dict(color="#7c75c4", strength=0.60),
     puddles=True, wind="rain")
 LOOKS["moonlit"] = dict(
-    exposure=0.0, sat=1.18, contrast=0.12, lift=(0.008, 0.002, 0.018),
-    bloom=0.50, bloom_threshold=0.94, bloom_size=0.62,
-    hdri="night_puresky.hdr", hdri_strength=0.68, hdri_sat=1.24,
+    exposure=0.0, sat=1.18, contrast=0.14, lift=(0.008, 0.002, 0.018),
+    bloom=0.56, bloom_threshold=0.90, bloom_size=0.64,
+    hdri="night_puresky.hdr", hdri_strength=0.68, hdri_sat=1.26,
     orb=dict(color="#ebe2ff", radius=56.0, dist=540.0, elev=19.5, az=0.0, emit=2.6),
-    haze=dict(color="#291d52", start=36.0, scale=85.0, max=0.80),
-    dof=((18.0, 0.8), (10.0, 5.0), (5.5, 9.0)),
+    haze=dict(color="#251a4e", start=34.0, scale=82.0, max=0.82),
+    dof=((18.0, 1.6), (10.0, 9.5), (5.5, 17.5)),
     sun=dict(energy=2.95, elev=22.0, az=145.0, color="#d6caff", angle=2.5),
-    ambient=dict(color="#745cc4", strength=0.60),
+    ambient=dict(color="#6e56be", strength=0.56),
     puddles=True, wind="sakura", night=True)
 LOOKS["aerial"] = dict(LOOKS["day"], haze=None, wind=None,
                        dof=((18.0, 0.0), (10.0, 0.0), (5.5, 0.0)))     # high aerials: no haze wash, no blur
@@ -750,13 +750,63 @@ def _brick_mat(name="brick", c1="#a66a5c", c2="#97604f", mortar="#d4c6c0", scale
     br.inputs["Row Height"].default_value = 0.42
     br.offset = 0.5
     nt.links.new(mp.outputs["Vector"], br.inputs["Vector"])
-    nt.links.new(br.outputs["Color"], b.inputs["Base Color"])
+    # World-space base weathering (damp stone/moss darkening near ground Z = 0..2.2 so walls feel grounded)
+    zw = nt.nodes.new("ShaderNodeTexCoord")
+    zsep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(zw.outputs["Object"], zsep.inputs[0])
+    zramp = nt.nodes.new("ShaderNodeValToRGB")
+    zramp.color_ramp.elements[0].position = 0.0
+    zramp.color_ramp.elements[0].color = (0.58, 0.56, 0.62, 1.0)
+    zramp.color_ramp.elements[1].position = 2.6
+    zramp.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+    nt.links.new(zsep.outputs["Z"], zramp.inputs[0])
+    bmul = nt.nodes.new("ShaderNodeMix")
+    bmul.data_type = "RGBA"
+    bmul.blend_type = "MULTIPLY"
+    bmul.inputs[0].default_value = 1.0
+    nt.links.new(br.outputs["Color"], bmul.inputs[6])
+    nt.links.new(zramp.outputs["Color"], bmul.inputs[7])
+    nt.links.new(bmul.outputs[2], b.inputs["Base Color"])
     bp = nt.nodes.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value = 0.35
-    bp.inputs["Distance"].default_value = 0.03
+    bp.inputs["Strength"].default_value = 0.48
+    bp.inputs["Distance"].default_value = 0.04
     nt.links.new(br.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
     return m
+
+
+def distant_mountains(B, night=False, lk=None):
+    """Layered distant hazy mountain ridge ring around exterior horizons (@sxnWoolly depth)."""
+    lk = lk or {}
+    col_near = "#2d2852" if night else ("#7c6c9c" if lk.get("name") in ("sakura_dusk", "rainy_twilight") else "#7286a8")
+    col_far = "#1e1a3d" if night else ("#9a89ba" if lk.get("name") in ("sakura_dusk", "rainy_twilight") else "#90a4c4")
+    m1 = mat("mtn_near", col_near, 0.98)
+    m2 = mat("mtn_far", col_far, 0.98)
+    rng_m = random.Random(42)
+    for k in range(28):
+        a = 2 * math.pi * k / 28.0 + rng_m.uniform(-0.08, 0.08)
+        r = rng_m.uniform(255.0, 320.0)
+        h = rng_m.uniform(28.0, 62.0)
+        B.cone((math.cos(a) * r, math.sin(a) * r, -1.0), rng_m.uniform(34.0, 58.0), 0.0, h, m1, sides=6, rot=rng_m.uniform(0, 2))
+    for k in range(24):
+        a = 2 * math.pi * (k + 0.5) / 24.0 + rng_m.uniform(-0.08, 0.08)
+        r = rng_m.uniform(340.0, 420.0)
+        h = rng_m.uniform(44.0, 88.0)
+        B.cone((math.cos(a) * r, math.sin(a) * r, -2.0), rng_m.uniform(48.0, 78.0), 0.0, h, m2, sides=6, rot=rng_m.uniform(0, 2))
+
+
+def lantern_string(B, p0, p1, count=9, sag=1.1, col="#ffd180", emit=4.8, r=0.22):
+    """Warm drooping festival/street string of glowing lanterns between two points."""
+    lm = emit_mat(f"str_lantern_{col.strip('#')}", col, emit)
+    wm = mat("str_wire", "#1e2028", 0.7)
+    for i in range(count):
+        u = i / max(1, count - 1)
+        s = 4.0 * u * (1.0 - u) * sag
+        x = p0[0] + (p1[0] - p0[0]) * u
+        y = p0[1] + (p1[1] - p0[1]) * u
+        z = p0[2] + (p1[2] - p0[2]) * u - s
+        B.cone((x, y, z), r, r * 0.85, r * 1.4, lm, sides=10)
+        B.box((x, y, z + r * 1.55), (0.06, 0.06, 0.25), wm)
 
 
 # ------------------------------------------------------------------ sky / lights
@@ -1380,52 +1430,39 @@ def _driveway_set(rng, lk=None):
         me.from_pydata([(xx, y0 - 3, wh), (xx, y0 - 3 - wd, wh), (xx, y0 - 3 - wd / 2, wh + wrise)], [], [(0, 1, 2)])
         me.materials.append(brick)
         _link(bpy.data.objects.new("gable", me))
-    # garage door: white panels in a trim frame, a row of small windows, white fascia along the gable
+    # garage door: white panels in a trim frame, warm curtained windows, overhead fairy string, chimney & porch detail
     G = Batch("garage")
+    warm_win = emit_mat("dw_warm_glass", "#ffd896", 1.15 if (lk or {}).get("name") in ("sakura_dusk", "moonlit", "night", "golden", "dusk", "rainy_twilight") else 0.45)
+    curt_m = mat("dw_curtain", "#8c3b4c", 0.85)
     G.box((0.0, y0 + 0.15, 4.45), (17.2, 0.3, 8.9), trim)
     gdoor = mat("garage_door", "#ececea", 0.45)
     for k in range(4):
         G.box((0.0, y0 + 0.35, 0.95 + k * 2.05), (16.0, 0.25, 1.85), gdoor)
     for k in range(4):
-        G.box((-5.7 + k * 3.8, y0 + 0.5, 7.0), (3.0, 0.12, 0.85), glass)
+        G.box((-5.7 + k * 3.8, y0 + 0.5, 7.0), (3.0, 0.12, 0.85), warm_win)
     G.box((0.0, y0 + 0.2, gh + 0.2), (gw + 0.4, 0.4, 0.4), trim)
-    # wing: front door, two windows with sills
+    # Brick chimney + warm porch lantern + hanging light strand along garage eaves
+    G.box((28.0, y0 - 10.0, wh + 4.5), (2.4, 2.4, 7.0), brick)
+    G.box((28.0, y0 - 10.0, wh + 8.1), (2.8, 2.8, 0.5), concrete)
+    G.cone((13.6, y0 - 2.6, 5.2), 0.35, 0.28, 0.65, emit_mat("dw_porch_glow", "#ffcf78", 4.5), sides=10)
+    lantern_string(G, (-9.5, y0 + 0.6, gh - 0.3), (9.5, y0 + 0.6, gh - 0.3), count=11, sag=0.65)
+    # wing: front door, recessed curtained windows with sills & mullions
     wy = y0 - 3 + 0.01
     G.box((16.0, wy + 0.2, 3.6), (4.2, 0.3, 7.4), trim)
     G.box((16.0, wy + 0.35, 3.4), (3.4, 0.3, 6.8), door)
     for wx in (24.0, 34.0):
         G.box((wx, wy + 0.2, 5.6), (6.4, 0.3, 4.8), trim)
-        G.box((wx, wy + 0.4, 5.6), (5.6, 0.25, 4.0), glass)
-        G.box((wx, wy + 0.55, 5.6), (0.3, 0.12, 4.0), trim)
+        G.box((wx, wy + 0.4, 5.6), (5.6, 0.25, 4.0), warm_win)
+        G.box((wx - 2.1, wy + 0.48, 5.6), (1.1, 0.16, 3.9), curt_m)
+        G.box((wx + 2.1, wy + 0.48, 5.6), (1.1, 0.16, 3.9), curt_m)
+        G.box((wx, wy + 0.55, 5.6), (0.28, 0.14, 4.0), trim)
+        G.box((wx, wy + 0.55, 5.6), (5.6, 0.14, 0.24), trim)
         G.box((wx, wy + 0.3, 3.0), (7.0, 0.8, 0.4), trim)
     G.build()
-    # ---- models: bushes on the mulch, houses next door / across the street / far rows, lamps
-    P = _models()
-    BUSH, BUSH2, LAMP = "1353190583", "5003870763", "15077974482"
-    HOUSES = ["8881398029", "9870718323", "8990504731"]
-    for bx in (20, 29, 38):
-        P.place(BUSH if bx % 2 else BUSH2, (bx, -27.5, 0.1), yaw=bx * 17, scale=0.42)
-    P.place(BUSH2, (-14.0, -29.0, 0.1), yaw=40, scale=0.5)
-
-    def house_row(y, yaw, xs, scale=1.0, cheap=False):
-        for i, x in enumerate(xs):
-            mid = HOUSES[(i + int(abs(y))) % len(HOUSES)]
-            r = P.place(mid, (x, y, 0), yaw=yaw, scale=scale)
-            if cheap:
-                for o in [r] + list(r.children_recursive):
-                    try:
-                        o.visible_shadow = False
-                    except Exception:
-                        pass
-
-    house_row(-46.0, 0, (-75.0, 70.0, -130.0, 125.0))                       # next door (beside our house)
-    house_row(78.0, 180, (-60.0, -10.0, 40.0, 90.0, -110.0, 140.0))          # across the street
-    house_row(-120.0, 0, (-160.0, -100.0, -40.0, 20.0, 80.0, 140.0, 200.0), 1.1, cheap=True)
-    house_row(170.0, 180, (-170.0, -100.0, -30.0, 40.0, 110.0, 180.0), 1.1, cheap=True)
-    for lx in (-40.0, 30.0, 95.0, -105.0):
-        P.place(LAMP, (lx, 22.0, 0.12), yaw=180, scale=0.9)
-    for lx in (-70.0, 0.0, 65.0):
-        P.place(LAMP, (lx, 52.0, 0.12), yaw=0, scale=0.9)
+    point((16.0, wy + 2.2, 5.0), "#ffc978", energy=220.0, radius=0.6)
+    # ---- AAA CC0 PBR streetlamps, planters, ferns, island trees & urban horizon facades
+    import aaa_world as _aaa
+    _aaa.upgrade_driveway_aaa(lk)
     # ---- trees: lush organic sakura cherry-blossom & autumn trees framing yard & background
     T = Batch("pines")
     wind_kind = (lk or {}).get("wind") if isinstance(lk, dict) else None
@@ -1438,8 +1475,9 @@ def _driveway_set(rng, lk=None):
         organic_tree(T, x, y, s, rng.choice(tstyles), rng)
     for i in range(110):
         a = rng.uniform(0, 2 * math.pi)
-        r = rng.uniform(110, 310)
+        r = rng.uniform(110, 270)
         organic_tree(T, math.cos(a) * r, math.sin(a) * r, rng.uniform(1.85, 3.1), rng.choice(tstyles), rng)
+    distant_mountains(T, bool((lk or {}).get("night")), lk)
     T.build()
 
 
@@ -1904,6 +1942,33 @@ def _build_ambient_wind(data, lk, set_name):
                     ob.keyframe_insert("location", frame=f)
                     ob.keyframe_insert("rotation_euler", frame=f)
             idx_p += 1
+    elif wind_kind == "dust_motes":
+        dmat = emit_mat("dust_mote_mat", "#ffe4a8", 3.2, alpha=0.55)
+        for i in range(28):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.035, 0.075))
+            ob = bpy.context.object
+            ob.data.materials.append(dmat)
+            ob.visible_shadow = False
+            x0, y0, z0 = rng.uniform(-10, 10), rng.uniform(-10, 8), rng.uniform(0.8, 7.5)
+            ph = rng.uniform(0, 6.28)
+            for f in range(1, n_fr + 1, 3):
+                t = (f - 1) / float(fps)
+                ob.location = (x0 + 0.45 * math.sin(t * 0.9 + ph), y0 + 0.35 * math.cos(t * 0.7 + ph), z0 + 0.30 * math.sin(t * 1.1 + ph))
+                ob.keyframe_insert("location", frame=f)
+    elif wind_kind == "snow":
+        smat = emit_mat("snow_flake_mat", "#eef6ff", 2.2, alpha=0.75)
+        for i in range(72):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=rng.uniform(0.06, 0.14))
+            ob = bpy.context.object
+            ob.data.materials.append(smat)
+            ob.visible_shadow = False
+            x0, y0, z0 = rng.uniform(-16, 16), rng.uniform(-18, 14), rng.uniform(0.5, 13.0)
+            ph = rng.uniform(0, 6.28)
+            sp = rng.uniform(2.2, 4.4)
+            for f in range(1, n_fr + 1, 2):
+                t = (f - 1) / float(fps)
+                ob.location = (x0 + 0.7 * math.sin(t * 1.6 + ph), y0 + 0.5 * math.cos(t * 1.3 + ph), ((z0 - t * sp) % 12.5) + 0.2)
+                ob.keyframe_insert("location", frame=f)
     elif wind_kind == "fireflies":
         fmat = emit_mat("firefly_mat", "#ffe082", 6.5)
         for i in range(26):
