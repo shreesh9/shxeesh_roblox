@@ -243,7 +243,7 @@ def build_midnight_plaza(rng, lk):
     B = S.Batch("ny_clocktower")
     stone_m = S.tex_mat("ny_tower_stone", "stone_tile", tile=4.0, tint="#2d2b44", tint_mix=0.55, rough=0.72)
     trim_m = S.mat("ny_gold_trim", "#fbbf24", 0.28)
-    dial_glow = S.glow("ny_dial_glow", "#fff4cc", 2.8)
+    dial_glow = S.emit_mat("ny_dial_glow", "#fff4cc", strength=2.8)
     hand_m = S.mat("ny_clock_hand", "#0f172a", 0.25)
     arch_bg = S.mat("ny_arch_bg", "#140f2b", 0.40)
 
