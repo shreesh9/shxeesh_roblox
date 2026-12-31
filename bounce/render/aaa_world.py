@@ -241,7 +241,7 @@ def build_midnight_plaza(rng, lk):
 
     # Bespoke Clocktower Masonry Base, Giant Glowing 11:59 Clockface & "JAN 1 • NEW YEAR" Portal Arch
     B = S.Batch("ny_clocktower")
-    stone_m = S.tex_mat("ny_tower_stone", "brick", tile=4.0, tint="#2d2b44", tint_mix=0.55, rough=0.72)
+    stone_m = S.tex_mat("ny_tower_stone", "stone_tile", tile=4.0, tint="#2d2b44", tint_mix=0.55, rough=0.72)
     trim_m = S.mat("ny_gold_trim", "#fbbf24", 0.28)
     dial_glow = S.glow("ny_dial_glow", "#fff4cc", 2.8)
     hand_m = S.mat("ny_clock_hand", "#0f172a", 0.25)
