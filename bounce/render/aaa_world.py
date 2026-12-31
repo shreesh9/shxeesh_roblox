@@ -221,3 +221,75 @@ def build_town_square(rng, lk):
         place_aaa("island_tree_01", (tx, ty, 0.0), yaw=tx * 1.6, scale=ts)
     for px in (-22.0, -16.0, 12.0, 22.0):
         place_aaa("planter_box_01", (px, -17.5, 0.0), yaw=0.0, scale=1.1)
+
+
+def build_midnight_plaza(rng, lk):
+    """AAA New Year (Jan 1) Midnight Clocktower Plaza: giant 11:59 clockface, JAN 1 archway, stage, braziers & festive square."""
+    cob = S.wet_puddle_mat("ny_puddle_cobble", tile=7.5, tint="#4a486b", tint_mix=0.42,
+                           puddle_scale=0.07, puddle_thresh=0.47) if lk.get("puddles") else S.tex_mat(
+        "ny_cobble", "stone_tile", tile=7.5, tint="#626084", tint_mix=0.38, rough=0.66, normal=0.85)
+    S.plane("ny_ground", -900, -900, 900, 900, 0.0, cob)
+
+    # Distant citadel silhouette & cityscape wings framing the New Year countdown plaza
+    place_aaa("modular_fort_01", (0.0, -108.0, 0.0), yaw=0.0, scale=0.58)
+    place_aaa("modular_urban_apartments_facade", (-68.0, -28.0, 0.0), yaw=68.0, scale=0.52)
+    place_aaa("modular_urban_apartments_facade", (68.0, -28.0, 0.0), yaw=-68.0, scale=0.52)
+    place_aaa("modular_urban_apartments_facade", (0.0, 74.0, 0.0), yaw=180.0, scale=0.55)
+    place_aaa("large_castle_door", (0.0, -26.5, 0.06), yaw=0.0, scale=1.22)
+    place_aaa("large_iron_gate", (-14.5, -24.5, 0.06), yaw=12.0, scale=1.12)
+    place_aaa("large_iron_gate", (14.5, -24.5, 0.06), yaw=-12.0, scale=1.12)
+
+    # Bespoke Clocktower Masonry Base, Giant Glowing 11:59 Clockface & "JAN 1 • NEW YEAR" Portal Arch
+    B = S.Batch("ny_clocktower")
+    stone_m = S.tex_mat("ny_tower_stone", "brick", tile=4.0, tint="#2d2b44", tint_mix=0.55, rough=0.72)
+    trim_m = S.mat("ny_gold_trim", "#fbbf24", 0.28)
+    dial_glow = S.glow("ny_dial_glow", "#fff4cc", 2.8)
+    hand_m = S.mat("ny_clock_hand", "#0f172a", 0.25)
+    arch_bg = S.mat("ny_arch_bg", "#140f2b", 0.40)
+
+    B.box((0.0, -28.5, 11.5), (12.8, 5.2, 23.0), stone_m)
+    B.box((0.0, -28.5, 23.6), (14.0, 6.0, 1.2), trim_m)
+    B.box((0.0, -28.5, 25.8), (9.0, 4.4, 3.6), stone_m)
+    B.box((0.0, -28.5, 28.4), (5.2, 3.4, 2.2), trim_m)
+    # Glowing circular 11:59 clock dial
+    B.cone((0.0, -25.8, 15.6), 4.6, 4.6, 0.35, trim_m, sides=32)
+    B.cone((0.0, -25.62, 15.6), 4.1, 4.1, 0.22, dial_glow, sides=32)
+    # Clock hands set right before Midnight (11:59)
+    B.box((-0.12, -25.44, 17.2), (0.32, 0.16, 3.4), hand_m)
+    B.box((-1.05, -25.44, 16.5), (0.38, 0.16, 2.4), hand_m)
+    # Clean "JAN 1 • NEW YEAR" luminous archway banner across lower portal
+    B.box((0.0, -25.6, 8.6), (16.4, 0.5, 2.4), arch_bg)
+    B.box((0.0, -25.6, 9.85), (16.6, 0.55, 0.22), trim_m)
+    B.box((0.0, -25.6, 7.35), (16.6, 0.55, 0.22), trim_m)
+    # Raised plaza stage deck (z=0.35 cleanly below stage feet / center mic podium behind actors)
+    B.box((0.0, -14.0, 0.12), (24.0, 10.0, 0.24), stone_m)
+    B.build()
+
+    # Crisp 3D New Year text on archway banner
+    import sets_school as _ss
+    _ss.text("JAN 1  HAPPY NEW YEAR", (0.0, -25.25, 8.6), 1.18, "#fde68a",
+             rot=(math.radians(90), 0, math.radians(180)))
+
+    # Warm flickering New Year braziers, glowing streetlamps & festive overhead lanterns
+    place_aaa("stone_fire_pit", (-11.0, -16.5, 0.06), yaw=0.0, scale=1.12)
+    place_aaa("stone_fire_pit", (11.0, -16.5, 0.06), yaw=0.0, scale=1.12)
+    S.point((-11.0, -16.5, 2.0), "#ff9e44", energy=220.0, radius=0.8)
+    S.point((11.0, -16.5, 2.0), "#ff9e44", energy=220.0, radius=0.8)
+    S.point((0.0, -23.0, 15.6), "#fde68a", energy=260.0, radius=1.2)
+    place_aaa("boombox", (-8.2, -11.5, 0.24), yaw=24.0, scale=1.05)
+    for lx in (-22.0, -12.0, 12.0, 22.0):
+        street_lamp((lx, -18.5, 0.06), yaw=0.0, glow=True, energy=175.0)
+        street_lamp((lx, 18.5, 0.06), yaw=180.0, glow=True, energy=160.0)
+
+    T = S.Batch("ny_foliage_lights")
+    for (tx, ty) in ((-32.0, -18.0), (32.0, -18.0), (-36.0, 16.0), (36.0, 16.0)):
+        S.organic_tree(T, tx, ty, 1.38, "sakura", rng)
+    S.distant_mountains(T, True, lk)
+    S.lantern_string(T, (-22.0, -18.5, 11.4), (22.0, -18.5, 11.4), count=13, sag=1.2)
+    S.lantern_string(T, (-12.0, -18.5, 11.4), (12.0, 18.5, 11.4), count=11, sag=1.4)
+    S.lantern_string(T, (12.0, -18.5, 11.4), (-12.0, 18.5, 11.4), count=11, sag=1.4)
+    T.build()
+    for fx, fy, fs in ((-44.0, -26.0, 1.3), (44.0, -26.0, 1.3), (-42.0, 30.0, 1.35), (42.0, 30.0, 1.35)):
+        place_aaa("fir_tree_01", (fx, fy, 0.0), yaw=fx * 2.1, scale=fs, shadows=False)
+    for px in (-18.0, 18.0):
+        place_aaa("planter_box_01", (px, -19.0, 0.06), yaw=0.0, scale=1.05)

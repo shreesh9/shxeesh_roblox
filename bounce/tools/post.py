@@ -597,12 +597,67 @@ def _apply_rule_banners(img, banners, t):
         img.alpha_composite(stamp, (bx, by))
 
 
+def _apply_impact_frames(img, impacts, t, fps):
+    """Fast 0.08s-0.20s anime impact frames: high-contrast ink threshold + alternating invert + radial slash needles."""
+    W, H = img.size
+    for e in impacts:
+        t0 = float(e.get("t0", e.get("t", 0.0)))
+        dur = max(0.08, min(0.22, float(e.get("dur", 0.14))))
+        t1 = float(e.get("t1", t0 + dur))
+        if not (t0 <= t <= t1):
+            continue
+        style = str(e.get("style", "anime")).lower()
+        fr_idx = max(0, int(round((t - t0) * fps)))
+        arr = np.asarray(img.convert("RGB"), dtype=np.float32)
+        lum = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+        # Crisp adaptive anime ink threshold + edge contours (so character silhouettes pop even on bright backgrounds)
+        thresh = float(np.percentile(lum, 54))
+        bw = (lum > thresh).astype(np.float32)
+        gx = np.abs(np.diff(lum, axis=1, prepend=lum[:, :1]))
+        gy = np.abs(np.diff(lum, axis=0, prepend=lum[:1, :]))
+        edge = (gx + gy) > 22.0
+        # Alternate between stark inverted ink (f0, f2...) and white-hot/crimson silhouette (f1...) like Sakuga anime
+        if style == "invert" or (style == "anime" and fr_idx % 2 == 0):
+            fg = np.array([10.0, 10.0, 14.0]) if fr_idx % 2 == 0 else np.array([252.0, 250.0, 248.0])
+            bg = np.array([252.0, 250.0, 248.0]) if fr_idx % 2 == 0 else np.array([10.0, 10.0, 14.0])
+        elif style == "crimson":
+            fg = np.array([245.0, 28.0, 42.0]) if fr_idx % 2 == 0 else np.array([252.0, 250.0, 248.0])
+            bg = np.array([10.0, 8.0, 12.0])
+        else:
+            fg = np.array([252.0, 250.0, 248.0])
+            bg = np.array([10.0, 10.0, 14.0])
+        out = bw[..., None] * fg + (1.0 - bw[..., None]) * bg
+        out[edge] = bg if fr_idx % 2 == 0 else fg
+        im_out = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB").convert("RGBA")
+
+        # Sharp jagged anime radial impact needles bursting from focal center `(cx, cy)`
+        cx = W * float(e.get("cx", 0.50))
+        cy = H * float(e.get("cy", 0.44))
+        d = ImageDraw.Draw(im_out)
+        rng = np.random.default_rng(707 + fr_idx * 31)
+        r_max = math.hypot(W, H) * 0.72
+        n_rays = int(e.get("rays", 36))
+        ray_col = tuple(int(c) for c in fg) + (255,)
+        inv_col = tuple(int(c) for c in bg) + (255,)
+        for i in range(n_rays):
+            ang = 2 * math.pi * (i + rng.uniform(-0.28, 0.28)) / n_rays
+            ri = min(W, H) * rng.uniform(0.10, 0.34)
+            wa = rng.uniform(0.008, 0.026)
+            p0 = (cx + math.cos(ang) * ri, cy + math.sin(ang) * ri)
+            p1 = (cx + math.cos(ang - wa) * r_max, cy + math.sin(ang - wa) * r_max)
+            p2 = (cx + math.cos(ang + wa) * r_max, cy + math.sin(ang + wa) * r_max)
+            d.polygon([p0, p1, p2], fill=(ray_col if i % 2 == 0 else inv_col))
+        img = im_out
+    return img
+
+
 def _effect_groups(data):
     effects = data.get("effects") or []
     flashes = [e for e in effects if e.get("kind") == "flash"]
     vignettes = [e for e in effects if e.get("kind") == "vignette"]
     speeds = [e for e in effects if e.get("kind") == "speed_lines"]
     glitches = [e for e in effects if e.get("kind") == "glitch"]
+    impacts = [e for e in effects if e.get("kind") == "impact_frame"]
     banners = []  # rule_banner disabled by default: user rejected 2D HUD rule boxes as cheap-looking
     if effects and any(e.get("kind") == "rule_banner" for e in effects):
         import sys
@@ -611,7 +666,7 @@ def _effect_groups(data):
         import settings as _settings
         if (_settings.load().get("story") or {}).get("hud_rule_banner", False):
             banners = [e for e in effects if e.get("kind") == "rule_banner"]
-    return flashes, vignettes, speeds, glitches, banners
+    return flashes, vignettes, speeds, glitches, banners, impacts
 
 
 def _draw_thumb_title(img, title_lines):
@@ -638,7 +693,7 @@ def _draw_thumb_title(img, title_lines):
         y += int(round(cap_px * 1.38))
 
 
-def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec, clean_first=False, has_thumb_title=False):
+def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec, clean_first=False, has_thumb_title=False, impacts=()):
     live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
     fa, fcol = _flash_alpha(flashes, t)
     is_thumb_f0 = clean_first and t < 0.04
@@ -647,15 +702,18 @@ def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm
     has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in vignettes)
     has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in speeds)
     has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in glitches)
+    has_imp = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + max(0.08, min(0.22, float(e.get("dur", 0.14)))))) for e in impacts)
     has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in banners)
-    active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_ban or thumb_hook
-    return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban, thumb_hook)
+    active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_imp or has_ban or thumb_hook
+    return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_imp, has_ban, thumb_hook)
 
 
 def _burn_pil_rgba(img, t, fps, groups, state, wm_spec, thumb_title=None):
-    """Apply active post-FX, flashes, captions, and watermark onto a PIL RGBA frame in RAM."""
-    _flashes, vignettes, speeds, glitches, banners = groups
-    live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_ban, thumb_hook = state
+    """Apply active post-FX, impact frames, flashes, captions, and watermark onto a PIL RGBA frame in RAM."""
+    _flashes, vignettes, speeds, glitches, banners, impacts = groups
+    live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_imp, has_ban, thumb_hook = state
+    if has_imp:
+        img = _apply_impact_frames(img, impacts, t, fps)
     if has_glt:
         img = _apply_glitch(img, glitches, t, fps)
     if has_vig:
@@ -684,13 +742,13 @@ def captions(fdir, data, watermark=True):
     """Burn post-FX, flashes, captions, and (optionally) global-time watermark into rendered frames in parallel."""
     caps = data.get("captions") or []
     groups = _effect_groups(data)
-    flashes, vignettes, speeds, glitches, banners = groups
+    flashes, vignettes, speeds, glitches, banners, impacts = groups
     frames = sorted(glob.glob(os.path.join(fdir, "*.png")))
     if not frames:
         return
     sample_sz = Image.open(frames[0]).size
     wm_spec = _watermark_spec(sample_sz) if watermark else None
-    if not caps and not flashes and not vignettes and not speeds and not glitches and not banners and wm_spec is None:
+    if not caps and not flashes and not vignettes and not speeds and not glitches and not banners and not impacts and wm_spec is None:
         return
     _cap_cfg()
     fps = data["fps"]
@@ -701,7 +759,7 @@ def captions(fdir, data, watermark=True):
     def _burn_one(f):
         t = t_offset + (int(os.path.basename(f)[:-4]) - 1) / fps
         active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec,
-                                          clean_first=clean_first, has_thumb_title=bool(thumb_title))
+                                          clean_first=clean_first, has_thumb_title=bool(thumb_title), impacts=impacts)
         if not active:
             return
         img = _burn_pil_rgba(Image.open(f).convert("RGBA"), t, fps, groups, state, wm_spec, thumb_title=thumb_title)
@@ -786,7 +844,7 @@ def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):
     H, W = probe.shape[:2]
     caps = data.get("captions") or []
     groups = _effect_groups(data)
-    flashes, vignettes, speeds, glitches, banners = groups
+    flashes, vignettes, speeds, glitches, banners, impacts = groups
     wm_spec = _watermark_spec((W, H)) if watermark else None
     _cap_cfg()
     fps = data["fps"]
@@ -803,7 +861,7 @@ def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):
         rgb_u8 = (rgb_f * 255.0 + 0.5).astype(np.uint8)
         t = t_offset + idx / fps
         active, state = _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm_spec,
-                                          clean_first=clean_first, has_thumb_title=bool(thumb_title))
+                                          clean_first=clean_first, has_thumb_title=bool(thumb_title), impacts=impacts)
         if active:
             pil_rgba = Image.fromarray(rgb_u8, "RGB").convert("RGBA")
             pil_rgba = _burn_pil_rgba(pil_rgba, t, fps, groups, state, wm_spec, thumb_title=thumb_title)

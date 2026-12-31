@@ -103,7 +103,7 @@ if not stream_final:
         os.remove(f)
 import foley  # noqa: E402
 sfx, pairs, amb, post_fx = [], [], [], []
-POST_EFFECT_KINDS = {"flash", "vignette", "speed_lines", "glitch", "rule_banner", "chat_bubble"}
+POST_EFFECT_KINDS = {"flash", "vignette", "speed_lines", "glitch", "impact_frame", "rule_banner", "chat_bubble"}
 prev_set = None
 for i, (name, t0, t1, set_name, fn) in enumerate(story.SEGMENTS):
     f0, f1 = story.frames_of(t0, t1)

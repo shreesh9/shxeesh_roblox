@@ -409,7 +409,7 @@ for fnx, fny in ((-112, 114), (-140, 114), (-112, 138), (-140, 138), (94, 116), 
 # Orthographic top-down overhead camera covering full world (-210..+210)
 cam_d = bpy.data.cameras.new("WorldMapCam")
 cam_d.type = "ORTHO"
-cam_d.ortho_scale = 420.0
+cam_d.ortho_scale = ORTHO_SCALE
 cam = bpy.data.objects.new("WorldMapCam", cam_d)
 scene.collection.objects.link(cam)
 cam.location = (0.0, 0.0, 240.0)
@@ -424,7 +424,7 @@ print("WORLD_MAP_RENDER_OK")
 """
 
 
-def _annotate_map(raw_png, out_png, districts):
+def _annotate_map(raw_png, out_png, districts, ortho_scale=420.0):
     im = Image.open(raw_png).convert("RGBA").resize((1500, 1500), Image.Resampling.LANCZOS)
     W, H = im.size
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -441,7 +441,7 @@ def _annotate_map(raw_png, out_png, districts):
     d.text((24, 16), f"SHXEESH LIVING WORLD — EXPANDING 3D AAA MAP ({len(districts)} CONNECTED DISTRICTS)",
            fill=(255, 255, 255, 255), font=f_title)
 
-    ortho_half = 420.0 * 0.5
+    ortho_half = ortho_scale * 0.5
     def w2p(wx, wy):
         px = (wx + ortho_half) / (2 * ortho_half) * W
         py = (ortho_half - wy) / (2 * ortho_half) * H
@@ -488,17 +488,21 @@ def main():
     reg_json = _registry_path()
     os.makedirs(os.path.dirname(out_png), exist_ok=True)
     extra_only = [d for d in districts if d["id"] not in {c["id"] for c in CORE_DISTRICTS}]
-    code = _BLENDER_SCRIPT.replace("OUT_RAW_PATH", raw_png).replace("EXTRA_JSON", json.dumps(extra_only))
+    ortho_scale = 575.0 if extra_only else 420.0
+    code = (_BLENDER_SCRIPT
+            .replace("OUT_RAW_PATH", raw_png)
+            .replace("EXTRA_JSON", json.dumps(extra_only))
+            .replace("ORTHO_SCALE", str(ortho_scale)))
     blender = settings.blender_exe()
     r = subprocess.run([blender, "-b", "--python-expr", code], capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(raw_png):
         print(r.stdout[-1500:], r.stderr[-1500:])
         raise RuntimeError("Failed to render world_map")
-    _annotate_map(raw_png, out_png, districts)
+    _annotate_map(raw_png, out_png, districts, ortho_scale=ortho_scale)
     if os.path.exists(raw_png):
         os.remove(raw_png)
     with open(reg_json, "w", encoding="utf8") as f:
-        json.dump({"world_size_studs": [420, 420], "districts": districts}, f, indent=2)
+        json.dump({"world_size_studs": [int(ortho_scale), int(ortho_scale)], "districts": districts}, f, indent=2)
     print(f"WORLD_MAP_READY ({len(districts)} districts) -> {out_png} & {reg_json}")
 
 

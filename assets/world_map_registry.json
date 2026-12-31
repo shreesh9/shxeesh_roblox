@@ -1,7 +1,7 @@
 {
   "world_size_studs": [
-    420,
-    420
+    575,
+    575
   ],
   "districts": [
     {
@@ -161,6 +161,30 @@
         "WoodenTable_02",
         "chinese_chandelier",
         "street_lamp_02"
+      ]
+    },
+    {
+      "id": "midnight_plaza",
+      "title": "MIDNIGHT PLAZA",
+      "center": [
+        -225,
+        0
+      ],
+      "badge_pos": [
+        -225,
+        -42
+      ],
+      "road_to": [
+        -170,
+        0
+      ],
+      "color": "#facc15",
+      "kind": "plaza",
+      "assets": [
+        "large_castle_door",
+        "stone_fire_pit",
+        "street_lamp_01",
+        "fir_tree_01"
       ]
     }
   ]
