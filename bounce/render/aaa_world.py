@@ -290,6 +290,6 @@ def build_midnight_plaza(rng, lk):
     S.lantern_string(T, (12.0, -18.5, 11.4), (-12.0, 18.5, 11.4), count=11, sag=1.4)
     T.build()
     for fx, fy, fs in ((-44.0, -26.0, 1.3), (44.0, -26.0, 1.3), (-42.0, 30.0, 1.35), (42.0, 30.0, 1.35)):
-        place_aaa("fir_tree_01", (fx, fy, 0.0), yaw=fx * 2.1, scale=fs, shadows=False)
+        place_aaa("island_tree_01", (fx, fy, 0.0), yaw=fx * 2.1, scale=fs, shadows=False)
     for px in (-18.0, 18.0):
         place_aaa("planter_box_01", (px, -19.0, 0.06), yaw=0.0, scale=1.05)
