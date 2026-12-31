@@ -35,11 +35,17 @@ def _strip_injected_tubes(av_name):
 
 
 def _extract_ugc_hair(donor_av, acc_index=0):
-    d_dir = os.path.join(DONOR_DIR, donor_av)
-    data = json.load(open(os.path.join(d_dir, "avatar.json"), encoding="utf8"))
-    acc = copy.deepcopy(data["accessories"][acc_index])
-    tex_path = os.path.join(d_dir, acc["texture"]) if acc.get("texture") else None
-    return acc, tex_path
+    for root_dir in (AV_DIR, DONOR_DIR):
+        d_dir = os.path.join(root_dir, donor_av)
+        av_json = os.path.join(d_dir, "avatar.json")
+        if os.path.exists(av_json):
+            data = json.load(open(av_json, encoding="utf8"))
+            accs = data.get("accessories") or []
+            if 0 <= acc_index < len(accs):
+                acc = copy.deepcopy(accs[acc_index])
+                tex_path = os.path.join(d_dir, acc["texture"]) if acc.get("texture") else None
+                return acc, tex_path
+    raise FileNotFoundError(f"Donor hair {donor_av}[{acc_index}] not found in {AV_DIR} or {DONOR_DIR}")
 
 
 def _install_donor_hair(target_av, donor_av, acc_index=0, replace_ids=(), new_name=None,
@@ -131,16 +137,19 @@ NPC_HAIR_DONORS = {
 }
 
 
-def create_npc(npc_name, hair_style="mature_clean", hair_tint=None, skin_hex="#EDBE98",
+def create_npc(npc_name, hair_style="mature_clean", hair_tint=None, skin_hex="#f2cab5",
                shirt_hex="#2563EB", pants_hex="#1E293B", face="man_idle", height=1.0,
                extra_glasses=False):
-    """Create a complete AAA story-specific NPC in assets/avatars_classic/<npc_name>/
-    combining real Roblox UGC hair meshes, layered 3D outfit/shoe meshes, and crisp @sxnWoolly faces."""
+    """Create an AAA story-specific NPC in assets/avatars_classic/<npc_name>/
+    preserving 1:1 horizontal heads, 3D stacked outfits, PBR _nrm/_rough cloth shaders, and 4-style faces."""
     dst = os.path.join(AV_DIR, npc_name)
-    donor_base = os.path.join(AV_DIR, "dad" if "girl" not in face and hair_style not in ("bob_girl", "blonde_ponytail", "long_waves", "pink_buns", "braids", "floral_bun") else "lily")
+    is_fem = any(k in face for k in ("girl", "woman")) or hair_style in (
+        "bob_girl", "blonde_ponytail", "long_waves", "pink_buns", "braids", "floral_bun"
+    )
+    donor_base = os.path.join(AV_DIR, "lily" if is_fem else "dad")
     os.makedirs(dst, exist_ok=True)
     for fn in os.listdir(donor_base):
-        if fn.endswith(".json") or fn.startswith("acc_"):
+        if fn.endswith(".json") or fn.endswith(".png") and (fn.startswith("acc_") or fn == "limb_pant.png"):
             shutil.copy2(os.path.join(donor_base, fn), os.path.join(dst, fn))
 
     def _hex_t(h):
@@ -163,21 +172,38 @@ def create_npc(npc_name, hair_style="mature_clean", hair_tint=None, skin_hex="#E
     data["name"] = npc_name
     data["height"] = height
     data["parts"]["Head"]["color"] = _hex_norm(skin_hex)
-    # Strip base donor's hair/bow so NPC wears its own chosen UGC hair
+    # Strip base donor's hair/bow so NPC wears its own chosen UGC hair, while keeping 3D clothes + _nrm/_rough
     kept = [a for a in data["accessories"] if "hair" not in a.get("name", "").lower() and "bow" not in a.get("name", "").lower()]
     for a in kept:
         nl = a.get("name", "").lower()
-        if any(k in nl for k in ("tee", "bomber", "knit", "slv", "collar", "hood", "jacket")):
-            a["tint"] = [round(c / 255.0, 4) for c in sh_c]
-            a["texture"] = None
-        elif any(k in nl for k in ("pant", "cargo", "skirt", "jean", "pkt")):
-            a["tint"] = [round(c / 255.0, 4) for c in pt_c]
-            a["texture"] = None
+        if any(k in nl for k in ("tee", "bomber", "knit", "slv", "collar", "hood", "jacket", "crop", "shirt", "sleeve")):
+            a["tint"] = _hex_norm(shirt_hex)
+            if not a.get("texture"):
+                a["texture"] = None
+        elif any(k in nl for k in ("pant", "cargo", "skirt", "jean", "pkt", "waist", "leg")):
+            a["tint"] = _hex_norm(pants_hex)
+            if not a.get("texture"):
+                a["texture"] = None
     data["accessories"] = kept
     with open(os.path.join(dst, "avatar.json"), "w", encoding="utf8") as fh:
         json.dump(data, fh)
 
-    d_av, d_idx, def_tint = NPC_HAIR_DONORS.get(hair_style, NPC_HAIR_DONORS["mature_clean"])
+    # Resolve donor hair from upgraded local cast when repo-standalone, or cached donor library
+    fallback_hair = {
+        "spiky_dark": ("max", 0, [0.95, 0.95, 0.98]),
+        "mature_clean": ("dad", 0, [0.92, 0.88, 0.84]),
+        "messy_boy": ("shxeesh", 0, [0.95, 0.95, 0.98]),
+        "blonde_boy": ("leo", 0, [1.0, 0.95, 0.88]),
+        "bob_girl": ("lily", 0, [0.95, 0.90, 0.92]),
+        "long_waves": ("mia", 0, [0.96, 0.96, 0.98]),
+        "pink_buns": ("zoe", 0, [1.0, 0.95, 0.98]),
+        "elder_buns": ("grandma", 0, [0.95, 0.95, 1.0]),
+        "mom_updo": ("mom", 0, [0.96, 0.90, 0.86]),
+    }
+    if hair_style in fallback_hair:
+        d_av, d_idx, def_tint = fallback_hair[hair_style]
+    else:
+        d_av, d_idx, def_tint = NPC_HAIR_DONORS.get(hair_style, fallback_hair["mature_clean"])
     _install_donor_hair(npc_name, d_av, acc_index=d_idx,
                         new_name=f"{npc_name}_UGCHair",
                         tint=hair_tint if hair_tint is not None else def_tint)
