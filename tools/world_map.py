@@ -430,15 +430,18 @@ def _annotate_map(raw_png, out_png, districts, ortho_scale=420.0):
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
     try:
-        f_title = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 28)
-        f_dist = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", 19)
-        f_sub = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", 14)
+        sz_t = 24 if ortho_scale > 500 else 28
+        sz_d = 15 if ortho_scale > 500 else 19
+        sz_s = 11 if ortho_scale > 500 else 14
+        f_title = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", sz_t)
+        f_dist = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", sz_d)
+        f_sub = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", sz_s)
     except Exception:
         f_title = f_dist = f_sub = ImageFont.load_default()
 
     # Sleek translucent top header bar
-    d.rectangle([0, 0, W, 62], fill=(10, 14, 24, 224))
-    d.text((24, 16), f"SHXEESH LIVING WORLD — EXPANDING 3D AAA MAP ({len(districts)} CONNECTED DISTRICTS)",
+    d.rectangle([0, 0, W, 56], fill=(10, 14, 24, 224))
+    d.text((24, 14), f"SHXEESH LIVING WORLD — EXPANDING 3D AAA MAP ({len(districts)} CONNECTED DISTRICTS)",
            fill=(255, 255, 255, 255), font=f_title)
 
     ortho_half = ortho_scale * 0.5
@@ -455,16 +458,16 @@ def _annotate_map(raw_png, out_png, districts, ortho_scale=420.0):
         assets_txt = ", ".join(dist["assets"][:2]) + (f" (+{len(dist['assets'])-2})" if len(dist["assets"]) > 2 else "")
         tw = d.textlength(dist["title"], font=f_dist)
         sw = d.textlength(assets_txt, font=f_sub)
-        bw = int(max(tw, sw) + 26)
-        bh = 52
+        bw = int(max(tw, sw) + (20 if ortho_scale > 500 else 26))
+        bh = 42 if ortho_scale > 500 else 52
         x0 = max(14, min(W - bw - 14, int(bx - bw / 2)))
         y0 = max(72, min(H - bh - 14, int(by - bh / 2)))
         # Subtle pin line from district center to sleek corner pill badge so rooftops stay visible!
         d.line([(cx, cy), (x0 + bw * 0.5, y0 + bh * 0.5)], fill=r + (175,), width=2)
         d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=r + (235,), outline=(255, 255, 255, 230), width=2)
         d.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=9, fill=(10, 14, 24, 212), outline=r + (240,), width=2)
-        d.text((x0 + 12, y0 + 6), dist["title"], fill=r + (255,), font=f_dist)
-        d.text((x0 + 12, y0 + 30), assets_txt, fill=(226, 232, 240, 235), font=f_sub)
+        d.text((x0 + 10, y0 + 5), dist["title"], fill=r + (255,), font=f_dist)
+        d.text((x0 + 10, y0 + (24 if ortho_scale > 500 else 30)), assets_txt, fill=(226, 232, 240, 235), font=f_sub)
 
     out = Image.alpha_composite(im, overlay).convert("RGB")
     out.save(out_png, quality=92)
