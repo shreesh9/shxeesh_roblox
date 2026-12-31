@@ -14,9 +14,16 @@
     "female_warm_eq": true,
     "female_deep_seductive": true,
     "female_first_person_only": true,
-    "hero_voice": "mix:am_adam:0.55,am_fenrir:0.45",
-    "hero_speed": 1.12,
-    "hero_pitch_semitones": 2.0,
+    "hero_voice": "edge:en-US-EricNeural",
+    "hero_speed": 1.02,
+    "hero_pitch_semitones": -0.3,
+    "male_cast_offsets": {
+      "max": {"pitch_semitones": -2.3, "speed": 1.02},
+      "dad": {"pitch_semitones": -1.6, "speed": 0.95},
+      "leo": {"pitch_semitones": 1.6, "speed": 1.03},
+      "noob": {"pitch_semitones": 3.0, "speed": 1.06}
+    },
+    "scene_mood_voice_acting": true,
     "pronunciation_map": {
       "shxeesh": "sheesh",
       "scope": "any_context_substring"

@@ -95,9 +95,9 @@ def _words(text):
 
 
 _FEMALE_SPEAKERS = {"mia", "mom", "zoe", "lily", "grandma", "female", "girl", "teen"}
-_HERO_SPEAKERS = {"shxeesh", "harish", "hero"}
+_HERO_SPEAKERS = {"shxeesh", "harish", "hero", "max", "leo", "dad", "noob"}
 _THIRD_PERSON_SPEECH_RE = re.compile(
-    r"\b(?:she|he|her|him|mia|mom|zoe|lily|grandma|shxeesh|harish)\s+"
+    r"\b(?:she|he|her|him|mia|mom|zoe|lily|grandma|shxeesh|harish|max|leo|dad|noob)\s+"
     r"(?:said|whispered|teased|blushed|laughed|smiled|smirked|added|replied|yelled|groaned|shouted|cried|gasped|turned|looked|stepped|sighed|grinned)\b"
     r"|\bproving\s+(?:why|how)\b|\breminding\s+(?:everyone|me|us)\s+(?:why|how)\b",
     re.I,
