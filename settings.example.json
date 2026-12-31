@@ -77,6 +77,7 @@
     "sign_brand": "shreesh",
     "school_name": "SHREESH SCHOOL",
     "pizza_shop_name": "SHREESH PIZZA",
+    "visual_only_never_spoken_places": true,
     "preferred_sign_names": [
       "shreesh", "SHREESH SCHOOL", "SHREESH PIZZA", "MIA", "MAX", "ZOE", "LEO", "LILY", "GRANDMA", "NOOB"
     ]

@@ -98,6 +98,12 @@ _THIRD_PERSON_SPEECH_RE = re.compile(
 )
 
 
+_BRANDED_PLACE_RE = re.compile(
+    r"\b(?:shxeesh|shreesh)\s+(?:school|pizza|cafe|shop|store|mall|bakery|diner|mart|restaurant)\b",
+    re.I,
+)
+
+
 def check_beat(b):
     """-> (missing [(word, need)], waived [(word, why)], warnings [str])"""
     ev = _evidence(b)
@@ -109,6 +115,9 @@ def check_beat(b):
         m3 = _THIRD_PERSON_SPEECH_RE.search(b.get("text") or "")
         if m3:
             missing.append(("speaker:%s" % sp, "1st-person dialogue only (move %r into a narrator beat)" % m3.group(0)))
+    mb = _BRANDED_PLACE_RE.search(b.get("text") or "")
+    if mb:
+        missing.append((mb.group(0), "say just 'school'/'the pizza place' in narration (branding stays on signs only)"))
     for e in VOCAB:
         hit = next((w for w in e["words"] if w in words), None)
         if hit is None:
