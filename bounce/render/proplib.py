@@ -14,10 +14,10 @@ import sets as S
 _MATS = {}
 
 
-def _m(color, rough=0.5, emit=0.0, spec=0.35):
-    key = (color, rough, emit)
+def _m(color, rough=0.5, emit=0.0, spec=0.35, metal=0.0):
+    key = (color, rough, emit, metal)
     if key not in _MATS:
-        _MATS[key] = S.mat("prop_%s" % color.strip("#"), color, rough, emit, spec)
+        _MATS[key] = S.mat("prop_%s" % color.strip("#"), color, rough, emit, spec, metal=metal)
     return _MATS[key]
 
 
@@ -27,14 +27,14 @@ class Kit:
         bpy.context.scene.collection.objects.link(self.root)
         self.name = name
 
-    def _ob(self, bm, color, loc, rot, rough, emit, bevel, smooth):
+    def _ob(self, bm, color, loc, rot, rough, emit, bevel, smooth, metal=0.0):
         me = bpy.data.meshes.new(self.name)
         bm.to_mesh(me)
         bm.free()
         if smooth:
             for p in me.polygons:
                 p.use_smooth = True
-        me.materials.append(_m(color, rough, emit))
+        me.materials.append(_m(color, rough, emit, metal=metal))
         ob = bpy.data.objects.new(self.name + "_part", me)
         bpy.context.scene.collection.objects.link(ob)
         ob.parent = self.root
@@ -47,20 +47,20 @@ class Kit:
             md.limit_method = "ANGLE"
         return ob
 
-    def box(self, size, loc, color, rot=(0, 0, 0), rough=0.5, emit=0.0, bevel=0.05):
+    def box(self, size, loc, color, rot=(0, 0, 0), rough=0.5, emit=0.0, bevel=0.05, metal=0.0):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=size, verts=bm.verts)
-        return self._ob(bm, color, loc, rot, rough, emit, min(bevel, min(size) * 0.3), False)
+        return self._ob(bm, color, loc, rot, rough, emit, min(bevel, min(size) * 0.3), False, metal=metal)
 
-    def cyl(self, r, h, loc, color, rot=(0, 0, 0), r2=None, sides=24, rough=0.5, emit=0.0, bevel=0.03):
+    def cyl(self, r, h, loc, color, rot=(0, 0, 0), r2=None, sides=24, rough=0.5, emit=0.0, bevel=0.03, metal=0.0):
         """Cylinder / frustum centred on loc (axis = local z before rot)."""
         bm = bmesh.new()
         bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=sides, radius1=r,
                               radius2=r if r2 is None else r2, depth=h)
-        return self._ob(bm, color, loc, rot, rough, emit, min(bevel, h * 0.3, r * 0.3), True)
+        return self._ob(bm, color, loc, rot, rough, emit, min(bevel, h * 0.3, r * 0.3), True, metal=metal)
 
-    def torus(self, R, r, loc, color, rot=(0, 0, 0), seg=28, ring=10, rough=0.6, emit=0.0):
+    def torus(self, R, r, loc, color, rot=(0, 0, 0), seg=28, ring=10, rough=0.6, emit=0.0, metal=0.0):
         bm = bmesh.new()
         rows = []
         for i in range(seg):
@@ -78,13 +78,13 @@ class Kit:
                 a, b = rows[i][j], rows[(i + 1) % seg][j]
                 c, d = rows[(i + 1) % seg][(j + 1) % ring], rows[i][(j + 1) % ring]
                 bm.faces.new((a, b, c, d))
-        return self._ob(bm, color, loc, rot, rough, emit, 0.0, True)
+        return self._ob(bm, color, loc, rot, rough, emit, 0.0, True, metal=metal)
 
-    def sphere(self, r, loc, color, scale=(1, 1, 1), rough=0.5, emit=0.0):
+    def sphere(self, r, loc, color, scale=(1, 1, 1), rough=0.5, emit=0.0, metal=0.0):
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=r)
         bmesh.ops.scale(bm, vec=scale, verts=bm.verts)
-        return self._ob(bm, color, loc, (0, 0, 0), rough, emit, 0.0, True)
+        return self._ob(bm, color, loc, (0, 0, 0), rough, emit, 0.0, True, metal=metal)
 
 
 # ------------------------------------------------------------------ hand props
@@ -1380,42 +1380,67 @@ def prescription_slip(k):
 
 
 def knight_shield(k):
-    """Towering carved bronze & oak bastion shield with raised golden hand-gauntlet crest."""
+    """Towering carved bronze & oak bastion shield with brushed metallic rim & golden hand-gauntlet crest."""
     oak, bronze, gold = "#5c3a21", "#2b231d", "#e5b84b"
     k.box((4.4, 0.52, 6.0), (0, 0, 3.0), oak, rough=0.68, bevel=0.12)
-    # Ornate bronze border frame & corner studs
     for sx in (-2.05, 2.05):
-        k.box((0.44, 0.64, 6.2), (sx, 0, 3.0), bronze, rough=0.32, bevel=0.06)
+        k.box((0.44, 0.64, 6.2), (sx, 0, 3.0), bronze, rough=0.28, bevel=0.06, metal=0.88)
     for sz in (0.22, 5.78):
-        k.box((4.6, 0.64, 0.46), (0, 0, sz), bronze, rough=0.32, bevel=0.06)
-    # Raised golden circular crest medallion + 5-finger emblem
-    k.cyl(1.45, 0.22, (0, 0.28, 3.15), bronze, rot=(90, 0, 0), sides=28, rough=0.3)
-    k.cyl(1.22, 0.26, (0, 0.30, 3.15), gold, rot=(90, 0, 0), sides=28, rough=0.22)
-    k.box((0.88, 0.22, 0.92), (0, 0.38, 2.88), bronze, bevel=0.05)
+        k.box((4.6, 0.64, 0.46), (0, 0, sz), bronze, rough=0.28, bevel=0.06, metal=0.88)
+    k.cyl(1.45, 0.22, (0, 0.28, 3.15), bronze, rot=(90, 0, 0), sides=28, rough=0.24, metal=0.90)
+    k.cyl(1.22, 0.26, (0, 0.30, 3.15), gold, rot=(90, 0, 0), sides=28, rough=0.18, metal=0.94)
+    k.box((0.88, 0.22, 0.92), (0, 0.38, 2.88), bronze, bevel=0.05, metal=0.88)
     for fx, fz, fh in ((-0.36, 3.55, 0.72), (-0.12, 3.68, 0.85), (0.14, 3.66, 0.82), (0.38, 3.50, 0.66), (-0.56, 3.02, 0.52)):
-        k.box((0.18, 0.20, fh), (fx, 0.42, fz), gold, bevel=0.03)
-    # Brass rivets along shield corners
+        k.box((0.18, 0.20, fh), (fx, 0.42, fz), gold, bevel=0.03, rough=0.18, metal=0.94)
     for rx in (-1.95, 1.95):
         for rz in (0.45, 1.8, 4.2, 5.55):
-            k.sphere(0.11, (rx, 0.34, rz), gold, rough=0.2)
+            k.sphere(0.11, (rx, 0.34, rz), gold, rough=0.18, metal=0.94)
+
+
+def imperial_sword(k):
+    """Damascus dark-forged steel & 24k brushed-gold broadsword with sculpted dragon crossguard & ruby jewel."""
+    steel, fuller, gold, leather, ruby = "#d8e0eb", "#2f3846", "#d4af37", "#5c1118", "#991b1b"
+    # Pommel, braided crimson silk/leather grip & gilded collar rings (local Z axis upright; held forward via hold_rot)
+    k.cyl(0.22, 0.26, (0, 0, 0.14), gold, r2=0.16, sides=8, rough=0.18, metal=0.92)
+    k.sphere(0.12, (0, 0, 0.04), ruby, rough=0.14, metal=0.25)
+    k.cyl(0.11, 1.08, (0, 0, 0.80), leather, sides=16, rough=0.72)
+    for gz in (0.46, 0.72, 0.98, 1.24):
+        k.torus(0.115, 0.022, (0, 0, gz), gold, seg=18, ring=8, rough=0.18, metal=0.92)
+    # Ornate winged golden crossguard & center ruby cabochon
+    k.box((1.28, 0.28, 0.18), (0, 0, 1.40), gold, rough=0.18, bevel=0.04, metal=0.92)
+    for sx in (-1, 1):
+        k.box((0.46, 0.22, 0.16), (sx * 0.72, 0, 1.50), gold, rot=(0, -sx * 24, 0), rough=0.18, bevel=0.04, metal=0.92)
+    k.box((0.42, 0.32, 0.26), (0, 0, 1.46), gold, rough=0.16, bevel=0.04, metal=0.94)
+    k.sphere(0.11, (0, 0.14, 1.46), ruby, scale=(1.0, 0.45, 1.25), rough=0.12)
+    # Forged tapered double-edged Damascus steel blade, central blood fuller & razor spearpoint tip
+    k.box((0.42, 0.09, 2.75), (0, 0, 2.94), steel, rough=0.13, bevel=0.025, metal=0.95)
+    k.box((0.14, 0.105, 2.45), (0, 0, 2.86), fuller, rough=0.28, bevel=0.015, metal=0.88)
+    for sx in (-1, 1):
+        k.box((0.09, 0.06, 2.72), (sx * 0.21, 0, 2.94), "#f1f5f9", rot=(0, 0, sx * 12), rough=0.10, bevel=0.01, metal=0.97)
+    k.cyl(0.24, 0.78, (0, 0, 4.68), steel, r2=0.015, sides=4, rough=0.12, bevel=0.01, metal=0.96, rot=(0, 0, 45))
 
 
 def aura_bolt(k):
-    """Supersonic golden-cyan plasma energy dart with glowing swept fins."""
-    k.cyl(0.12, 2.6, (0, 0, 1.3), "#fef08a", rot=(90, 0, 0), sides=16, emit=2.8)
-    k.cone(0.32, 0.85, (0, 1.4, 1.3), "#38bdf8", rot=(90, 0, 0), sides=16, emit=4.2) if hasattr(k, "cone") else k.cyl(0.22, 0.9, (0, 1.4, 1.3), "#38bdf8", rot=(90, 0, 0), r2=0.02, sides=16, emit=4.2)
-    # Energy trailing plasma ring & swept golden tail vanes
-    k.cyl(0.55, 0.14, (0, -0.45, 1.3), "#7dd3fc", rot=(90, 0, 0), sides=20, emit=2.2)
-    for ang in (-35, 35):
-        k.box((0.08, 1.1, 0.72), (0, -0.65, 1.3), "#facc15", rot=(0, ang, 0), emit=2.4)
+    """Brushed-titanium & bronze supersonic kinetic lance/missile (metallic shaders, zero chunky neon)."""
+    body, chrome, brass, fin_c, core = "#334155", "#e2e8f0", "#d97706", "#1e293b", "#f97316"
+    # Sleek tapered fuselage & polished chrome warhead nose cone pointing +Y
+    k.cyl(0.20, 2.45, (0, 0, 1.25), body, rot=(90, 0, 0), r2=0.22, sides=20, rough=0.22, metal=0.90)
+    k.cyl(0.22, 1.05, (0, 1.72, 1.25), chrome, rot=(90, 0, 0), r2=0.02, sides=20, rough=0.12, metal=0.96)
+    for ry in (-0.75, 0.15, 0.95):
+        k.cyl(0.24, 0.11, (0, ry, 1.25), brass, rot=(90, 0, 0), sides=20, rough=0.20, metal=0.92)
+    # Four swept precision carbon-steel tail fins & recessed rear thruster bell
+    for ang in (0, 90):
+        k.box((0.06, 0.95, 0.92), (0, -0.78, 1.25), fin_c, rot=(0, ang + 45, 0), rough=0.28, bevel=0.015, metal=0.86)
+    k.cyl(0.18, 0.24, (0, -1.32, 1.25), brass, rot=(90, 0, 0), r2=0.13, sides=16, rough=0.24, metal=0.90)
+    k.sphere(0.11, (0, -1.42, 1.25), core, emit=1.15)
 
 
 def bastion_spear(k):
     """Gilded knight halberd / spear held upright in guard fist."""
     k.cyl(0.08, 6.2, (0, 0, 3.1), "#3b2718", sides=14, rough=0.55)
-    k.cyl(0.11, 0.32, (0, 0, 5.45), "#e5b84b", sides=14, rough=0.25)
-    k.box((0.68, 0.12, 0.18), (0, 0, 5.55), "#e5b84b", bevel=0.03)
-    k.cyl(0.18, 1.25, (0, 0, 6.20), "#cbd5e1", r2=0.02, sides=8, rough=0.2)
+    k.cyl(0.11, 0.32, (0, 0, 5.45), "#e5b84b", sides=14, rough=0.20, metal=0.92)
+    k.box((0.68, 0.12, 0.18), (0, 0, 5.55), "#e5b84b", bevel=0.03, rough=0.20, metal=0.92)
+    k.cyl(0.18, 1.25, (0, 0, 6.20), "#cbd5e1", r2=0.02, sides=8, rough=0.14, metal=0.95)
 
 
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
@@ -1434,7 +1459,7 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "burnt_toast laundry_basket helping_hands spicy_noodles pencil potted_plant old_photo model_plane "
     "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note "
     "engraved_box coin_pouch lantern_glass worn_shoe candle_drip prescription_slip "
-    "knight_shield aura_bolt bastion_spear").split()}
+    "knight_shield imperial_sword aura_bolt bastion_spear").split()}
 
 
 def build(name, parent=None):

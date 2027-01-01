@@ -150,6 +150,7 @@ PROPS = {
     "prescription_slip": dict(size=(1.05, 0.14, 1.32), hand=True, grip=(0.0, -0.50, -1.62), hold_rot=(-88.0, 0.0, 0.0)),
     # Citadel Bastion Aura Duel Props (R2)
     "knight_shield": dict(size=(4.6, 0.72, 6.2)),
+    "imperial_sword": dict(size=(1.4, 0.34, 5.1), hand=True, grip=(0.0, -0.30, -1.95), hold_rot=(-68.0, 0.0, 0.0)),
     "aura_bolt":     dict(size=(1.1, 3.2, 1.4), hand=True, grip=(0.0, -0.55, -1.62), hold_rot=(-85.0, 0.0, 0.0)),
     "bastion_spear": dict(size=(0.68, 0.22, 6.8), hand=True, grip=(0.0, -0.32, -2.55), hold_rot=(-10.0, 0.0, 0.0)),
 }

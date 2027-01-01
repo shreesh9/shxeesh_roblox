@@ -386,22 +386,20 @@ def make(clip, provider=None, voice=None, speed=None):
                                   warm_eq=fem_eq, deep_seductive=fem_deep)
             elif role == "hero" or role in _OTHER_MALE_SPEAKERS:
                 off = cast_offs.get(role, {}) if role in _OTHER_MALE_SPEAKERS else {}
+                target_v = str(off.get("voice") or hero_v).split(" ")[0]
                 t_sp = float(off.get("speed", hero_sp)) * sm
                 base_off = float(off.get("pitch_semitones", 0.0))
-                if agg and base_off < -1.0:
-                    # Keep screaming rage forceful and clear instead of sluggish bass rumble
-                    base_off = -0.8
-                t_st = hero_st + base_off + pd
-                if hero_v.startswith("edge:"):
-                    ev = hero_v.split(":", 1)[1]
+                t_st = (base_off if target_v != hero_v else (hero_st + base_off)) + pd
+                if target_v.startswith("edge:"):
+                    ev = target_v.split(":", 1)[1]
                     try:
                         _edge_synth_one(seg_text, ev, t_sp, tmp_seg, pitch_st=t_st, chest_eq=True, edge_hz=ehz, aggro=agg)
                     except Exception as e:
-                        print("edge hero fallback -> kokoro:", e)
+                        print("edge cast fallback -> kokoro:", e)
                         _kokoro_synth_one(tts, seg_text, "mix:am_adam:0.45,am_liam:0.35,am_michael:0.20",
                                           t_sp, tmp_seg, pitch_st=t_st, warm_eq=False)
                 else:
-                    _kokoro_synth_one(tts, seg_text, hero_v, t_sp, tmp_seg, pitch_st=t_st, warm_eq=False)
+                    _kokoro_synth_one(tts, seg_text, target_v, t_sp, tmp_seg, pitch_st=t_st, warm_eq=False)
             else:
                 synth_tx = seg_text
                 # Guard open-loop final preposition (e.g. "...close at") with a trailing comma so Kokoro never drops the last word

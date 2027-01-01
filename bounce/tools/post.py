@@ -477,38 +477,50 @@ def _apply_vignette(img, vignettes, t):
 
 
 def _apply_speed_lines(img, speeds, t, fps):
+    """Smooth anime radial kinetic wind streaks: soft feathered multi-octave polar rays + bright core (no blocky triangles)."""
     W, H = img.size
     for e in speeds:
         t0 = float(e.get("t0", e.get("t", 0.0)))
         t1 = float(e.get("t1", t0 + float(e.get("dur", 0.8))))
         if not (t0 <= t <= t1):
             continue
-        fade = min(0.12, (t1 - t0) * 0.25)
+        fade = min(0.14, (t1 - t0) * 0.25)
         env = 1.0
         if fade > 1e-4:
             if t - t0 < fade:
                 env = (t - t0) / fade
             elif t1 - t < fade:
                 env = (t1 - t) / fade
-        alpha = int(round(255 * float(e.get("alpha", 0.42)) * env))
-        if alpha <= 2:
+        strength = max(0.0, min(1.0, float(e.get("alpha", 0.44)) * env))
+        if strength <= 0.02:
             continue
-        layer = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        d = ImageDraw.Draw(layer)
-        col = _hex_rgb(e.get("color", "#ffffff")) + (alpha,)
-        n = int(e.get("density", 28))
-        step = int(round(t * fps)) // 2
-        cx, cy = W * 0.5, H * 0.46
-        r_outer = math.hypot(W, H) * 0.68
-        r_inner_base = min(W, H) * 0.44
-        w_ang = 0.014
-        for i in range(n):
-            ang = 2 * math.pi * (i + 0.37 * ((step * 7 + i * 13) % 5) / 5.0) / n
-            ri = r_inner_base * (0.94 + 0.22 * (((i * 19 + step * 3) % 7) / 6.0))
-            p0 = (cx + math.cos(ang) * ri, cy + math.sin(ang) * ri)
-            p1 = (cx + math.cos(ang - w_ang) * r_outer, cy + math.sin(ang - w_ang) * r_outer)
-            p2 = (cx + math.cos(ang + w_ang) * r_outer, cy + math.sin(ang + w_ang) * r_outer)
-            d.polygon([p0, p1, p2], fill=col)
+        col = np.array(_hex_rgb(e.get("color", "#ffffff")), dtype=np.float32)
+        white = np.array((255.0, 255.0, 255.0), dtype=np.float32)
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        cx = float(e.get("cx", 0.50)) * W
+        cy = float(e.get("cy", 0.45)) * H
+        nx = (xx - cx) / (W * 0.52)
+        ny = (yy - cy) / (H * 0.46)
+        r = np.sqrt(nx * nx + ny * ny)
+        ang = np.arctan2(ny, nx)
+        phase = t * 14.0
+        n_rays = max(16.0, float(e.get("density", 28)))
+        # Multi-frequency tapering anime wind needles with staggered inner cut-ins & silky edge fade
+        w1 = np.maximum(0.0, np.cos(ang * n_rays + phase * 1.3 + 0.7 * np.sin(ang * 5.0))) ** 16.0
+        w2 = np.maximum(0.0, np.cos(ang * (n_rays * 1.65) - phase * 1.9 + 1.1 * np.cos(ang * 7.0))) ** 22.0
+        jitter = 0.62 + 0.38 * np.sin(ang * 9.0 + r * 3.5 - phase * 2.2)
+        r_in = 0.52 + 0.14 * np.sin(ang * 13.0 + phase * 0.9)
+        radial_env = np.clip((r - r_in) / 0.42, 0.0, 1.0)
+        radial_env = radial_env * radial_env * (3.0 - 2.0 * radial_env)
+        outer_rim = np.clip((r - 0.60) / 0.85, 0.0, 1.0) * 0.18
+        mask = np.clip((w1 * 0.72 + w2 * 0.58) * jitter * radial_env + outer_rim * (w1 + w2 * 0.5), 0.0, 1.0) * strength
+        # White-hot needle center blending out to accent glow halo
+        core_mix = np.clip(mask / max(0.15, strength), 0.0, 1.0)[..., None] * 0.55
+        rgb_layer = col[None, None, :] * (1.0 - core_mix) + white[None, None, :] * core_mix
+        arr = np.zeros((H, W, 4), dtype=np.uint8)
+        arr[..., :3] = np.clip(rgb_layer, 0, 255).astype(np.uint8)
+        arr[..., 3] = np.clip(mask * 235.0, 0, 255).astype(np.uint8)
+        layer = Image.fromarray(arr, "RGBA").filter(ImageFilter.GaussianBlur(max(0.8, W / 900.0)))
         img.alpha_composite(layer)
 
 

@@ -412,25 +412,10 @@ def build_citadel_bastion(rng, lk):
         B.box((px, -14.0, 12.2), (3.1, 3.1, 0.6), gold_m)
         B.box((px, -14.0, 9.2), (2.8, 2.8, 0.4), cyan_glow)
     # Snow-capped jagged alpine canyon peaks along distant horizon
-    for mx, my, mr, mh in ((-85.0, -145.0, 38.0, 56.0), (88.0, -145.0, 42.0, 62.0), (-42.0, -165.0, 44.0, 68.0), (45.0, -165.0, 40.0, 60.0)):
+    for mx, my, mr, mh in ((-85.0, -145.0, 38.0, 56.0), (88.0, -145.0, 42.0, 62.0), (-42.0, -165.0, 44.0, 68.0), (45.0, -165.0, 40.0, 60.0), (0.0, -185.0, 48.0, 74.0)):
         B.cone((mx, my, 0.0), mr, mr * 0.28, mh * 0.72, stone_m, sides=7, rot=mx * 0.1)
         B.cone((mx, my, mh * 0.72), mr * 0.28, 0.0, mh * 0.28, snow_m, sides=7, rot=mx * 0.1)
     B.build()
-
-    # Miniature orbital Planet Earth & aurora moon ring high in upper stratosphere (for orbital sky-launch shots!)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=36, ring_count=20, radius=24.0, location=(0.0, -145.0, 108.0))
-    earth = bpy.context.active_object
-    earth.name = "cb_orbital_earth"
-    earth_mat = S.mat("cb_earth_ocean", "#1d4ed8", 0.45)
-    earth.data.materials.append(earth_mat)
-    # Continent landmasses & glowing atmospheric limb
-    land_mat = S.mat("cb_earth_land", "#16a34a", 0.72)
-    for lx, ly, lz, lr in ((-8.0, 17.0, 8.0, 9.2), (10.5, 16.0, -4.0, 8.5), (-3.0, 19.0, -10.5, 7.5)):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, radius=lr, location=(lx, -145.0 + ly, 108.0 + lz))
-        c_ob = bpy.context.active_object
-        c_ob.name = f"cb_earth_land_{int(lx)}"
-        c_ob.scale = (1.15, 0.42, 0.95)
-        c_ob.data.materials.append(land_mat)
 
     # Warm flickering bastion braziers, ornate iron streetlamps & soft silver face bounce fill
     place_aaa("stone_fire_pit", (-11.5, -16.0, 0.06), yaw=0.0, scale=1.15)

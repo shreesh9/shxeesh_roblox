@@ -215,8 +215,31 @@ def _is_actor(x):
     return hasattr(x, "bounds")
 
 
+def _prop_xyz_at(prop_d, t):
+    """Linearly interpolate a moving prop's (x, y, z) along its path if present, else static pos."""
+    path = prop_d.get("path")
+    if not path:
+        return tuple(prop_d["pos"])
+    keys = sorted(path, key=lambda k: k[0])
+    pt = lambda k: (k[1], k[2], k[4] if len(k) > 4 else prop_d["pos"][2])
+    if t <= keys[0][0]:
+        return pt(keys[0])
+    for k0, k1 in zip(keys, keys[1:]):
+        if t <= k1[0]:
+            u = (t - k0[0]) / max(1e-6, k1[0] - k0[0])
+            return tuple(a + (b - a) * u for a, b in zip(pt(k0), pt(k1)))
+    return pt(keys[-1])
+
+
+def _subject_head(subject, t):
+    if _is_actor(subject):
+        return subject.bounds(t)["head"]
+    x, y, z = _prop_xyz_at(subject, t)
+    return (x, y, z + subject["size"][2] * 0.72)
+
+
 def points(subject, t):
-    """World points that bound a subject at t: actor (posed box corners + head top) or box prop dict."""
+    """World points that bound a subject at t: actor (posed box corners + head top) or moving/static box prop dict."""
     if _is_actor(subject):
         b = subject.bounds(t)
         (x0, y0, z0), (x1, y1, z1) = b["min"], b["max"]
@@ -228,7 +251,7 @@ def points(subject, t):
         hx, hy, _ = b["head"]
         pts.append((hx, hy, b["top"]))
         return pts, b["head"]
-    (x, y, z), (sx, sy, sz) = subject["pos"], subject["size"]
+    (x, y, z), (sx, sy, sz) = _prop_xyz_at(subject, t), subject["size"]
     pts = [(x + i * sx / 2, y + j * sy / 2, z + k * sz) for i in (-1, 1) for j in (-1, 1) for k in (0, 1)]
     return pts, (x, y, z + sz * 0.8)
 
@@ -479,8 +502,15 @@ def _cut(S, t, v, subjects, kind, move="push", amount=None, drift=None, roll=0.0
                   dolly, decay)
     subs = subjects if isinstance(subjects, (list, tuple)) else [subjects]
     if follow:
-        actor = next(s for s in subs if _is_actor(s))
-        _follow(S, cam, actor, t, alpha=P["follow_alpha"] if follow is True else float(follow), lead=lead)
+        target = next((s for s in subs if _is_actor(s)), subs[0])
+        is_prop = not _is_actor(target)
+        _follow(
+            S, cam, target, t,
+            alpha=(0.68 if is_prop else P["follow_alpha"]) if follow is True else float(follow),
+            lead=lead,
+            wz=1.0 if is_prop else None,
+            dead=0.0 if is_prop else None,
+        )
     cam.info = dict(t=t, kind=kind, subjects=[s for s in subs if _is_actor(s)], frame=v, fg=fg)
     _check_clear(S, cam, t)
     return cam
@@ -540,13 +570,11 @@ def ots(S, t, subject, over, side="right", size=0.30, fov=55.0, height=None, mov
 # ====================================================================================== damped follow
 
 def _follow(S, cam, actor, t0, alpha=0.15, lead=None, wz=None, dead=None):
-    """Critically damped follow of the actor's posed position (bounds head), evaluated lazily at bake time:
-    c += alpha (p - c) per 30 fps frame; z follows at weight wz outside a +-dead zone; lead room in the
-    direction of travel (fraction of frame width, saturating at ~2 studs/s)."""
+    """Critically damped follow of the subject's position (actor head or moving prop), evaluated lazily at bake time."""
     lead = P["follow_lead"] if lead is None else lead
     wz = P["follow_z"] if wz is None else wz
     dead = P["follow_dead"] if dead is None else dead
-    k = -math.log(1 - alpha) * 30.0
+    k = -math.log(1 - min(0.95, alpha)) * 30.0
     cache = {}
     v0 = cam.info["frame"] if hasattr(cam, "info") else None
 
@@ -558,14 +586,14 @@ def _follow(S, cam, actor, t0, alpha=0.15, lead=None, wz=None, dead=None):
             if tt > t0 + 1e-6 and c is not cam:
                 t_end = tt
                 break
-        p0 = actor.bounds(t0)["head"]
+        p0 = _subject_head(actor, t0)
         c = list(p0)
         vel = [0.0, 0.0]
         arr = []
         n = int((t_end - t0) / dt) + 2
         for i in range(n):
             tt = t0 + i * dt
-            p = actor.bounds(tt)["head"] if i % 2 == 0 else p
+            p = _subject_head(actor, tt) if i % 2 == 0 else p
             prev = list(c)
             a = 1 - math.exp(-k * dt)
             for j in range(3):

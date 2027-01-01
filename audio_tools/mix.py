@@ -144,7 +144,10 @@ CUSTOM = {
     "box_crash": os.path.join("z_Other", "Crash", "CrashBoxDrop_BWU11.197.mp3"),
     "bell_ding": os.path.join("Bell", "BellElevatorRing_S08FO.123.mp3"),
     "crowd_oh": os.path.join("Crowd & People", "CrowdOh_AP1.1181.mp3"),
-    "evil_laugh": os.path.join("Crowd & People", "EvilLaugh_SEU01.22.mp3"),
+    "blade_draw": os.path.join("Action Sound", "KnifeScrapeBlade_S011WA.1003.mp3"),
+    "metal_clang": os.path.join("Construction & Tools", "ImpactAnvilMetal_S08IM.231.mp3"),
+    "missile_fly": os.path.join("Fire & Fireworks", "FireballWhoosh_PEU02.6.mp3"),
+    "bow_snap": os.path.join("Action Sound", "BowReleaseArrow_S011WA.5.mp3"),
     "door_slam": os.path.join("z_Other", "Door", "DoorKickWood_BWU11.202.mp3"),
     "camera_flash": os.path.join("Camera", "CameraFlash_AP1.1315.mp3"),
     "cartoon_boing": os.path.join("z_Other", "Cartoonish", "CARTOON BOING #2.mp3"),
@@ -153,7 +156,7 @@ CUSTOM = {
     "pencil_write": os.path.join("z_Other", "Writing", "PencilWrite_AP1.1268.mp3"),
     "timer_wind": os.path.join("z_Other", "Electric Timer", "ElectricTimerTurn_S011TE.128.mp3"),
 }
-_RISKY_TOKENS = ("games\\mario", "games\\gta", "games\\among us", "spongebob", "discord", "z_other\\roblox", "y2mate", "yt1s")
+_RISKY_TOKENS = ("games\\mario", "games\\gta", "games\\among us", "spongebob", "discord", "z_other\\roblox", "y2mate", "yt1s", "evillaugh", "joke_sound", "laughing_hard")
 _CF_NAMES = set(os.path.splitext(f)[0] for f in os.listdir(CF_SFX)) if os.path.isdir(CF_SFX) else set()
 _lib = {}
 def _load_safe_user(rel_path):

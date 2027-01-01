@@ -162,12 +162,22 @@ def hexcol(h, a=1.0):
     return (c[0], c[1], c[2], a)
 
 
-def mat(name, color, rough=0.6, emit=0.0, spec=0.35):
+def mat(name, color, rough=0.6, emit=0.0, spec=0.35, metal=0.0, coat=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = hexcol(color)
     b.inputs["Roughness"].default_value = rough
+    if metal:
+        try:
+            b.inputs["Metallic"].default_value = float(metal)
+        except KeyError:
+            pass
+    if coat:
+        try:
+            b.inputs["Coat Weight"].default_value = float(coat)
+        except KeyError:
+            pass
     try:
         b.inputs["Specular IOR Level"].default_value = spec
     except KeyError:
