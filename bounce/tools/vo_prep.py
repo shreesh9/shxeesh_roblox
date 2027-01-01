@@ -22,7 +22,16 @@ import narrate as N  # noqa: E402
 
 clip, script = sys.argv[1], sys.argv[2]
 target = float(sys.argv[3]) if len(sys.argv) > 3 else 89.0
-_dflt_maxp = float(settings.load()["voice"].get("max_pause", 0.22))
+_vcfg = settings.load()["voice"]
+_dflt_maxp = float(_vcfg.get("max_pause", 0.22))
+_pp = os.path.join(clip, "plan.json")
+if os.path.exists(_pp):
+    try:
+        _pdata = json.load(open(_pp, encoding="utf8"))
+        if any(b.get("speaker") for b in (_pdata.get("beats") or [])):
+            _dflt_maxp = max(_dflt_maxp, float(_vcfg.get("dramatic_pause_between_speakers_sec", 0.24)))
+    except Exception:
+        pass
 maxp = float(sys.argv[4]) if len(sys.argv) > 4 else _dflt_maxp
 A = os.path.join(clip, "audio")
 raw = [os.path.join(A, f) for f in os.listdir(A) if f.startswith("vo_raw")][0]

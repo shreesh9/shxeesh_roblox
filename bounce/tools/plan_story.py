@@ -452,6 +452,13 @@ def tent_to(a, t, stage, dur=0.28):
     a.tent_keys.append((t, float(stage), dur))
 
 
+def ghost_to(a, t, stage, dur=0.12):
+    """Drive invisible-when-embarrassed shader (0=solid, 1=invisible flesh+floating hair/sleeves+glowing blush)."""
+    if not hasattr(a, "ghost_keys"):
+        a.ghost_keys = [(0.0, getattr(a, "ghost_start", 0.0), 0.0)]
+    a.ghost_keys.append((t, float(stage), dur))
+
+
 def sink_to(a, t, depth, dur=0.35):
     if not hasattr(a, "sink_keys"):
         a.sink_keys, a.sink_start = [], getattr(a, "sink_start", 0.0)
@@ -518,6 +525,10 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].tent_start = float(ts)
             tent_to(actors[name], 0.0, float(ts), 0.0)
+    for name, gs in (b.get("ghost") or {}).items():      # "ghost": {"mia": 1} = starts beat invisible/blush outline
+        if name in actors:
+            actors[name].ghost_start = float(gs)
+            ghost_to(actors[name], 0.0, float(gs), 0.0)
     at = lambda v: _at(b, v, T0)  # noqa: E731
     dur = S.duration
     # First-frame clickable hero expression rule: Frame 1 of Beat 0 never stays bland idle
@@ -785,6 +796,13 @@ def build_beat(plan, i):
             tent_to(a, t, st_, float(d.get("dur", 0.28)))
             if st_ >= 2:
                 reactions.append((t, a))
+        elif verb == "ghost":                        # {"to": 0 solid | 1 invisible_blush, "dur"}
+            st_ = float(d.get("to", 1))
+            ghost_to(a, t, st_, float(d.get("dur", 0.12)))
+            px, py = a.value("root.x", t), a.value("root.y", t)
+            if st_ >= 0.5:
+                S.effect(t, "sparkle", pos=(px, py, 4.4), n=4, area=0.9)
+            reactions.append((t, a))
         elif verb == "cure":                         # drawn cootie shot: spots/antennae/wings gone, lands
             bug_to(a, t, 0.0, 0.15)
             if getattr(a, "fly_keys", None):
@@ -1171,6 +1189,10 @@ def build_thumbnail(plan):
         if name in actors:
             actors[name].tent_start = float(ts)
             tent_to(actors[name], 0.0, float(ts), 0.0)
+    for name, gs in (th.get("ghost") or {}).items():
+        if name in actors:
+            actors[name].ghost_start = float(gs)
+            ghost_to(actors[name], 0.0, float(gs), 0.0)
     for d in th.get("do", []):
         if d.get("do") == "hold" and d.get("who") in actors:
             hold_item(actors[d["who"]], d.get("item", "burnt_noodles"), 0.0, 1.0)

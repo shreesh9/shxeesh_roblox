@@ -675,6 +675,8 @@ class Scene:
                     fr["actors"][a.name]["scale"] = round(_interp_keys(a.scale_keys, t, getattr(a, "scale_start", 1.0)), 4)
                 if getattr(a, "tent_keys", None):                     # 8-tentacle anime crush kit (0=off,1=idle,2=prom,3=fries,4=marry)
                     fr["actors"][a.name]["tentacles"] = round(_interp_keys(a.tent_keys, t, getattr(a, "tent_start", 0.0)), 4)
+                if getattr(a, "ghost_keys", None):                    # invisible-when-blushing shader (0=solid, 1=invisible hair/sleeves+blush, 2=full silhouette)
+                    fr["actors"][a.name]["ghost"] = round(_interp_keys(a.ghost_keys, t, getattr(a, "ghost_start", 0.0)), 4)
             frames.append(fr)
         _hide_blocking_extras(self, frames)
         extra = {"look": self.look} if self.look else {}

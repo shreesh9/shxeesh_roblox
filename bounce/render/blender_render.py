@@ -491,6 +491,118 @@ def _tentacle_update(name, st, vis, t_now):
                     o.hide_render = not on
 
 
+GHOSTS = {}
+
+
+def _ghost_mat():
+    """Translucent shimmering Fresnel edge outline shader for invisible-blush silhouette."""
+    m = bpy.data.materials.new("ghost_shell")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1.0, 0.85, 0.96, 1.0)
+    em.inputs["Strength"].default_value = 2.6
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.52
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.42
+    ramp.color_ramp.elements[0].color = (0.04, 0.04, 0.04, 1.0)
+    ramp.color_ramp.elements[1].position = 0.78
+    ramp.color_ramp.elements[1].color = (0.72, 0.72, 0.72, 1.0)
+    nt.links.new(lw.outputs["Facing"], ramp.inputs[0])
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(ramp.outputs["Color"], mix.inputs[0])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    try:
+        m.surface_render_method = "BLENDED"
+    except Exception:
+        pass
+    return m
+
+
+def _ghost_kit(aname, rig):
+    """Build translucent white ghost-edge copies of R6 body parts + floating neon-pink //// w //// blush."""
+    gm = _ghost_mat()
+    blush_m = bsets.emit_mat("ghost_blush_pink", "#ff4da6", 3.6)
+    mouth_m = bsets.emit_mat("ghost_blush_mouth", "#ffe6f5", 3.0)
+    shells, solid_parts = [], []
+    for pname in ("Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg"):
+        ob = rig["parts"].get(pname)
+        j = rig["joints"].get(pname)
+        if ob is None or j is None:
+            continue
+        solid_parts.append(ob)
+        me = ob.data.copy()
+        me.materials.clear()
+        me.materials.append(gm)
+        sh = bpy.data.objects.new(f"{ob.name}_ghost", me)
+        scene.collection.objects.link(sh)
+        sh.parent = j
+        sh.location = ob.location
+        sh.rotation_euler = ob.rotation_euler
+        sh.scale = (1.01, 1.01, 1.01)
+        sh.visible_shadow = False
+        sh.hide_render = True
+        shells.append(sh)
+    # Floating glowing ////  w  //// anime blush bars directly across invisible Head face plane
+    head_ob = rig["parts"].get("Head")
+    head_j = rig["joints"].get("Head")
+    if head_ob is not None and head_j is not None:
+        bb = [Vector(c) for c in head_ob.bound_box]
+        fy = max(c.y for c in bb) + 0.05
+        cz = 0.5 * (min(c.z for c in bb) + max(c.z for c in bb))
+        hp = head_ob.location
+        piv = bpy.data.objects.new(f"{aname}_blush_piv", None)
+        scene.collection.objects.link(piv)
+        piv.parent = head_j
+        piv.location = (hp.x, hp.y + fy, hp.z + cz)
+        for sx in (-1, 1):
+            for k in range(3):
+                bpy.ops.mesh.primitive_cube_add(size=1.0)
+                b = bpy.context.active_object
+                b.scale = (0.045, 0.025, 0.16)
+                b.location = (sx * (0.20 + k * 0.085), 0.0, 0.02)
+                b.rotation_euler = (0.0, math.radians(24.0), 0.0)
+                b.data.materials.append(blush_m)
+                b.visible_shadow = False
+                b.parent = piv
+                b.hide_render = True
+                shells.append(b)
+        for seg_x, seg_z, rot_y in ((-0.09, -0.02, 28), (-0.03, -0.04, -28), (0.03, -0.04, 28), (0.09, -0.02, -28)):
+            bpy.ops.mesh.primitive_cube_add(size=1.0)
+            mw = bpy.context.active_object
+            mw.scale = (0.042, 0.025, 0.09)
+            mw.location = (seg_x, 0.02, seg_z)
+            mw.rotation_euler = (0.0, math.radians(rot_y), 0.0)
+            mw.data.materials.append(mouth_m)
+            mw.visible_shadow = False
+            mw.parent = piv
+            mw.hide_render = True
+            shells.append(mw)
+    GHOSTS[aname] = dict(solid=solid_parts, shells=shells)
+
+
+for aname, rig in rigs.items():
+    if any(fr["actors"].get(aname, {}).get("ghost", 0) > 0 for fr in frames):
+        _ghost_kit(aname, rig)
+
+
+def _ghost_update(name, st, vis):
+    gk = GHOSTS.get(name)
+    if not gk:
+        return
+    inv = vis and float(st.get("ghost", 0.0)) >= 0.4
+    for ob in gk["solid"]:
+        ob.hide_render = (not vis) or inv
+    for sh in gk["shells"]:
+        sh.hide_render = not inv
+
+
 def _bug_update(name, st, vis, t_now):
     k = BUGS[name]
     g = st.get("bug", 0.0)
@@ -807,6 +919,8 @@ def _apply_frame(scn, *_):
             _bug_update(name, st, vis, t_now)
         if name in TENTACLES:
             _tentacle_update(name, st, vis, t_now)
+        if name in GHOSTS:
+            _ghost_update(name, st, vis)
         if name in BELLY:
             g = st.get("girth", 0.0)
             BELLY[name].hide_render = (not vis) or g < 0.03

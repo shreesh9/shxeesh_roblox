@@ -205,7 +205,7 @@ def _infer_beat_delivery(b, look_name="day", role="narrator"):
         pitch_d += 0.30
         speed_m *= 1.08
         edge_hz = 4
-    elif tone in ("seductive", "tease", "whisper") or any(k in face for k in ("flirty", "shy_uwu", "stare_blush")):
+    elif tone in ("seductive", "tease", "whisper", "tension", "intimate") or any(k in face for k in ("flirty", "shy_uwu", "stare_blush")):
         pitch_d -= 0.45
         speed_m *= 0.92
         edge_hz = -6
@@ -415,7 +415,10 @@ def make(clip, provider=None, voice=None, speed=None):
                 data = np.clip(data * (0.14 / rms), -0.95, 0.95)
             chunks.append(data)
             if idx < len(multi) - 1:
-                gap_s = 0.16 if role != multi[idx + 1][0] else 0.10
+                turn_gap = float(cfg.get("dramatic_pause_between_speakers_sec", 0.24))
+                gap_s = turn_gap if role != multi[idx + 1][0] else 0.12
+                if role != multi[idx + 1][0] and (abs(pd) >= 0.40 or sm <= 0.94):
+                    gap_s += 0.06
                 chunks.append(np.zeros(int(sr * gap_s), dtype=np.float32))
         if os.path.exists(tmp_seg):
             os.remove(tmp_seg)
