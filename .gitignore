@@ -45,3 +45,6 @@ scratch/
 CHANNEL_STATE.json
 AUTOMATION_MASTER_HANDOFF.md
 CHAT_EXPORT*.md
+
+# Built locally with: python -m cast.build
+assets/cast3d/
