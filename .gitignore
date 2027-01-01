@@ -34,3 +34,14 @@ assets/sfx/custom/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local-only: other channels, reference reels, private notes, and chat exports
+hindi_engine/
+shxeesh bakchodi/
+REFERENCE/
+REFERENCES/
+scratch/
+/sound effects and songs/
+CHANNEL_STATE.json
+AUTOMATION_MASTER_HANDOFF.md
+CHAT_EXPORT*.md

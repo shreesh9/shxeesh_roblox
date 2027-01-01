@@ -18,7 +18,7 @@ import math, os, sys
 import bpy
 from mathutils import Vector
 
-ROOT = r"D:\Bytedance\YT\YT AI SHORTS"
+ROOT = r"PROJECT_ROOT"
 sys.path.insert(0, os.path.join(ROOT, "blender"))
 import rbx_import
 
@@ -92,7 +92,7 @@ print("CAST_RENDERS_OK")
 def main():
     tmp_dir = os.path.join(ROOT, "bounce", "out", "thumbs", "cast_1to1")
     os.makedirs(tmp_dir, exist_ok=True)
-    code = _BLENDER_CODE.replace("OUT_DIR", tmp_dir)
+    code = _BLENDER_CODE.replace("PROJECT_ROOT", ROOT).replace("OUT_DIR", tmp_dir)
     r = subprocess.run([settings.blender_exe(), "-b", "--python-expr", code], capture_output=True, text=True)
     if r.returncode != 0 or "CAST_RENDERS_OK" not in r.stdout:
         print(r.stdout[-1500:], r.stderr[-1500:])

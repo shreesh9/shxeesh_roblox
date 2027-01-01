@@ -162,7 +162,7 @@ def register_district(district_id, title, assets, kind="plaza", color="#facc15")
 
 _BLENDER_SCRIPT = r"""
 import json, math, os, random, sys
-ROOT = r"D:\Bytedance\YT\YT AI SHORTS"
+ROOT = r"PROJECT_ROOT"
 for p in (ROOT, os.path.join(ROOT, "blender"), os.path.join(ROOT, "bounce", "render")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -278,6 +278,7 @@ def main():
     extra_only = [d for d in districts if d["id"] not in {c["id"] for c in CORE_DISTRICTS}]
     ortho_scale = 575.0 if extra_only else 420.0
     code = (_BLENDER_SCRIPT
+            .replace("PROJECT_ROOT", ROOT)
             .replace("OUT_RAW_PATH", raw_png)
             .replace("EXTRA_JSON", json.dumps(extra_only))
             .replace("ORTHO_SCALE", str(ortho_scale)))

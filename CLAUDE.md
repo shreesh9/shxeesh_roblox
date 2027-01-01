@@ -90,7 +90,7 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 
 ## Long-form video settings (once in a while — V2 Minimal Editorial Style)
 
-When the user occasionally asks for a **long-form YouTube tutorial (`3–4 min`)**, follow the locked V2 editorial style in `D:\Bytedance\YT\shxeesh-longform\LONGFORM_STYLE_GUIDE.md` (so `reference.mp4` is no longer needed):
+When the user occasionally asks for a **long-form YouTube tutorial (`3–4 min`)**, follow this locked V2 editorial style:
 - **Visual aesthetic:** Minimal pure-white studio (`#FAFAFA`/`#FFFFFF` radial paper backdrop, `#0B0F17` ink, `#0066FF` Cobalt accents, `Montserrat 800/900` + `Georgia` italic serif mixed-weight headlines, light-mode rounded shadow cards, clean `9:16` tilted/flat vertical video cards, blurred horizontal 5-panel storyboard mosaic, zero dark HTML/website chrome, zero bottom burned captions, minimal channel branding).
 - **3D Avatar Host:** Render transparent RGBA EEVEE sequences of `shxeesh` (`talk`, `point`, `react`, `wave`, `600x780`) via Blender and composite directly onto white beside/below cards without collisions.
 - **Voice & Audio:** Same locked Shorts voice (`kokoro am_adam`, `+5.0` st, `1.30x`), crossfade-looped `bg song- aura eyes remastered.mp3` tucked gently under narration, subtle crisp transition SFX (`whoosh` / `snap` / `pop`), plus full embedded `1080x1920` Short showcase segment.
