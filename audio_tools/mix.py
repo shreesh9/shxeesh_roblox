@@ -1,6 +1,6 @@
 # python audio_tools/mix.py [total_seconds]   run inside the clip folder   (reads audio/vo.wav, sfx.json, optional audio/music.(wav|mp3)) -> audio/final_audio.wav
 # numpy only. Builds a quiet upbeat bed if no music file exists, places sound effects, ducks the bed under the voice,
-# then masters to the reference loudness (-14 LUFS, true peak -1 dB).
+# then masters to -14 LUFS with one fixed gain and a peak limiter, so the quiet-to-loud range survives.
 import json, os, sys, wave, subprocess, glob
 import numpy as np
 SR = 48000
@@ -302,6 +302,15 @@ for c0, c1 in cuts:
 mix = vo + music + sfx + amb; fade = int(0.05 * SR); mix[-fade:] *= np.linspace(1, 0, fade)
 peak = float(np.abs(mix).max())
 save('audio/mix.wav', mix * (0.9 / max(1.125, peak)))
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'audio/mix.wav', '-af', 'acompressor=threshold=-18dB:ratio=3:attack=5:release=80,loudnorm=I=-14:TP=-1:LRA=5', '-ar', '48000', '-ac', '2', 'audio/final_audio.wav'], check=True)
+def loudness(p):
+    """Integrated loudness in LUFS."""
+    log = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], check=True, capture_output=True, text=True).stderr
+    return float(log.rsplit('I:', 1)[1].split('LUFS')[0])
+def master(gain_db):
+    """One fixed gain for the whole Short plus a limiter for the peaks, so quiet moments stay quiet and hits stay big."""
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'audio/mix.wav', '-af', f'volume={gain_db:.2f}dB,aresample=192000,alimiter=limit=0.86:attack=2:release=60:level=disabled', '-ar', '48000', '-ac', '2', 'audio/final_audio.wav'], check=True)
+_gain = -14.0 - loudness('audio/mix.wav')
+master(_gain)
+master(_gain + (-14.0 - loudness('audio/final_audio.wav')))      # second pass makes up what the limiter took off
 print(json.dumps({'seconds': round(n / SR, 2), 'voice_rms_db': round(float(vr), 1), 'bed_rms_db': round(float(rms(music)), 1), 'sfx_events': int(len(json.load(open('sfx.json')))) if os.path.exists('sfx.json') else 0, 'sfx_rms_db': round(float(rms(sfx[np.abs(sfx) > 1e-4])) if np.abs(sfx).max() > 0 else -99, 1), 'amb_rms_db': round(float(rms(amb)), 1), 'music': mfile or 'synth bed'}))
 if os.path.exists('audio/_t.wav'): os.remove('audio/_t.wav')
