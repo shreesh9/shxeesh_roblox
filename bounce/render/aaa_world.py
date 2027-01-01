@@ -398,11 +398,11 @@ def build_citadel_bastion(rng, lk):
     B = S.Batch("cb_bastion_masonry")
     stone_m = S.tex_mat("cb_stone", "stone_tile", tile=3.6, tint="#48425e", tint_mix=0.50, rough=0.72, normal=0.85)
     trim_m = S.tex_mat("cb_trim", "stone_tile", tile=2.5, tint="#696082", tint_mix=0.45, rough=0.64, normal=0.7)
-    gold_m = S.mat("cb_gold", "#e5b84b", 0.25)
+    gold_m = S.mat("cb_gold", "#e5b84b", 0.20, metal=0.92)
+    bronze_m = S.mat("cb_bronze", "#3a2c22", 0.28, metal=0.88)
     snow_m = S.mat("cb_snow_cap", "#eef2ff", 0.65)
-    cyan_glow = S.emit_mat("cb_aurora", "#38bdf8", strength=2.0)
 
-    # Carved cliffside parapet battlements & flanking gilded rune pillars
+    # Carved cliffside parapet battlements & flanking sculpted stone/bronze pillars (ZERO neon banners/strips)
     B.box((0.0, -27.5, 4.2), (38.0, 4.2, 8.4), stone_m)
     B.box((0.0, -27.5, 8.6), (39.0, 4.6, 0.6), trim_m)
     for bx in range(-18, 19, 6):
@@ -410,7 +410,7 @@ def build_citadel_bastion(rng, lk):
     for px in (-18.5, 18.5):
         B.box((px, -14.0, 6.0), (2.6, 2.6, 12.0), stone_m)
         B.box((px, -14.0, 12.2), (3.1, 3.1, 0.6), gold_m)
-        B.box((px, -14.0, 9.2), (2.8, 2.8, 0.4), cyan_glow)
+        B.box((px, -14.0, 9.2), (2.8, 2.8, 0.45), bronze_m)
     # Snow-capped jagged alpine canyon peaks along distant horizon
     for mx, my, mr, mh in ((-85.0, -145.0, 38.0, 56.0), (88.0, -145.0, 42.0, 62.0), (-42.0, -165.0, 44.0, 68.0), (45.0, -165.0, 40.0, 60.0), (0.0, -185.0, 48.0, 74.0)):
         B.cone((mx, my, 0.0), mr, mr * 0.28, mh * 0.72, stone_m, sides=7, rot=mx * 0.1)

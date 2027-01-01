@@ -104,14 +104,14 @@ CORE_DISTRICTS = [
 
 # Pre-allocated seamless expansion slots along outer avenues for future reference-reel sets
 EXPANSION_SLOTS = [
-    {"center": [-225, 0],   "badge_pos": [-225, -42],  "road_to": [-170, 0]},
-    {"center": [225, 0],    "badge_pos": [225, -42],   "road_to": [170, 0]},
-    {"center": [0, 235],    "badge_pos": [0, 265],     "road_to": [0, 175]},
-    {"center": [0, -235],   "badge_pos": [0, -265],    "road_to": [0, -175]},
-    {"center": [-225, 116], "badge_pos": [-225, 160],  "road_to": [-160, 116]},
-    {"center": [225, 116],  "badge_pos": [225, 160],   "road_to": [160, 116]},
-    {"center": [-225, -116],"badge_pos": [-225, -160], "road_to": [-160, -116]},
-    {"center": [225, -116], "badge_pos": [225, -160],  "road_to": [160, -116]},
+    {"center": [-225, 0],   "badge_pos": [-225, -48],  "road_to": [-170, 0]},
+    {"center": [225, 0],    "badge_pos": [225, -48],   "road_to": [170, 0]},
+    {"center": [0, 235],    "badge_pos": [0, 272],     "road_to": [0, 175]},
+    {"center": [0, -235],   "badge_pos": [0, -272],    "road_to": [0, -175]},
+    {"center": [-225, 126], "badge_pos": [-225, 176],  "road_to": [-160, 116]},
+    {"center": [225, 126],  "badge_pos": [225, 176],   "road_to": [160, 116]},
+    {"center": [-225, -126],"badge_pos": [-225, -176], "road_to": [-160, -116]},
+    {"center": [225, -126], "badge_pos": [225, -176],  "road_to": [160, -116]},
 ]
 
 
@@ -300,16 +300,23 @@ roof_block(162, -126, 22.0, 74.0, 24.0, roof_terra)
 roof_block(126, -162, 74.0, 22.0, 26.0, roof_slate)
 B.box((116, -112, 0.16), (34.0, 28.0, 0.18), patio_wood)
 
-# Auto-build connector roads & pads for any extra expansion districts registered dynamically
+# Auto-build rich AAA courtyards, flanking avenues & perimeter greenery for extra expansion districts (zero bare boxes!)
 EXTRA_DISTRICTS = EXTRA_JSON
-for ed in EXTRA_DISTRICTS:
+for idx_ed, ed in enumerate(EXTRA_DISTRICTS):
     cx, cy = ed["center"]
     rx, ry = ed.get("road_to", [0, 0])
     mx, my = 0.5 * (cx + rx), 0.5 * (cy + ry)
-    rw, rd = max(14.0, abs(cx - rx) + 12.0), max(14.0, abs(cy - ry) + 12.0)
-    B.box((mx, my, 0.05), (rw, rd, 0.09), road_m)
-    B.box((cx, cy, 0.06), (68.0, 68.0, 0.10), cob_m)
-    roof_block(cx, cy + 24, 52.0, 18.0, 22.0, roof_terra)
+    rw, rd = max(14.0, abs(cx - rx) + 14.0), max(14.0, abs(cy - ry) + 14.0)
+    B.box((mx, my, 0.04), (rw + 6.0, rd + 6.0, 0.08), sidewalk_m)
+    B.box((mx, my, 0.06), (rw, rd, 0.09), road_m)
+    B.box((cx, cy, 0.05), (92.0, 88.0, 0.10), sidewalk_m)
+    B.box((cx, cy, 0.07), (76.0, 72.0, 0.10), cob_m)
+    r_mat = roof_slate if idx_ed % 2 == 0 else roof_terra
+    roof_block(cx, cy + 28, 66.0, 20.0, 25.0, r_mat)
+    roof_block(cx - 32, cy - 6, 18.0, 52.0, 22.0, roof_terra if r_mat is roof_slate else roof_slate)
+    roof_block(cx + 32, cy - 6, 18.0, 52.0, 22.0, roof_terra if r_mat is roof_slate else roof_slate)
+    B.cone((cx, cy - 4, 0.14), 8.5, 8.0, 0.45, sidewalk_m, sides=24)
+    B.cone((cx, cy - 4, 0.28), 6.8, 6.8, 0.18, water_m, sides=24)
 
 B.build()
 
@@ -406,6 +413,19 @@ for ix, iy in ((-28, 22), (28, 22), (-28, -22), (28, -22), (-122, -48), (122, -4
 for fnx, fny in ((-112, 114), (-140, 114), (-112, 138), (-140, 138), (94, 116), (94, -112), (-94, 24), (94, 24)):
     put("fern_02", fnx, fny, yaw=fnx * 1.5, s=1.25)
 
+# Populate expansion district courtyards & surrounding greenbelt forests so no outer area looks empty
+for ed in EXTRA_DISTRICTS:
+    cx, cy = ed["center"]
+    for dx, dy, aid, s_ in ((-22, 18, "large_iron_gate", 1.1), (22, 18, "large_iron_gate", 1.1), (0, 22, "large_castle_door", 1.2), (-24, -22, "fir_tree_01", 1.3), (24, -22, "fir_tree_01", 1.3), (0, -28, "stone_fire_pit", 1.25)):
+        put(aid, cx + dx, cy + dy, yaw=0.0, s=s_)
+for gx, gy in (
+    (-265, -210), (-210, -255), (-145, -255), (-65, -245), (65, -245), (145, -255), (210, -255), (265, -210),
+    (-265, 210), (-210, 255), (-145, 255), (-65, 245), (65, 245), (145, 255), (210, 255), (265, 210),
+    (-270, -65), (-270, 65), (270, -65), (270, 65),
+):
+    put("fir_tree_01", gx, gy, yaw=gx * 2.3, s=1.55)
+    put("island_tree_01", gx + 14, gy - 12, yaw=gy * 1.7, s=1.35)
+
 # Orthographic top-down overhead camera covering full world (-210..+210)
 cam_d = bpy.data.cameras.new("WorldMapCam")
 cam_d.type = "ORTHO"
@@ -425,24 +445,26 @@ print("WORLD_MAP_RENDER_OK")
 
 
 def _annotate_map(raw_png, out_png, districts, ortho_scale=420.0):
+    """Clean AAA cartographic atlas overlay (no neon boxes/HUD banners — subtle drop-shadowed map typography & brass pins)."""
     im = Image.open(raw_png).convert("RGBA").resize((1500, 1500), Image.Resampling.LANCZOS)
     W, H = im.size
     overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(overlay)
     try:
-        sz_t = 24 if ortho_scale > 500 else 28
-        sz_d = 15 if ortho_scale > 500 else 19
-        sz_s = 11 if ortho_scale > 500 else 14
-        f_title = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", sz_t)
+        sz_t = 22 if ortho_scale > 500 else 26
+        sz_d = 16 if ortho_scale > 500 else 19
+        sz_s = 11 if ortho_scale > 500 else 13
+        f_title = ImageFont.truetype("C:/Windows/Fonts/Montserrat-Bold.ttf", sz_t) if os.path.exists("C:/Windows/Fonts/Montserrat-Bold.ttf") else ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", sz_t)
         f_dist = ImageFont.truetype("C:/Windows/Fonts/arialbd.ttf", sz_d)
         f_sub = ImageFont.truetype("C:/Windows/Fonts/arial.ttf", sz_s)
     except Exception:
         f_title = f_dist = f_sub = ImageFont.load_default()
 
-    # Sleek translucent top header bar
-    d.rectangle([0, 0, W, 56], fill=(10, 14, 24, 224))
-    d.text((24, 14), f"SHXEESH LIVING WORLD — EXPANDING 3D AAA MAP ({len(districts)} CONNECTED DISTRICTS)",
-           fill=(255, 255, 255, 255), font=f_title)
+    # Subtle architectural top strip (no neon outlines)
+    d.rectangle([0, 0, W, 50], fill=(12, 16, 22, 195))
+    d.line([(0, 50), (W, 50)], fill=(212, 175, 55, 110), width=1)
+    d.text((24, 12), f"SHXEESH LIVING WORLD ATLAS  |  {len(districts)} CONNECTED DISTRICTS",
+           fill=(244, 244, 245, 245), font=f_title)
 
     ortho_half = ortho_scale * 0.5
     def w2p(wx, wy):
@@ -450,24 +472,24 @@ def _annotate_map(raw_png, out_png, districts, ortho_scale=420.0):
         py = (ortho_half - wy) / (2 * ortho_half) * H
         return px, py
 
+    placed = []
     for dist in districts:
         cx, cy = w2p(*dist["center"])
+        # Keep non-overlapping clean map offsets directly above/below each district
         bx, by = w2p(*(dist.get("badge_pos") or dist["center"]))
-        col = dist["color"]
-        r = tuple(int(col.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
-        assets_txt = ", ".join(dist["assets"][:2]) + (f" (+{len(dist['assets'])-2})" if len(dist["assets"]) > 2 else "")
-        tw = d.textlength(dist["title"], font=f_dist)
-        sw = d.textlength(assets_txt, font=f_sub)
-        bw = int(max(tw, sw) + (20 if ortho_scale > 500 else 26))
-        bh = 42 if ortho_scale > 500 else 52
-        x0 = max(14, min(W - bw - 14, int(bx - bw / 2)))
-        y0 = max(72, min(H - bh - 14, int(by - bh / 2)))
-        # Subtle pin line from district center to sleek corner pill badge so rooftops stay visible!
-        d.line([(cx, cy), (x0 + bw * 0.5, y0 + bh * 0.5)], fill=r + (175,), width=2)
-        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=r + (235,), outline=(255, 255, 255, 230), width=2)
-        d.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=9, fill=(10, 14, 24, 212), outline=r + (240,), width=2)
-        d.text((x0 + 10, y0 + 5), dist["title"], fill=r + (255,), font=f_dist)
-        d.text((x0 + 10, y0 + (24 if ortho_scale > 500 else 30)), assets_txt, fill=(226, 232, 240, 235), font=f_sub)
+        tx_w = int(d.textlength(dist["title"], font=f_dist))
+        tx_x = max(18, min(W - tx_w - 18, int(bx - tx_w * 0.5)))
+        tx_y = max(68, min(H - 42, int(by - 12)))
+        for px0, py0, px1, py1 in placed:
+            if not (tx_x + tx_w < px0 - 12 or tx_x > px1 + 12 or tx_y + 28 < py0 - 6 or tx_y > py1 + 6):
+                tx_y = py1 + 12
+        placed.append((tx_x, tx_y, tx_x + tx_w, tx_y + 26))
+        # Subtle brass cartographic pin + crisp floating shadow text (zero neon HUD banners!)
+        d.line([(cx, cy), (tx_x + tx_w * 0.5, tx_y + 10)], fill=(228, 200, 130, 150), width=2)
+        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=(228, 185, 85, 235), outline=(255, 255, 255, 235), width=2)
+        for ox, oy in ((-1, 1), (1, 1), (0, 2)):
+            d.text((tx_x + ox, tx_y + oy), dist["title"], fill=(6, 10, 16, 215), font=f_dist)
+        d.text((tx_x, tx_y), dist["title"], fill=(248, 250, 252, 248), font=f_dist)
 
     out = Image.alpha_composite(im, overlay).convert("RGB")
     out.save(out_png, quality=92)
