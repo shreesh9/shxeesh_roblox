@@ -153,6 +153,12 @@ PROPS = {
     "imperial_sword": dict(size=(1.4, 0.34, 5.1), hand=True, grip=(0.0, -0.30, -1.95), hold_rot=(-68.0, 0.0, 0.0)),
     "aura_bolt":     dict(size=(1.1, 3.2, 1.4), hand=True, grip=(0.0, -0.55, -1.62), hold_rot=(-85.0, 0.0, 0.0)),
     "bastion_spear": dict(size=(0.68, 0.22, 6.8), hand=True, grip=(0.0, -0.32, -2.55), hold_rot=(-10.0, 0.0, 0.0)),
+    # Crown Boxing Arena Props (R3)
+    "boxing_glove":  dict(size=(0.95, 1.15, 1.35), hand=True, grip=(0.0, 0.02, -1.78), hold_rot=(-90.0, 0.0, 0.0)),
+    "iron_glove":    dict(size=(1.00, 1.25, 1.40), hand=True, grip=(0.0, 0.02, -1.78), hold_rot=(-90.0, 0.0, 0.0)),
+    "eviction_notice": dict(size=(1.05, 0.14, 1.32), hand=True, grip=(0.0, -0.50, -1.62), hold_rot=(-88.0, 0.0, 0.0)),
+    "championship_belt": dict(size=(1.35, 1.35, 0.85), hand=True, grip=(0.0, -0.45, -1.68), hold_rot=(-70.0, 0.0, 0.0)),
+    "ice_pack":      dict(size=(0.95, 0.75, 0.75), hand=True, grip=(0.0, -0.30, -1.68), hold_rot=(-60.0, 0.0, 0.0)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

@@ -1443,6 +1443,51 @@ def bastion_spear(k):
     k.cyl(0.18, 1.25, (0, 0, 6.20), "#cbd5e1", r2=0.02, sides=8, rough=0.14, metal=0.95)
 
 
+def boxing_glove(k):
+    """Quilted crimson-leather pro boxing glove with stitched white wrist cuff and rounded thumb."""
+    red, cuff, lace = "#991b1b", "#e2e8f0", "#f8fafc"
+    k.cyl(0.32, 0.56, (0, 0, 0.28), cuff, sides=18, rough=0.65)
+    k.sphere(0.46, (0, 0.06, 0.86), red, scale=(1.05, 1.25, 1.05), rough=0.42)
+    k.sphere(0.24, (0.34, 0.14, 0.68), red, scale=(0.95, 1.15, 0.90), rough=0.44)
+    k.box((0.28, 0.08, 0.42), (0, -0.30, 0.28), lace, rough=0.5, bevel=0.01)
+
+
+def iron_glove(k):
+    """Cheating dark-crimson glove weighted with solid forged iron knuckles & gunmetal bar."""
+    dark_red, iron, steel, cuff = "#450a0a", "#334155", "#cbd5e1", "#94a3b8"
+    k.cyl(0.33, 0.56, (0, 0, 0.28), cuff, sides=18, rough=0.55)
+    k.sphere(0.48, (0, 0.06, 0.86), dark_red, scale=(1.08, 1.28, 1.05), rough=0.45)
+    k.sphere(0.24, (0.34, 0.14, 0.68), dark_red, scale=(0.95, 1.15, 0.90), rough=0.45)
+    # Forged metallic iron bar & 4 protruding knuckle studs along striking face
+    k.box((0.68, 0.24, 0.24), (0, 0.54, 0.96), iron, rough=0.18, bevel=0.04, metal=0.94)
+    for kx in (-0.21, -0.07, 0.07, 0.21):
+        k.cyl(0.065, 0.16, (kx, 0.68, 0.96), steel, rot=(90, 0, 0), sides=12, rough=0.14, metal=0.96)
+
+
+def eviction_notice(k):
+    """Stiff aged parchment eviction notice with crimson stamp bar and ruled ink lines."""
+    k.box((0.92, 0.04, 1.22), (0, 0, 0.61), "#fef3c7", rough=0.72, bevel=0.01)
+    k.box((0.74, 0.05, 0.18), (0, 0.01, 0.98), "#b91c1c", rough=0.5)
+    for rz in (0.76, 0.60, 0.44, 0.28):
+        k.box((0.66, 0.05, 0.04), (0, 0.01, rz), "#334155")
+
+
+def championship_belt(k):
+    """Heavyweight black leather & forged 24k gold trophy belt with ruby centerpiece."""
+    leather, gold, ruby = "#18181b", "#e5b84b", "#dc2626"
+    k.torus(0.56, 0.09, (0, 0, 0.42), leather, seg=24, ring=10, rough=0.55)
+    k.box((0.62, 0.14, 0.46), (0, 0.58, 0.42), gold, rough=0.16, bevel=0.04, metal=0.95)
+    k.sphere(0.11, (0, 0.65, 0.42), ruby, scale=(1.0, 0.45, 1.2), rough=0.12)
+    for sx in (-0.42, 0.42):
+        k.box((0.28, 0.12, 0.34), (sx, 0.42, 0.42), gold, rot=(0, 0, -sx * 45), rough=0.18, bevel=0.03, metal=0.93)
+
+
+def ice_pack(k):
+    """Folded cloth medical ice compress with brushed brass screw cap."""
+    k.sphere(0.36, (0, 0, 0.34), "#60a5fa", scale=(1.25, 0.95, 0.72), rough=0.72)
+    k.cyl(0.12, 0.14, (0, 0, 0.60), "#d4af37", sides=14, rough=0.20, metal=0.92)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -1459,7 +1504,8 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "burnt_toast laundry_basket helping_hands spicy_noodles pencil potted_plant old_photo model_plane "
     "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note "
     "engraved_box coin_pouch lantern_glass worn_shoe candle_drip prescription_slip "
-    "knight_shield imperial_sword aura_bolt bastion_spear").split()}
+    "knight_shield imperial_sword aura_bolt bastion_spear "
+    "boxing_glove iron_glove eviction_notice championship_belt ice_pack").split()}
 
 
 def build(name, parent=None):

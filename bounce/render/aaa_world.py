@@ -437,3 +437,73 @@ def build_citadel_bastion(rng, lk):
         place_aaa("island_tree_01", (fx, fy, 0.0), yaw=fx * 1.9, scale=fs, shadows=False)
     for px in (-18.0, 18.0):
         place_aaa("planter_box_01", (px, -18.5, 0.06), yaw=0.0, scale=1.05)
+
+
+def build_crown_arena(rng, lk):
+    """AAA Crown Boxing Hall & Underground Steel Cage Pit (R3 — zero neon banners, PBR leather/brass/brick)."""
+    floor_m = S.wet_puddle_mat("ca_concrete", tile=6.5, tint="#3f3a46", tint_mix=0.45,
+                               puddle_scale=0.08, puddle_thresh=0.48) if lk.get("puddles") else S.concrete_mat("ca_floor")
+    canvas_m = S.tex_mat("ca_canvas", "concrete", tile=5.0, tint="#cbd5e1", tint_mix=0.58, rough=0.78)
+    brick_w = S.tex_mat("ca_brick", "stone_tile", tile=14.0, tint="#3a2826", tint_mix=0.62, rough=0.78, normal=0.85)
+    oak_m = S.tex_mat("ca_oak", "wood", tile=3.5, tint="#5c3a21", tint_mix=0.45, rough=0.62)
+    steel_m = S.mat("ca_steel", "#334155", 0.25, metal=0.90)
+    brass_m = S.mat("ca_brass", "#d4af37", 0.20, metal=0.94)
+    red_leather = S.mat("ca_red_rope", "#991b1b", 0.42)
+    navy_leather = S.mat("ca_navy", "#1e293b", 0.48)
+    warm_lamp = S.emit_mat("ca_lamp", "#ffe4a8", strength=2.4)
+
+    S.plane("ca_ground", -900, -900, 900, 900, 0.0, floor_m)
+    # Main Boxing Canvas Stage flush at z=0.05 (zero step height collisions) & rich spectator hall perimeter
+    B = S.Batch("ca_hall_architecture")
+    B.box((0.0, -4.5, 0.03), (30.0, 23.0, 0.06), canvas_m)
+    for sx, sw, sd in ((0.0, 31.6, 0.65),):
+        B.box((sx, -16.2, 0.14), (sw, sd, 0.28), red_leather)
+    for sx in (-16.0, 16.0):
+        B.box((sx, -4.5, 0.14), (0.65, 24.0, 0.28), red_leather)
+
+    # Four sculpted brass corner posts + padded turnbuckles at y=-16.0 & y=+8.5 (wide clearance so cameras never clip!)
+    for cx, cy in ((-15.5, -16.0), (15.5, -16.0), (-15.5, 8.5), (15.5, 8.5)):
+        B.cone((cx, cy, 3.0), 0.36, 0.32, 6.0, brass_m, sides=16)
+        B.box((cx, cy, 3.2), (0.72, 0.72, 3.6), red_leather if cx < 0 else navy_leather)
+    # Back (-Y) and side (X=+-15.5) taut crimson braided ropes (front +Y stays completely clear for low/close cameras!)
+    for rz in (1.7, 3.0, 4.3):
+        B.box((0.0, -16.0, rz), (30.8, 0.14, 0.14), red_leather)
+        B.box((-15.5, -3.75, rz), (0.14, 24.4, 0.14), red_leather)
+        B.box((15.5, -3.75, rz), (0.14, 24.4, 0.14), red_leather)
+
+    # Arena weathered brick perimeter back wall, tiered oak grandstands, steel rafters & warm hanging tungsten shades
+    B.box((0.0, -34.0, 12.0), (88.0, 3.2, 24.0), brick_w)
+    B.box((-44.0, -6.0, 12.0), (3.2, 64.0, 24.0), brick_w)
+    B.box((44.0, -6.0, 12.0), (3.2, 64.0, 24.0), brick_w)
+    for tier in range(3):
+        B.box((0.0, -25.0 - tier * 2.5, 1.4 + tier * 2.2), (62.0, 2.4, 1.8), oak_m)
+    for rx in (-24.0, -8.0, 8.0, 24.0):
+        B.box((rx, -10.0, 21.5), (0.85, 48.0, 1.2), steel_m)
+    for lx in (-12.0, 0.0, 12.0):
+        B.cone((lx, -4.0, 19.6), 1.4, 0.4, 1.2, steel_m, sides=16)
+        B.cone((lx, -4.0, 18.9), 0.72, 0.72, 0.28, warm_lamp, sides=16)
+    # Hanging heavy leather punching bag in rear left underground cage zone
+    B.cone((-18.5, -16.5, 11.2), 0.08, 0.08, 9.0, steel_m, sides=8)
+    B.cone((-18.5, -16.5, 5.2), 1.25, 1.25, 5.4, red_leather, sides=18)
+    B.build()
+
+    # AAA Chainlink Pit Fences, Brick Urban Doorway & Kitchen Table Background Vignettes
+    for fx, fy, yaw in ((-22.0, -18.5, 18.0), (-14.0, -21.5, 0.0), (14.5, -21.5, 0.0), (22.5, -18.5, -18.0)):
+        place_aaa("modular_chainlink_fence", (fx, fy, 0.06), yaw=yaw, scale=0.95)
+    place_aaa("large_castle_door", (0.0, -32.0, 0.06), yaw=0.0, scale=1.18)
+    place_aaa("modular_urban_apartments_facade", (-58.0, -32.0, 0.0), yaw=74.0, scale=0.52)
+    place_aaa("modular_urban_apartments_facade", (58.0, -32.0, 0.0), yaw=-74.0, scale=0.52)
+    place_aaa("WoodenTable_02", (20.5, -16.5, 0.06), yaw=-15.0, scale=1.15)
+
+    # Strong 3-point HBO Championship Arena Spotlights + Rim Backlights + Clean Front Fill
+    S.point((0.0, -2.5, 15.5), "#fff4dc", energy=720.0, radius=3.2)
+    S.point((-10.5, -12.0, 12.5), "#ffb36b", energy=420.0, radius=2.6)
+    S.point((10.5, -12.0, 12.5), "#ffb36b", energy=420.0, radius=2.6)
+    S.point((0.0, 10.5, 5.8), "#eef2ff", energy=280.0, radius=4.8)
+    S.point((-6.5, 6.5, 5.2), "#fde68a", energy=140.0, radius=3.5)
+    street_lamp((-26.0, -14.0, 0.06), yaw=35.0, glow=True, energy=160.0)
+    street_lamp((26.0, -14.0, 0.06), yaw=-35.0, glow=True, energy=160.0)
+
+    T = S.Batch("ca_foliage")
+    S.distant_mountains(T, True, lk)
+    T.build()

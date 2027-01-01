@@ -212,6 +212,30 @@
         "island_tree_01",
         "stone_fire_pit"
       ]
+    },
+    {
+      "id": "crown_arena",
+      "title": "CROWN ARENA",
+      "center": [
+        0,
+        235
+      ],
+      "badge_pos": [
+        0,
+        272
+      ],
+      "road_to": [
+        0,
+        175
+      ],
+      "color": "#facc15",
+      "kind": "plaza",
+      "assets": [
+        "modular_chainlink_fence",
+        "WoodenTable_02",
+        "stone_fire_pit",
+        "large_castle_door"
+      ]
     }
   ]
 }
