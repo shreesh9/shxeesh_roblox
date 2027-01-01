@@ -18,7 +18,7 @@ DEFAULTS = {
               "dramatic_mid_slow_ok": True,
               "edge_voice": "en-US-AndrewNeural", "edge_pitch": "+0Hz",
               "kokoro_voice": "am_adam", "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"},
-    "audio": {"sfx_peak_db": 11.5, "foley_peak_db": 6.0, "custom_sfx_rms_db": -1.0, "music_db": 22,
+    "audio": {"sfx_peak_db": 11.5, "foley_peak_db": 6.0, "custom_sfx_rms_db": -1.0,
               "copyright_free_songs_only": True, "use_user_sfx_under_sec": 2.0,
               "songs_dir": "sound effects and songs/songs", "sfx_dir": "sound effects and songs/sound effect",
               "copyright_free_sfx_dir": "sound effects and songs/sound effect/copyright_free"},

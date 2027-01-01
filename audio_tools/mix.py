@@ -254,20 +254,36 @@ for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json
     f = min(int(0.15 * SR), len(seg) // 2)
     seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
     amb[i0:i1] += seg
-# Dynamic dialogue-reactive music curve:
-#   - 0.0s -> intro_hook_sec (1.0s): music punches in immediately (zero slow fade!) + subtle beat drop right at 1.0s
-#   - Active speech: smoothly ducks (~45-60% energy, deeper on quiet/soft speech), swells up (~120%) in pauses & aura payoffs
-#   - Seamless loop: ends smoothly matching intro energy without harsh silence cut
+# Music curve, in dB against the voice:
+#   - opening hook: full song, loud, before the narrator starts
+#   - under speech: turned down and muffled (low-passed), so words stay clear and the song still pulses underneath
+#   - pauses: opens back up to the full song
+#   - payoffs: music.json in the clip folder, [[t0, t1, db], ...], slams the full song back in (aura moments, reveals)
 _intro_hook = float(_acfg.get("intro_music_hook_sec", 0.0))
-_dynamic_curve = bool(_acfg.get("dynamic_music_curve", True))
-e = smooth(np.abs(vo), int(0.14 * SR))
-_speech_gate = np.clip(e / (e.max() * 0.22 + 1e-9), 0.0, 1.0)
-_duck_amt = float(_acfg.get("music_duck", 0.38 if _dynamic_curve else 0.20))
-_pause_swell = 1.24 if _dynamic_curve else 1.0
-duck = _pause_swell * (1.0 - _speech_gate) + (1.0 - _duck_amt) * _speech_gate
+_db_hook, _db_speech, _db_pause = float(_acfg.get("music_hook_db", 2.0)), float(_acfg.get("music_speech_db", -13.0)), float(_acfg.get("music_pause_db", -4.0))
+def _glide(x, rise, fall):
+    """Follow x (100 steps per second): quick up, slow down."""
+    out = np.empty(len(x)); v = x[0]
+    for i, g in enumerate(x):
+        v += (g - v) * (1 - np.exp(-0.01 / (rise if g > v else fall))); out[i] = v
+    return out
+_step = SR // 100
+_lv = np.sqrt(np.add.reduceat(vo ** 2, np.arange(0, n, _step)) / _step)
+_talk = _lv > 10 ** ((vr - 22) / 20)
+_idx = np.flatnonzero(_talk)
+for i0, i1 in zip(_idx[:-1], _idx[1:]):                     # gaps under 0.45 s are breaths, not pauses
+    if i1 - i0 < 45: _talk[i0:i1] = True
+_db = np.where(_talk, _db_speech, _db_pause)
+_db[:int(_intro_hook * 100)] = _db_hook
+for t0, t1, d in (json.load(open('music.json')) if os.path.exists('music.json') else []):
+    _db[int(t0 * 100):int(t1 * 100)] = d
+_db = np.interp(np.arange(n), np.arange(len(_db)) * _step, _glide(_db, 0.03, 0.16))
+_open = np.clip((_db - _db_speech) / max(1e-6, _db_pause - _db_speech), 0, 1)      # 0 = muffled, 1 = full song
+_h = np.sinc(np.arange(-600, 601) * 2 * 750 / SR) * np.hanning(1201); _h /= _h.sum()
+_N = 1 << int(np.ceil(np.log2(n + 1201)))
+_muffled = np.fft.irfft(np.fft.rfft(music, _N) * np.fft.rfft(_h, _N), _N)[600:600 + n]
 if _intro_hook > 0.05:
     ih = min(n, int(round(_intro_hook * SR)))
-    duck[:ih] = np.maximum(duck[:ih], 1.32)
     # Place clean beat-drop sub-hit right at intro_hook boundary if not already scheduled nearby
     has_drop = any(abs(float(ev[0]) - _intro_hook) < 0.30 for ev in (json.load(open('sfx.json')) if os.path.exists('sfx.json') else []))
     if not has_drop:
@@ -280,9 +296,8 @@ if _intro_hook > 0.05:
             m = min(len(drop_sig), n - i0)
             if m > 0:
                 sfx[i0:i0 + m] += drop_sig[:m]
-_mdb = float(os.environ.get("MUSIC_DB", _acfg.get("music_db", 4.0)))
-music *= 10 ** ((vr - _mdb - rms(music)) / 20)
-music *= duck
+_trim = float(os.environ.get("MUSIC_DB", 0.0))               # extra dB off the whole song for one clip
+music = (music * _open + _muffled * (1 - _open)) * 10 ** ((vr + _db - _trim - rms(music)) / 20)
 _mfi = int(float(0.04 if _intro_hook > 0.05 else _acfg.get("music_fade_in_sec", 0.8)) * SR)
 _mfo = int(float(0.08 if bool(_acfg.get("seamless_audio_loop", True)) else _acfg.get("music_fade_out_sec", 0.8)) * SR)
 if _mfi > 0 and len(music) > _mfi:
