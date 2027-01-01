@@ -214,11 +214,25 @@ def _clean_clip_dir(name):
         print("cleaned temporary clip cache ->", d)
 
 
+def _slug_name(name):
+    return re.sub(r"[^a-zA-Z0-9_-]+", "_", str(name)).strip("_") or "short"
+
+
 def _find_exported_mp4(dst_dir, name):
-    """Return existing exported MP4 path for <name> (numbered or unnumbered), else None."""
-    import re
+    """Return existing exported MP4 path for <name> inside per-shot folders or legacy root, else None."""
     if not os.path.isdir(dst_dir):
         return None
+    slug = _slug_name(name)
+    folder_pat = re.compile(rf"^(\d+)_{re.escape(slug)}$")
+    for fn in sorted(os.listdir(dst_dir)):
+        sub = os.path.join(dst_dir, fn)
+        if os.path.isdir(sub) and folder_pat.match(fn):
+            cand = os.path.join(sub, f"{fn}.mp4")
+            if os.path.exists(cand):
+                return cand
+            for sub_f in sorted(os.listdir(sub)):
+                if sub_f.lower().endswith(".mp4"):
+                    return os.path.join(sub, sub_f)
     numbered = re.compile(rf"^\d+\s+{re.escape(name)}\.mp4$")
     for fn in sorted(os.listdir(dst_dir)):
         if fn == f"{name}.mp4" or numbered.match(fn):
@@ -228,13 +242,12 @@ def _find_exported_mp4(dst_dir, name):
 
 def _next_short_number(dst_dir):
     """Return the next 1-based sequential Short prefix number in ALL SHORTS."""
-    import re
     if not os.path.isdir(dst_dir):
         return 1
     max_num = 0
     for fn in os.listdir(dst_dir):
-        m = re.match(r"^(\d+)\s+.+\.mp4$", fn)
-        if m:
+        m = re.match(r"^(\d+)[_\s]+.+$", fn)
+        if m and fn != "REFERENCE":
             max_num = max(max_num, int(m.group(1)))
     return max_num + 1
 
@@ -275,13 +288,23 @@ def _export_final(name, cleanup=True):
     if os.path.exists(src):
         dst_dir = os.path.join(ROOT, "ALL SHORTS")
         os.makedirs(dst_dir, exist_ok=True)
+        slug = _slug_name(name)
         existing = _find_exported_mp4(dst_dir, name)
-        if existing:
+        if existing and os.path.dirname(existing) != dst_dir:
+            shot_dir = os.path.dirname(existing)
+            base_id = os.path.basename(shot_dir)
             dst = existing
-        elif story_cfg.get("numbered_exports", True):
-            dst = os.path.join(dst_dir, f"{_next_short_number(dst_dir)} {name}.mp4")
         else:
-            dst = os.path.join(dst_dir, name + ".mp4")
+            num = _next_short_number(dst_dir) if story_cfg.get("numbered_exports", True) else 0
+            base_id = f"{num}_{slug}" if num > 0 else slug
+            shot_dir = os.path.join(dst_dir, base_id)
+            os.makedirs(shot_dir, exist_ok=True)
+            dst = os.path.join(shot_dir, f"{base_id}.mp4")
+            if existing and os.path.exists(existing) and os.path.abspath(existing) != os.path.abspath(dst):
+                try:
+                    os.remove(existing)
+                except OSError:
+                    pass
         shutil.copy2(src, dst)
         if os.path.getsize(dst) != os.path.getsize(src):
             raise RuntimeError(f"Export size mismatch for {dst}")
@@ -289,6 +312,18 @@ def _export_final(name, cleanup=True):
         if not ok:
             raise RuntimeError(f"Export verification failed ({msg}); keeping {clip_dir(name)}")
         print("saved final Short ->", dst)
+        custom_src = os.path.join(clip_dir(name), "thumb_custom.png")
+        if not os.path.exists(custom_src):
+            custom_src = os.path.join(clip_dir(name), "thumbnail.png")
+        if os.path.exists(custom_src):
+            c_dst = os.path.join(shot_dir, f"{base_id}_thumb_custom.png")
+            shutil.copy2(custom_src, c_dst)
+            print("saved bespoke thumbnail ->", c_dst)
+        imp_src = os.path.join(clip_dir(name), "thumb_impact.png")
+        if os.path.exists(imp_src):
+            i_dst = os.path.join(shot_dir, f"{base_id}_thumb_impact.png")
+            shutil.copy2(imp_src, i_dst)
+            print("saved impact thumbnail ->", i_dst)
         if do_clean:
             _clean_clip_dir(name)
             _clean_exported_clips()

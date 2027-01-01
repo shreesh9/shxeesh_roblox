@@ -888,6 +888,17 @@ def _draw_thumb_doodles(rgba, doodles):
     rgba.alpha_composite(sharp)
 
 
+_THUMB_IMPACT_WORDS = {
+    "bitch", "fuck", "fucking", "shit", "damn", "hell", "bullshit", "ass", "bastard", "wtf",
+    "zero", "dead", "die", "died", "kill", "aura", "unlimited", "god", "king", "queen",
+    "exposed", "karma", "never", "shut", "rigged", "stop", "what", "betrayed", "lied",
+    "broken", "cooked", "mog", "mogged", "cursed", "doomed",
+}
+_THUMB_SWEAR_PRIORITY = {
+    "bitch", "fuck", "fucking", "shit", "bullshit", "damn", "hell", "ass", "bastard", "wtf",
+}
+
+
 def save_thumbnail(src_png, dst_png, title_lines=None, grade_preset="cinema", doodles=None):
     """Grade & polish a standalone zero-text clickable YouTube thumbnail (optional comic doodles only)."""
     im = Image.open(src_png).convert("RGB")
@@ -906,6 +917,88 @@ def save_thumbnail(src_png, dst_png, title_lines=None, grade_preset="cinema", do
         _draw_thumb_title(rgba, title_lines)
     os.makedirs(os.path.dirname(dst_png), exist_ok=True)
     rgba.convert("RGB").save(dst_png, quality=95)
+
+
+def extract_impact_thumbnail(src_paths, dst_png, data, grade_preset="cinema"):
+    """Pick the best Sakuga impact frame from the shot for Thumbnail 2:
+    keeps a swear/high-hook word when one lands on an impact frame, otherwise drops text cleanly."""
+    import re
+    if not src_paths:
+        return False
+    groups = _effect_groups(data)
+    impacts = groups[5]
+    if not impacts:
+        return False
+    fps = float(data.get("fps", 24) or 24)
+    t_offset = float(data.get("t0", 0.0) or 0.0)
+    caps = data.get("captions") or []
+    flashes, vignettes, speeds, glitches, banners, _ = groups
+
+    hot_cands = []
+    clean_cands = []
+    for idx, src in enumerate(src_paths):
+        t = t_offset + idx / fps
+        matched_imp = None
+        for e in impacts:
+            t0 = float(e.get("t0", e.get("t", 0.0)))
+            dur = max(0.10, min(0.36, float(e.get("dur", 0.24))))
+            t1 = float(e.get("t1", t0 + dur))
+            if t0 <= t <= t1:
+                matched_imp = e
+                break
+        if matched_imp is None:
+            continue
+        imp_t0 = float(matched_imp.get("t0", matched_imp.get("t", 0.0)))
+        phase = max(0, int(round((t - imp_t0) * fps))) % 4
+        # Prefer high-punch crimson/BW phases (1 or 3 or 0 over plain cyan 2)
+        phase_score = {1: 4, 3: 3, 0: 2, 2: 1}.get(phase, 1)
+        is_mid = 1 if imp_t0 >= 0.45 else 0
+        live = [c for c in caps if c[0] <= t + 1e-6 < c[1]]
+        word_scores = []
+        for c in live:
+            clean = re.sub(r"[^a-z0-9]", "", str(c[2]).lower())
+            if clean in _THUMB_SWEAR_PRIORITY:
+                word_scores.append(10)
+            elif clean in _THUMB_IMPACT_WORDS:
+                word_scores.append(5)
+        if word_scores:
+            hot_cands.append((max(word_scores), is_mid, phase_score, idx, src, t, live))
+        else:
+            clean_cands.append((is_mid, phase_score, idx, src, t))
+
+    use_caps = False
+    if hot_cands:
+        hot_cands.sort(key=lambda x: (x[0], x[1], x[2], x[3]), reverse=True)
+        _, _, _, _, src, t, live = hot_cands[0]
+        use_caps = True
+    elif clean_cands:
+        clean_cands.sort(key=lambda x: (x[0], x[1], x[2]), reverse=True)
+        _, _, _, src, t = clean_cands[0]
+        live = []
+    else:
+        return False
+
+    bgr = cv2.imread(src, cv2.IMREAD_COLOR)
+    if bgr is None:
+        return False
+    rgb_f = bgr[..., ::-1].astype(np.float32) / 255.0
+    if grade_preset and grade_preset != "none":
+        import sys
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import grade as _grade
+        preset = _grade.PRESETS.get(grade_preset)
+        if preset is not None:
+            rgb_f = _grade.grade(rgb_f, preset)
+    rgb_u8 = np.clip(np.rint(rgb_f * 255.0), 0, 255).astype(np.uint8)
+    rgba = Image.fromarray(rgb_u8, "RGB").convert("RGBA")
+    _cap_cfg()
+    state = (live if use_caps else [], 0.0, (255, 255, 255), 0.0, False, False, False, True, False, False)
+    rgba = _burn_pil_rgba(rgba, t, fps, groups, state, None, thumb_title=None)
+    os.makedirs(os.path.dirname(dst_png), exist_ok=True)
+    rgba.convert("RGB").save(dst_png, quality=95)
+    return True
 
 
 def encode_stream(src_paths, mp4, data, watermark=True, grade_preset="vivid"):

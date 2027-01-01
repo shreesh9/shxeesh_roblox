@@ -141,6 +141,24 @@ _cfg_all = _settings.load()
 _grade_preset = args.grade
 if _grade_preset == "auto":
     _grade_preset = _plan_meta.get("grade") or ((_cfg_all.get("camera") or {}).get("grade_preset")) or "cinema"
+_cam_cfg = _cfg_all.get("camera") or {}
+if _cam_cfg.get("intro_impact_frame", True):
+    has_intro_imp = any(
+        e.get("kind") == "impact_frame" and float(e.get("t0", e.get("t", 0.0))) <= 0.45
+        for e in post_fx
+    )
+    if not has_intro_imp:
+        _intro_dur = max(0.10, min(0.24, float(_cam_cfg.get("intro_impact_dur_sec", 0.16))))
+        _intro_t0 = round(max(0.02, 1.0 / FPS - 0.002), 4)
+        post_fx.insert(0, {
+            "kind": "impact_frame",
+            "t": _intro_t0,
+            "t0": _intro_t0,
+            "t1": round(_intro_t0 + _intro_dur, 4),
+            "dur": _intro_dur,
+            "style": str(_cam_cfg.get("intro_impact_style", "crimson")),
+            "rays": 46,
+        })
 _first_frame_thumb = bool(((_cfg_all.get("story") or {}).get("first_frame_thumbnail", False)))
 _visual_loop = bool(((_cfg_all.get("story") or {}).get("seamless_visual_loop", False)))
 _allow_thumb_txt = bool(str(((_cfg_all.get("story") or {}).get("thumbnail_text") or "")).strip())
@@ -150,12 +168,13 @@ if _visual_loop and len(pairs) > 2 and not _first_frame_thumb:
     # Pin exact loop closure onto Frame 1 so Frame Last -> Frame 1 replays with zero jump cut
     pairs[-1] = (pairs[0][0], pairs[-1][1])
 _thumb_png = os.path.join(clip, "thumbnail.png")
+_thumb_custom_png = os.path.join(clip, "thumb_custom.png")
 if os.path.exists(_thumb_png):
     if _first_frame_thumb and pairs:
         pairs[0] = (_thumb_png, pairs[0][1])
     else:
-        # Polish & save standalone zero-text clickable thumbnail without overwriting Frame 1 of the seamless loop
-        post.save_thumbnail(_thumb_png, _thumb_png, title_lines=_thumb_title, grade_preset=_grade_preset,
+        # Polish & save standalone zero-text clickable thumbnail without overwriting Frame 1 or raw thumbnail.png
+        post.save_thumbnail(_thumb_png, _thumb_custom_png, title_lines=_thumb_title, grade_preset=_grade_preset,
                             doodles=_thumb_doodles)
 if not stream_final:
     if _grade_preset != "none":
@@ -216,6 +235,12 @@ else:
 out = os.path.join(clip, "out.mp4")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", os.path.join(clip, "audio", "final_audio.wav"),
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", out], check=True)
+try:
+    _imp_thumb = os.path.join(clip, "thumb_impact.png")
+    if post.extract_impact_thumbnail([s for s, _ in pairs], _imp_thumb, data, grade_preset=_grade_preset):
+        print("thumbnail impact frame ok -> thumb_impact.png", flush=True)
+except Exception as _exc:
+    print("thumbnail impact frame skipped:", _exc, flush=True)
 _t_enc = time.perf_counter() - _t_enc0
 _t_total = time.perf_counter() - _t_start
 _timings = dict(render_sec=round(_t_render, 2), grade_sec=round(_t_grade, 2), captions_sec=round(_t_caps, 2),
