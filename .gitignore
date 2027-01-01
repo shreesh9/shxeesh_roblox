@@ -1,0 +1,47 @@
+# Secrets, personal config, and local overrides
+.env
+.env.*
+!.env.example
+keys.env
+!keys.example.env
+settings.json
+
+# Virtual environments, local runtimes, installers, and model weights
+.venv/
+venv/
+env/
+.python/
+blender_app/
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+
+# Generated videos, frames, renders, thumbnails, audio temp files, and logs
+bounce/clips/*/
+!bounce/clips/.keep
+bounce/out/
+ALL SHORTS/
+20SHORTS/
+cast_lineup.png
+voice_samples/
+assets/sfx/custom/
+*.log
+*.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local-only: other channels, reference reels, private notes, and chat exports
+hindi_engine/
+shxeesh bakchodi/
+REFERENCE/
+REFERENCES/
+scratch/
+/sound effects and songs/
+CHANNEL_STATE.json
+AUTOMATION_MASTER_HANDOFF.md
+CHAT_EXPORT*.md

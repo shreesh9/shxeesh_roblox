@@ -1,0 +1,9 @@
+{
+  "use": "medieval/royal citadel plaza: castle keep, iron gates, moonlit stone courtyard, aura confrontation",
+  "look": "moonlit",
+  "surface": "concrete",
+  "ambience": ["amb_street", 30],
+  "stage": [-20, -14, 20, 14],
+  "lanes": [[-40, -10, 40, -10], [-40, 10, 40, 10]],
+  "spots": [[-10, 6, 170], [10, 6, 190]]
+}

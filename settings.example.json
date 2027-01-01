@@ -1,0 +1,160 @@
+{
+  "voice": {
+    "provider": "kokoro",
+    "speed": 1.3,
+    "pitch_semitones": 5.0,
+    "max_pause": 0.14,
+    "dramatic_mid_slow_ok": true,
+    "edge_voice": "en-US-AndrewNeural",
+    "edge_pitch": "+0Hz",
+    "kokoro_voice": "am_adam",
+    "female_voice": "mix:af_heart:0.46,af_nicole:0.38,af_aoede:0.16",
+    "female_speed": 0.90,
+    "female_pitch_semitones": -1.0,
+    "female_warm_eq": true,
+    "female_deep_seductive": true,
+    "female_first_person_only": true,
+    "hero_voice": "edge:en-US-EricNeural",
+    "hero_speed": 1.02,
+    "hero_pitch_semitones": -0.3,
+    "male_cast_offsets": {
+      "max": {"pitch_semitones": -2.3, "speed": 1.02},
+      "dad": {"pitch_semitones": -1.6, "speed": 0.95},
+      "leo": {"pitch_semitones": 1.6, "speed": 1.03},
+      "noob": {"pitch_semitones": 3.0, "speed": 1.06}
+    },
+    "scene_mood_voice_acting": true,
+    "pronunciation_map": {
+      "shxeesh": "sheesh",
+      "scope": "any_context_substring"
+    },
+    "elevenlabs_voice": "TX3LPaxmHKxFdv7VOQHJ"
+  },
+  "audio": {
+    "sfx_peak_db": 11.5,
+    "foley_peak_db": 6.0,
+    "custom_sfx_rms_db": -1.0,
+    "music_db": 12.0,
+    "music_duck": 0.30,
+    "music_fade_in_sec": 0.8,
+    "music_fade_out_sec": 0.8,
+    "default_song": "shxeesh_sneaky_quirk.mp3",
+    "copyright_free_songs_only": true,
+    "use_user_sfx_under_sec": 2.0,
+    "restraint_sfx_only": true,
+    "no_auto_ui_sfx": true,
+    "max_sfx_per_min": 14,
+    "songs_dir": "assets/copyright_free/music",
+    "sfx_dir": "assets/sfx/custom",
+    "copyright_free_sfx_dir": "assets/copyright_free/sfx"
+  },
+  "watermark": {
+    "path": "",
+    "opacity": 0.36,
+    "width_frac": 0.16,
+    "y_frac": 0.90,
+    "cycle_sec": 3.8,
+    "show_sec": 2.0,
+    "fade_sec": 0.35
+  },
+  "cast": {
+    "order": ["shxeesh", "mia", "max", "zoe", "mom", "dad", "grandma", "leo", "lily", "noob"],
+    "man_idle": ["shxeesh", "max", "leo", "dad"],
+    "girl_idle": ["mia", "zoe", "lily"],
+    "woman_idle": ["mom", "grandma"],
+    "noob_idle": ["noob"],
+    "relationships": {
+      "couples": [["shxeesh", "mia"], ["max", "zoe"], ["lily", "leo"]],
+      "siblings": {
+        "shxeesh": ["lily"],
+        "lily": ["shxeesh"],
+        "max": ["noob"],
+        "noob": ["max"],
+        "leo": ["zoe"],
+        "zoe": ["leo"]
+      },
+      "parents_of_shxeesh_and_lily": {"mom": "mom", "dad": "dad", "grandma": "grandma"},
+      "notes": "Max has ONLY Noob as brother. Leo has Zoe as sister. Grandma, Dad, and Mom are family of Shxeesh and Lily."
+    }
+  },
+  "faces": {
+    "dir": "assets/generated/faces",
+    "girl_idle": "girl_idle",
+    "woman_idle": "woman_idle",
+    "man_idle": "man_idle",
+    "hero_originals": ["hero_shxeesh", "hero_mia", "hero_max", "hero_zoe"],
+    "allow_custom_expressions": true,
+    "custom_expressions": [
+      "xd_laugh", "squint_awkward", "smug_blep", "shock_blush", "stare_blush",
+      "puppy_beg", "chaotic_blep", "dizzy", "shy_uwu", "unimpressed",
+      "cat_frown", "cocky_side", "angry_pout", "furious_scowl", "worried_plead",
+      "crying_sob", "happy_blep", "excited_yell", "confused_sweat", "sad_dot",
+      "happy", "sad", "angry", "confused", "pleased", "pain", "scared", "serious",
+      "silly", "flirty", "nervous", "tired", "shocked", "irritated", "wtf", "rage",
+      "disgusted", "confident", "drunk", "concerned", "curious", "pouty", "sick",
+      "laughing", "embarrassed", "incredulous", "bored", "snooty", "cold", "calm",
+      "crying", "devious", "pensive", "excited", "triumph"
+    ]
+  },
+  "branding": {
+    "channel": "shxeesh",
+    "sign_brand": "shreesh",
+    "school_name": "SHREESH SCHOOL",
+    "pizza_shop_name": "SHREESH PIZZA",
+    "visual_only_never_spoken_places": true,
+    "preferred_sign_names": [
+      "shreesh", "SHREESH SCHOOL", "SHREESH PIZZA", "MIA", "MAX", "ZOE", "LEO", "LILY", "GRANDMA", "NOOB"
+    ]
+  },
+  "captions": {
+    "keyword_highlight": true,
+    "uppercase": true,
+    "overshoot_bounce": true,
+    "tilt_deg": 0.0,
+    "clean_first_frame": true,
+    "gold_color": [250, 204, 21],
+    "hot_color": [255, 72, 82],
+    "pink_color": [255, 120, 180],
+    "highlight_scale": 1.10
+  },
+  "camera": {
+    "impact_shake": true,
+    "impact_shake_amp": 0.022,
+    "impact_shake_dur": 0.24,
+    "allow_slides_and_glides": true
+  },
+  "director": {
+    "auto_mood_lighting": true,
+    "auto_weather_particles": true,
+    "auto_puddle_reflections": true,
+    "multi_voice_enabled": true,
+    "prefer_purple_evening_night": true,
+    "sakura_trees_and_falling_leaves": true
+  },
+  "story": {
+    "workflow_mode": "reference_reel_1to1",
+    "one_shot_batches": false,
+    "expanding_world_map": true,
+    "no_empty_world_voids": true,
+    "batch_size": 10,
+    "min_seconds": 30,
+    "max_seconds": 40,
+    "target_seconds": 30,
+    "duration_scope": "final_video_total",
+    "narrative_style": "shxeesh_cinematic",
+    "avoid_in_this_town_opening": true,
+    "seamless_loop": true,
+    "seamless_visual_loop": true,
+    "loop_style": "first_and_last_frame_identical",
+    "hud_rule_banner": false,
+    "first_frame_thumbnail": false,
+    "standalone_thumbnail_dir": "ALL SHORTS/thumbnail",
+    "auto_cleanup_clips": true,
+    "numbered_exports": true,
+    "bespoke_props_required": true,
+    "detailed_multipart_props_only": true,
+    "report_build_timings": true
+  },
+  "blender": "",
+  "render_jobs": 1
+}

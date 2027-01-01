@@ -1,0 +1,11 @@
+# Installed during setup: pip install -r requirements.txt (or: python setup_check.py --fix)
+# Recommended Python: 3.10 - 3.13 (pocketsphinx does not build on Python 3.14 yet)
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+opencv-python-headless==5.1.0.95
+soundfile==0.14.0
+pocketsphinx==5.1.1
+edge-tts==7.4.3
+kokoro-onnx==0.7.0
+onnxruntime==1.32.0

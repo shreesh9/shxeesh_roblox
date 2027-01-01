@@ -1,0 +1,241 @@
+{
+  "world_size_studs": [
+    575,
+    575
+  ],
+  "districts": [
+    {
+      "id": "castle_plaza",
+      "title": "CITADEL HILL",
+      "center": [
+        0,
+        140
+      ],
+      "badge_pos": [
+        0,
+        178
+      ],
+      "color": "#a855f7",
+      "assets": [
+        "modular_fort_01",
+        "large_castle_door",
+        "large_iron_gate",
+        "stone_fire_pit",
+        "street_lamp_01",
+        "fir_tree_01"
+      ]
+    },
+    {
+      "id": "school_front",
+      "title": "SHREESH ACADEMY",
+      "center": [
+        -128,
+        0
+      ],
+      "badge_pos": [
+        -134,
+        -38
+      ],
+      "color": "#38bdf8",
+      "assets": [
+        "modular_factory_facade",
+        "large_iron_gate",
+        "modular_chainlink_fence",
+        "street_lamp_01",
+        "WoodenTable_02"
+      ]
+    },
+    {
+      "id": "driveway",
+      "title": "SHXEESH MANOR",
+      "center": [
+        128,
+        0
+      ],
+      "badge_pos": [
+        134,
+        -38
+      ],
+      "color": "#f59e0b",
+      "assets": [
+        "modular_urban_apartments_facade",
+        "GothicBed_01",
+        "ClassicConsole_01",
+        "dining_table",
+        "planter_box_01"
+      ]
+    },
+    {
+      "id": "town_square",
+      "title": "DOWNTOWN & CAFE",
+      "center": [
+        0,
+        -132
+      ],
+      "badge_pos": [
+        0,
+        -172
+      ],
+      "color": "#ec4899",
+      "assets": [
+        "modular_urban_apartments_facade",
+        "modular_fire_escape",
+        "CoffeeCart_01",
+        "CashRegister_01",
+        "WoodenTable_02"
+      ]
+    },
+    {
+      "id": "sakura_park",
+      "title": "BLOSSOM PARK",
+      "center": [
+        -116,
+        116
+      ],
+      "badge_pos": [
+        -124,
+        172
+      ],
+      "color": "#f472b6",
+      "assets": [
+        "fir_tree_01",
+        "island_tree_01",
+        "Lantern_01",
+        "fern_02",
+        "WoodenTable_02"
+      ]
+    },
+    {
+      "id": "residential_north",
+      "title": "SKYLINE HEIGHTS",
+      "center": [
+        116,
+        116
+      ],
+      "badge_pos": [
+        124,
+        172
+      ],
+      "color": "#22d3ee",
+      "assets": [
+        "modular_urban_apartments_facade",
+        "modular_fire_escape",
+        "planter_box_01",
+        "street_lamp_02"
+      ]
+    },
+    {
+      "id": "campus_south",
+      "title": "SPORTS QUAD",
+      "center": [
+        -116,
+        -116
+      ],
+      "badge_pos": [
+        -124,
+        -172
+      ],
+      "color": "#4ade80",
+      "assets": [
+        "modular_chainlink_fence",
+        "SchoolChair_01",
+        "fir_tree_01",
+        "street_lamp_01"
+      ]
+    },
+    {
+      "id": "night_market",
+      "title": "NIGHT MARKET",
+      "center": [
+        116,
+        -116
+      ],
+      "badge_pos": [
+        124,
+        -172
+      ],
+      "color": "#fb7185",
+      "assets": [
+        "CoffeeCart_01",
+        "stone_fire_pit",
+        "WoodenTable_02",
+        "chinese_chandelier",
+        "street_lamp_02"
+      ]
+    },
+    {
+      "id": "midnight_plaza",
+      "title": "MIDNIGHT PLAZA",
+      "center": [
+        -225,
+        0
+      ],
+      "badge_pos": [
+        -225,
+        -42
+      ],
+      "road_to": [
+        -170,
+        0
+      ],
+      "color": "#facc15",
+      "kind": "plaza",
+      "assets": [
+        "large_castle_door",
+        "stone_fire_pit",
+        "street_lamp_01",
+        "fir_tree_01"
+      ]
+    },
+    {
+      "id": "citadel_bastion",
+      "title": "CITADEL BASTION",
+      "center": [
+        225,
+        0
+      ],
+      "badge_pos": [
+        225,
+        -42
+      ],
+      "road_to": [
+        170,
+        0
+      ],
+      "color": "#facc15",
+      "kind": "plaza",
+      "assets": [
+        "modular_fort_01",
+        "large_castle_door",
+        "large_iron_gate",
+        "knight_shield",
+        "island_tree_01",
+        "stone_fire_pit"
+      ]
+    },
+    {
+      "id": "crown_arena",
+      "title": "CROWN ARENA",
+      "center": [
+        0,
+        235
+      ],
+      "badge_pos": [
+        0,
+        272
+      ],
+      "road_to": [
+        0,
+        175
+      ],
+      "color": "#facc15",
+      "kind": "plaza",
+      "assets": [
+        "modular_chainlink_fence",
+        "WoodenTable_02",
+        "stone_fire_pit",
+        "large_castle_door"
+      ]
+    }
+  ]
+}

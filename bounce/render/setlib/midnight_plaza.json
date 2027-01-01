@@ -1,0 +1,9 @@
+{
+  "use": "New Year Jan 1 midnight countdown plaza: giant 11:59 clocktower, JAN 1 archway, stage, festive lanterns & wet cobblestones",
+  "look": "moonlit",
+  "surface": "concrete",
+  "ambience": ["amb_street", 30],
+  "stage": [-20, -12, 20, 14],
+  "lanes": [[-40, -8, 40, -8], [-40, 10, 40, 10]],
+  "spots": [[-10, 6, 175], [10, 6, 185]]
+}

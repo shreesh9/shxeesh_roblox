@@ -1,0 +1,9 @@
+{
+  "use": "Crown Boxing Arena & underground steel cage fight pit with canvas stage, leather ropes, brick grandstands & heavy bag",
+  "look": "moonlit",
+  "surface": "concrete",
+  "ambience": ["amb_park", 32],
+  "stage": [-22, -14, 22, 14],
+  "lanes": [[-40, -20, 40, -20], [-40, 12, 40, 12]],
+  "spots": [[-16, -8, 130], [16, -8, -130]]
+}
