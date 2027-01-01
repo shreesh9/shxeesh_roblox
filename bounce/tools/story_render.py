@@ -141,6 +141,8 @@ _cfg_all = _settings.load()
 _grade_preset = args.grade
 if _grade_preset == "auto":
     _grade_preset = _plan_meta.get("grade") or ((_cfg_all.get("camera") or {}).get("grade_preset")) or "cinema"
+_first_frame_thumb = bool(((_cfg_all.get("story") or {}).get("first_frame_thumbnail", False)))
+_visual_loop = bool(((_cfg_all.get("story") or {}).get("seamless_visual_loop", False)))
 _allow_thumb_txt = bool(str(((_cfg_all.get("story") or {}).get("thumbnail_text") or "")).strip())
 _thumb_title = (((_plan_meta.get("thumbnail") or {}).get("title")) or None) if (_first_frame_thumb or _allow_thumb_txt) else None
 _thumb_doodles = ((_plan_meta.get("thumbnail") or {}).get("doodles")) or None
