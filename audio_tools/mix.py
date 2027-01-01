@@ -256,11 +256,13 @@ for t0, t1, name, db in (json.load(open('amb.json')) if os.path.exists('amb.json
     amb[i0:i1] += seg
 # Music curve, in dB against the voice:
 #   - opening hook: full song, loud, before the narrator starts
-#   - under speech: turned down and muffled (low-passed), so words stay clear and the song still pulses underneath
+#   - under speech: turned down with the top end softened, so words stay clear and the song is still heard playing
 #   - pauses: opens back up to the full song
-#   - payoffs: music.json in the clip folder, [[t0, t1, db], ...], slams the full song back in (aura moments, reveals)
+#   - payoffs: music.json in the clip folder, [[t0, t1, db], ...], brings the full song back up (aura moments, reveals)
+#   - it never fades out: music_floor_db is the lowest it goes, including in silent beats
 _intro_hook = float(_acfg.get("intro_music_hook_sec", 0.0))
-_db_hook, _db_speech, _db_pause = float(_acfg.get("music_hook_db", 2.0)), float(_acfg.get("music_speech_db", -13.0)), float(_acfg.get("music_pause_db", -4.0))
+_db_hook, _db_speech, _db_pause = float(_acfg.get("music_hook_db", 2.0)), float(_acfg.get("music_speech_db", -10.0)), float(_acfg.get("music_pause_db", -5.0))
+_db_floor = float(_acfg.get("music_floor_db", -14.0))
 def _glide(x, rise, fall):
     """Follow x (100 steps per second): quick up, slow down."""
     out = np.empty(len(x)); v = x[0]
@@ -277,11 +279,15 @@ _db = np.where(_talk, _db_speech, _db_pause)
 _db[:int(_intro_hook * 100)] = _db_hook
 for t0, t1, d in (json.load(open('music.json')) if os.path.exists('music.json') else []):
     _db[int(t0 * 100):int(t1 * 100)] = d
-_db = np.interp(np.arange(n), np.arange(len(_db)) * _step, _glide(_db, 0.03, 0.16))
+for c0, c1 in cuts:
+    _db[int(c0 * 100):int(c1 * 100)] = _db_floor
+_db = np.maximum(_db, _db_floor)
+_db = np.interp(np.arange(n), np.arange(len(_db)) * _step, _glide(_db, 0.08, 0.35))
 _open = np.clip((_db - _db_speech) / max(1e-6, _db_pause - _db_speech), 0, 1)      # 0 = muffled, 1 = full song
-_h = np.sinc(np.arange(-600, 601) * 2 * 750 / SR) * np.hanning(1201); _h /= _h.sum()
+_h = np.sinc(np.arange(-600, 601) * 2 * 2500 / SR) * np.hanning(1201); _h /= _h.sum()
 _N = 1 << int(np.ceil(np.log2(n + 1201)))
 _muffled = np.fft.irfft(np.fft.rfft(music, _N) * np.fft.rfft(_h, _N), _N)[600:600 + n]
+_muffled *= rms(music) / (rms(_muffled) + 1e-9)                # same level as the full song, only softer on top
 if _intro_hook > 0.05:
     ih = min(n, int(round(_intro_hook * SR)))
     # Place clean beat-drop sub-hit right at intro_hook boundary if not already scheduled nearby
@@ -307,7 +313,7 @@ if _mfo > 0 and len(music) > _mfo:
 for c0, c1 in cuts:
     i0, i1 = int(c0 * SR), int(c1 * SR)
     if i1 > i0:
-        for arr in (music, amb, sfx):
+        for arr in (amb, sfx):
             arr[i0:i1] = 0.0
             f = min(int(0.10 * SR) if arr is not sfx else int(0.015 * SR), i0)
             if f > 0: arr[i0 - f:i0] *= np.linspace(1, 0, f)
