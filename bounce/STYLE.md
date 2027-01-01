@@ -146,10 +146,10 @@ Everything above is implemented and tuned in `bounce/` (guide: `ENGINE.md`). A c
 
 ```python
 S = anim.Scene("my_clip", duration=10, set_name="baseplate")      # baseplate | baseplate_night | driveway
-red = S.actor("red", avatar="red", x=-11, y=0, yaw=-90)              # any avatar in assets/avatars/
-t = W.walk(red, 0.15, -4, 0, scene=S)                                # moves return their end time
-t = J.jump(red, t + 0.2, dx=5, scene=S)
-C.shot(S, 0.0, red, size="wide", height="high", az=35, move="push", amount=0.45)
+shxeesh = S.actor("shxeesh", avatar="shxeesh", x=-11, y=0, yaw=-90)              # any avatar in assets/avatars/
+t = W.walk(shxeesh, 0.15, -4, 0, scene=S)                                # moves return their end time
+t = J.jump(shxeesh, t + 0.2, dx=5, scene=S)
+C.shot(S, 0.0, shxeesh, size="wide", height="high", az=35, move="push", amount=0.45)
 C.on(S, "impact", C.punch, 0.14)                                     # camera beats hook onto move events
 S.caption(0, 10, "Your title here", "title")
 ```

@@ -19,7 +19,7 @@ def build():
     S = anim.Scene("gktest", duration=n / 24, set_name=os.environ.get("SET", "maze_hall"))
     if os.environ.get("LOOK"):
         S.look = os.environ["LOOK"]
-    kid = S.actor("red", avatar="shxeesh", x=-4.0 if os.environ.get("FRONT") else 0.0, y=4.0, yaw=0 if os.environ.get("FRONT") else 180)
+    kid = S.actor("shxeesh", avatar="shxeesh", x=-4.0 if os.environ.get("FRONT") else 0.0, y=4.0, yaw=0 if os.environ.get("FRONT") else 180)
     for k, (style, pitch) in enumerate(POSES):
         y = -34.0 if os.environ.get("FRONT") else -10.0
         t0, t1 = k / 24, (k + 1) / 24 - 1e-3

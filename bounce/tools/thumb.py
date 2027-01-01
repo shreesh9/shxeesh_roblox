@@ -2,7 +2,7 @@
 
     python bounce/tools/thumb.py lineup                  # every avatar in avatars_classic, neutral -> pick a cast
     python bounce/tools/thumb.py render                  # the CHARS below -> bounce/out/thumbs/<name>_full.png + _close.png
-    python bounce/tools/thumb.py render --only kai --res 4000 --samples 256
+    python bounce/tools/thumb.py render --only smug --res 4000 --samples 256
 
 Poses: named poses from moves/act.py POSES or a dict of channels (same as act.pose). Faces: assets/generated/faces.
 The pose is baked by the engine (so it matches the videos) and settled for 1.2 s before the still is taken.

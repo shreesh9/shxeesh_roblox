@@ -4,13 +4,13 @@ Measured source: bounce/analysis/camera_look.md, curves.md section 5, critique_c
 docstrings are 30 fps reference frames (fr); the API takes seconds like the rest of the engine.
 
     import shots as C
-    cam = C.shot(S, t, red, size="medium", height="chest", move="push", amount=0.4, drift=0.35)  # -> Camera
+    cam = C.shot(S, t, shxeesh, size="medium", height="chest", move="push", amount=0.4, drift=0.35)  # -> Camera
     t1 = C.punch(cam, t + 0.5)            # every beat helper returns its END TIME (seconds)
     C.on(S, "land", C.kick)               # hook beats to move events (actor.event / S.events)
-    cam = C.ots(S, t, red, over=ben)      # over-the-shoulder, ben's head/shoulder as foreground
-    cam = C.shot(S, t, [red, ben], size="group", fov=32)   # two-shot / flat group wide
-    cam = C.whip(S, t, ben, size="medium")                 # direction auto; never tilts up into sky
-    cam = C.fly(S, t, red, ben, size="medium", height="ground")   # approach -> wrap -> release, 11 fr
+    cam = C.ots(S, t, shxeesh, over=leo)      # over-the-shoulder, leo's head/shoulder as foreground
+    cam = C.shot(S, t, [shxeesh, leo], size="group", fov=32)   # two-shot / flat group wide
+    cam = C.whip(S, t, leo, size="medium")                 # direction auto; never tilts up into sky
+    cam = C.fly(S, t, shxeesh, leo, size="medium", height="ground")   # approach -> wrap -> release, 11 fr
     C.check(S)                            # prints caption-band heads, empty frames, >40 deg/fr turns, sky
 
 Framing model

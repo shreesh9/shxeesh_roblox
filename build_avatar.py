@@ -8,7 +8,7 @@
 Everything comes from real Roblox data: the R6 body/head meshes and compositing
 meshes from the local Roblox install, and catalog items from asset delivery.
 
-usage: python build_avatar.py avatars/red.json
+usage: python build_avatar.py avatars_classic/shxeesh.json
        python build_avatar.py --user SomeRobloxName [short_name]    copy what that account wears
 """
 import io

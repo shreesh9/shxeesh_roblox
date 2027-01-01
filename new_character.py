@@ -2,17 +2,17 @@
 
 Mix and match from the characters you already have (works offline, no account needed):
 
-    python new_character.py sam --like ben --shirt-from mia --pants-from dad --hair-from zoe --skin tan
+    python new_character.py my_hero --like leo --shirt-from mia --pants-from dad --hair-from zoe --skin tan
     python new_character.py coach --like dad --role "the gym coach" --height 1.1
 
 Use any Roblox catalog item or account (needs the free ROBLOX_API_KEY in keys.env, see CHARACTERS.md):
 
-    python new_character.py sam --like ben --shirt 6456894334 --hair 119537025570923
-    python new_character.py sam --copy-user SomeRobloxName
+    python new_character.py my_hero --like leo --shirt 6456894334 --hair 119537025570923
+    python new_character.py my_hero --copy-user SomeRobloxName
 
 Use your own clothing picture (a Roblox shirt/pants template .png, 585x559):
 
-    python new_character.py sam --like ben --shirt my_shirt.png --pants my_pants.png
+    python new_character.py my_hero --like leo --shirt my_shirt.png --pants my_pants.png
 
     --skin      a colour like "#E0AC86", or one of: light, fair, tan, brown, dark, yellow (classic Roblox), green, blue
     --hair-from copies ALL hats/hair/accessories from that character; --hair <id> adds one item; --bald removes all
@@ -81,7 +81,7 @@ def main():
         build_avatar_copy(build_avatar, a.copy_user, name)
         return
 
-    spec = spec_of(a.like or "ben")
+    spec = spec_of(a.like or "shxeesh")
     spec = dict(spec, name=name)
     spec.pop("source_user", None)
     if a.role:

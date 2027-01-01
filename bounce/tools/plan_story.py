@@ -9,7 +9,7 @@ A clip folder with plan.json gets this story.py (make_video.py writes it):
 
 plan.json
 {
-  "cast": {"leo": "red", "mia": "mia"},                 role -> avatar (assets/avatars_classic/<avatar> preferred)
+  "cast": {"leo": "leo", "mia": "mia"},                 role -> avatar (assets/avatars_classic/<avatar> preferred)
   "beats": [
     {"text": "In this world, when you fall for someone, you literally fall.",   exact script words, in order
      "set": "school_front",                                                     render/sets.py, sets_school, setlib
@@ -252,7 +252,7 @@ def add_turkeys(S, b, at, actors):
     """beat["turkeys"]: [{"id": "t1", "at": [x, y, yaw] or actor name, "show": "w3" (default 0), "hide": "w9",
     "walk": [["w4", x, y], ...], "pecks": ["w12"], "scale": 1.0}] -> animated turkey props.
     Verbs: {"who": "dad", "do": "turkey", "id": "t1", "at": "w5"} hides the person and pops the turkey in at their
-    spot; {"who": "jax", "do": "unturkey", "id": "t1", "at": ...} pops the person back and removes the turkey."""
+    spot; {"who": "max", "do": "unturkey", "id": "t1", "at": ...} pops the person back and removes the turkey."""
     out = {}
     for tk in b.get("turkeys", []):
         show = at(tk["show"]) if "show" in tk else 0.0
@@ -303,7 +303,7 @@ def add_turkeys(S, b, at, actors):
 # ------------------------------------------------------------------ follower crowds
 
 def add_followers(S, b, at, actors, cast, seed):
-    """beat["followers"]: [{"leader": "jax", "n": 30, "cols": 5, "gap": 2.0, "row": 2.2, "back": 3.0,
+    """beat["followers"]: [{"leader": "max", "n": 30, "cols": 5, "gap": 2.0, "row": 2.2, "back": 3.0,
     "leave": "w12", "gait": "walk", "avatars": [...]}] -> extras in a block BEHIND the leader that walk where he
     walks (same start/end, each a beat later), stand idle when he stands, and with "leave" turn around one by one
     and walk away. Formation is built against the leader's heading over the beat."""
@@ -513,7 +513,7 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].bug_start = float(st)
             bug_to(actors[name], 0.0, float(st), 0.0)
-    for name, h in (b.get("flying") or {}).items():     # "flying": {"fogg": 5} = starts the beat in the air
+    for name, h in (b.get("flying") or {}).items():     # "flying": {"shxeesh": 5} = starts the beat in the air
         if name in actors:
             actors[name].fly_start = float(h)
             fly_to(actors[name], 0.0, float(h), 0.0)
@@ -824,7 +824,7 @@ def build_beat(plan, i):
                     A.pose(p_, t_end, "neutral")
             S.effect(t + 0.1, "sfx", name="hit_soft_light", gain=0.35)
             reactions.append((t, a))
-        elif verb == "high_five":                    # {"to": "red"}: hands meet overhead with a slap
+        elif verb == "high_five":                    # {"to": "leo"}: hands meet overhead with a slap
             tg = actors[d["to"]]
             busy.add(d["to"])
             _contact(S, a, tg, t - 0.4, t + 0.6)
@@ -903,7 +903,7 @@ def build_beat(plan, i):
             A.pose(actors[d["who"]], tr, "neutral")
     add_turkeys(S, b, at, actors)
     add_followers(S, b, at, actors, cast, i)
-    for (na, nb, c0, c1) in b.get("contacts", []):  # intended touching: [["kai", "red", "w8", "w12"]] (holding hands)
+    for (na, nb, c0, c1) in b.get("contacts", []):  # intended touching: [["mia", "shxeesh", "w8", "w12"]] (holding hands)
         _contact(S, actors[na], actors[nb], at(c0), at(c1) if c1 != "end" else dur)
     for fr in b.get("frames", []):                   # invisible framing box for "prop:<name>" shots (aerials):
         S.props.append(dict(kind="frame", name=fr["name"], pos=tuple(fr["pos"]), size=tuple(fr["size"]), yaw=0))

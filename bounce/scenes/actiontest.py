@@ -15,7 +15,7 @@ def build():
         leo.held = [["cookie", 0.0, 3.0]]
         U.eat(leo, 1.2, 3.0)
         mia.held = []
-        U.give(mia, S.actor("jax", avatar="max", x=6.6, y=-1.0, yaw=90), 1.5, "pizza_slice")
+        U.give(mia, S.actor("max", avatar="max", x=6.6, y=-1.0, yaw=90), 1.5, "pizza_slice")
         for a in S.actors:
             U.alive_layer(a, 0, 3)
         C.shot(S, 0.0, leo, size="medium", height="chest", az=0, move="hold")

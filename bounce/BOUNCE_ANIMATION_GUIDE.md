@@ -558,8 +558,8 @@ Blender 5.2 (EEVEE) for rendering, using real Roblox R6 avatar meshes.
 ### 9.2 A scene script
 ```python
 S = anim.Scene("my_clip", duration=10, set_name="baseplate")      # baseplate | baseplate_night | driveway
-hero = S.actor("hero", avatar="red", x=-11, y=0, yaw=-90)
-friend = S.actor("friend", avatar="ben", x=9, y=7, yaw=200)
+hero = S.actor("hero", avatar="shxeesh", x=-11, y=0, yaw=-90)
+friend = S.actor("friend", avatar="leo", x=9, y=7, yaw=200)
 
 t = W.walk(hero, 0.15, -4, 0, scene=S)           # every move returns the time it ends
 t = W.turn(hero, t + 3 * F, 0.0, scene=S)

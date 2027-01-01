@@ -1,7 +1,7 @@
 """A picture of your characters, so you can pick who is in a video.
 
     python tools/cast_picture.py              every character  -> cast_lineup.png (in the main folder)
-    python tools/cast_picture.py sam mia      just these       -> cast_lineup.png
+    python tools/cast_picture.py shxeesh mia      just these       -> cast_lineup.png
 """
 import os
 import shutil

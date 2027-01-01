@@ -90,7 +90,7 @@ Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer).
 
 ## 0e. Characters
 
-`python make_video.py cast` lists every character (picture: `assets/cast_lineup.jpg`). 10 upgraded 3D cast characters are installed (`bob` and `sam` removed):
+`python make_video.py cast` lists every character (picture: `assets/cast_lineup.jpg`). 10 upgraded 3D cast characters are installed:
 - **Main cast hierarchy:** `shxeesh` (lead in every Short), `mia` (Shxeesh's GF), `max` (bully), `zoe` (Max's innocent GF), `mom`, `dad`, `grandma`, `leo` (best friend), `lily` (sister), `noob` (NPC). (`woman_idle` on `mia`/`zoe`/`mom`/`lily`, `man_idle` on `shxeesh`/`max`/`leo`/`noob`).
 
 To add a character: `python new_character.py` (see CHARACTERS.md).
@@ -223,7 +223,7 @@ actor and the distance to the camera.
 ### v3 rules (review 2026-11-18): apply to every video
 
 - **Roblox clothing:** actors render from `assets/avatars_classic/<name>` (real catalogue shirts/pants, built by
-  `tools/classic_cast.py`) when it exists; painted outfits only as a fallback (`PAINTED=1` forces them).
+  `new_character.py`) when it exists; painted outfits only as a fallback (`PAINTED=1` forces them).
   New cast members get classic clothing too.
 - **Textured ground:** lawns, sidewalks and roads use `sets.grass_mat / concrete_mat / asphalt_mat` (CC0 ambientCG
   textures in `assets/textures`, tinted to Roblox greens and greys). Never flat noise for ground.
@@ -252,7 +252,7 @@ actor and the distance to the camera.
 
 ### Follower crowds (followers video, 2026-11-18)
 
-`"followers": [{"leader": "jax", "n": 28, "cols": 4, "gap": 2.2, "back": 2.6, "row": 2.3, "gait": "walk"|"run",
+`"followers": [{"leader": "max", "n": 28, "cols": 4, "gap": 2.2, "back": 2.6, "row": 2.3, "gait": "walk"|"run",
 "appear": "w13", "appear_step": 0.03, "leave": "w14", "leave_step": 0.07, "loop": "scrub", "loop_at": "w5"}]`.
 
 - A block of extras stands behind the leader. They walk where he walks, pop in on a cue (`appear`), copy an action
@@ -286,8 +286,7 @@ the translation runs within about 15 % of the original length.
     already sunk.
   - `selfie` (arm up, flash, shutter; `sink` per snap).
   - `photo` (camera to the eye, flash; the `target` rises by `lift`).
-- **Characters:** 26 in catalogue clothing. New this video: remy, tess, skye, rosa, milo, ivy, dex. Milo, ivy and dex
-  also join the crowd pool. Reuse a few familiar faces per video, but give every new story its own leads.
+- **Characters:** the 10 cast members in `assets/cast_lineup.jpg`. Make more with `new_character.py` (CHARACTERS.md).
 
 ### Hand props and belly (2026-11-18)
 
@@ -309,7 +308,7 @@ Built for the "cooties" video; reusable for any creature or transformation premi
   2: antennae pop out; 3: buzzing wings. `{"do": "cure"}` clears everything at once (sparkle) and lands a flyer.
   Start a beat already infected with `"bugs": {"lily": 2}`.
 - **Flying:** `{"do": "fly", "h": 5}` hovers at that height with a buzz bob; `{"do": "land"}`. Start a beat in
-  the air with `"flying": {"fogg": 5}`. Pair with bug stage 3 for wings.
+  the air with `"flying": {"shxeesh": 5}`. Pair with bug stage 3 for wings.
 - **Bug creatures** (`render/creatures.py`), through the turkey system (`"turkeys": [...]` + `turkey`/`unturkey`
   verbs to poof a person into one and back): styles `beetle` (`"beetle:#ef4444"` = wearing a cap in that colour),
   `ladybug` (`"ladybug:sash"` = the mayor), `firefly` (glowing tail, flapping wings; use `"z"` or `"hover"`),
@@ -322,7 +321,6 @@ Built for the "cooties" video; reusable for any creature or transformation premi
   rocking_chair, shelf_photo, sandbox, slide, jungle_gym, exam_bed, medical_cabinet (placed).
 - **New sets:** `playground` (night by default; sandbox at (0, -10) right behind the stage, slide, jungle gym,
   swings, fence, lamps; `"look": "day"` for daytime) and `doctor_office` (exam bed, cabinet, eye and height charts).
-- **New cast:** grandma, doctor, fogg (Mr. Fogg the mailman).
 - **Checks:** `picture_words.json` knows spots, antennae, wings, beetle, ladybug, firefly, bug/cooties, queen,
   marker, draw, high-five, fly, sandbox, doctor, wedding, noodles, mitts, tv, announcements, soccer, breakfast.
 - **Tests:** `python bounce/run.py bounce/scenes/bugtest.py --fps 24 --sheet-only` (stages + every bug);
@@ -360,7 +358,6 @@ walls with ivy, a real random grid maze, lanterns, moon fills, houses, the tiny 
 - **Verb** `rock_race`: `{"to": [x, y], "dur": 3}`. The person sits in a rocking chair that rocks itself along.
 - **Aerial**: add a beat `"frames": [{"name": "maze_ring", "pos": [0, 0, 0], "size": [470, 470, 36]}]`. It is an
   invisible framing box. Shoot it with `{"on": "prop:maze_ring", "size": "wide", "height": "top"}`.
-- **Cast**: `gary` (long grey beard) and `pizza_guy` (red cap, beard).
 - **Test**: `python bounce/run.py bounce/scenes/gktest.py ...` renders the Gatekeeper.
 
 ## 4. Render
