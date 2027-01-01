@@ -159,6 +159,11 @@ PROPS = {
     "eviction_notice": dict(size=(1.05, 0.14, 1.32), hand=True, grip=(0.0, -0.50, -1.62), hold_rot=(-88.0, 0.0, 0.0)),
     "championship_belt": dict(size=(1.35, 1.35, 0.85), hand=True, grip=(0.0, -0.45, -1.68), hold_rot=(-70.0, 0.0, 0.0)),
     "ice_pack":      dict(size=(0.95, 0.75, 0.75), hand=True, grip=(0.0, -0.30, -1.68), hold_rot=(-60.0, 0.0, 0.0)),
+    # R4 Tentacle Prom Props
+    "prom_note":     dict(size=(1.45, 0.14, 1.05), hand=True, grip=(0.0, -0.52, -1.62), hold_rot=(-88.0, 0.0, 0.0)),
+    "marry_note":    dict(size=(1.55, 0.14, 1.12), hand=True, grip=(0.0, -0.52, -1.62), hold_rot=(-88.0, 0.0, 0.0)),
+    "heart_lunchbox": dict(size=(1.35, 1.05, 1.10)),
+    "caf_booth_table": dict(size=(5.2, 2.6, 2.55)),
 }
 HAND = {k for k, v in PROPS.items() if v.get("hand")}
 

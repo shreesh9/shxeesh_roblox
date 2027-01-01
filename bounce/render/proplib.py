@@ -1488,6 +1488,55 @@ def ice_pack(k):
     k.cyl(0.12, 0.14, (0, 0, 0.60), "#d4af37", sides=14, rough=0.20, metal=0.92)
 
 
+def _heart_card_note(k, border_col="#f43f5e", gold_rim=False):
+    """Crisp cream folded crush card with sculpted crimson 3D heart seal and ruled ink text bars."""
+    cream, pink_heart, ink, trim = "#fffaf0", "#e11d48", "#1e293b", "#d4af37"
+    k.box((1.42, 0.06, 1.02), (0, 0, 0.51), cream, rough=0.58, bevel=0.015)
+    # Crisp stitched crimson/gold border frame
+    k.box((1.32, 0.072, 0.045), (0, 0, 0.95), trim if gold_rim else border_col, rough=0.35 if gold_rim else 0.45, metal=0.75 if gold_rim else 0.0)
+    k.box((1.32, 0.072, 0.045), (0, 0, 0.07), trim if gold_rim else border_col, rough=0.35 if gold_rim else 0.45, metal=0.75 if gold_rim else 0.0)
+    k.box((0.045, 0.072, 0.92), (-0.64, 0, 0.51), border_col, rough=0.45)
+    k.box((0.045, 0.072, 0.92), (0.64, 0, 0.51), border_col, rough=0.45)
+    # Bold headline strokes + glowing sculpted 3D heart emblem on both card faces
+    for fy in (-0.036, 0.036):
+        k.box((0.92, 0.025, 0.13), (0, fy, 0.72), ink, rough=0.35)
+        k.box((0.46, 0.025, 0.055), (0, fy, 0.52), border_col, rough=0.4)
+        k.sphere(0.11, (-0.085, fy, 0.30), pink_heart, scale=(1.0, 0.45, 1.0), rough=0.22)
+        k.sphere(0.11, (0.085, fy, 0.30), pink_heart, scale=(1.0, 0.45, 1.0), rough=0.22)
+        k.cyl(0.16, 0.24, (0, fy, 0.19), pink_heart, r2=0.01, rot=(180, 0, 0), sides=12, rough=0.22)
+
+
+def prom_note(k):
+    """Crisp cream PROM? confession card with crimson heart badge."""
+    _heart_card_note(k, border_col="#f43f5e", gold_rim=False)
+
+
+def marry_note(k):
+    """Gold-trimmed escalating MARRY ME? confession card."""
+    _heart_card_note(k, border_col="#e11d48", gold_rim=True)
+
+
+def heart_lunchbox(k):
+    """Retro crimson bento lunchbox with latched lid, handle, and sculpted gold heart crest."""
+    red, dark_red, gold = "#dc2626", "#991b1b", "#facc15"
+    k.box((1.30, 0.96, 0.82), (0, 0, 0.41), red, rough=0.36, bevel=0.04)
+    k.box((1.36, 1.02, 0.18), (0, 0, 0.88), dark_red, rough=0.32, bevel=0.03)
+    # Brushed gold heart crest on front + metallic top handle arch
+    k.sphere(0.13, (-0.09, -0.50, 0.46), gold, scale=(1.0, 0.4, 1.0), rough=0.18, metal=0.90)
+    k.sphere(0.13, (0.09, -0.50, 0.46), gold, scale=(1.0, 0.4, 1.0), rough=0.18, metal=0.90)
+    k.cyl(0.18, 0.26, (0, -0.50, 0.34), gold, r2=0.01, rot=(180, 0, 0), sides=12, rough=0.18, metal=0.90)
+    k.torus(0.22, 0.045, (0, 0, 1.02), gold, rot=(90, 0, 0), seg=18, ring=8, rough=0.22, metal=0.92)
+
+
+def caf_booth_table(k):
+    """PBR oak-laminate cafeteria booth table on brushed charcoal-steel T-pedestal legs (top z=2.55)."""
+    oak, steel = "#d8a36a", "#334155"
+    k.box((5.2, 2.6, 0.22), (0, 0, 2.44), oak, rough=0.38, bevel=0.04)
+    for sx in (-1.85, 1.85):
+        k.cyl(0.16, 2.30, (sx, 0, 1.15), steel, sides=14, rough=0.30, metal=0.82)
+        k.box((0.45, 2.1, 0.12), (sx, 0, 0.06), steel, rough=0.32, metal=0.82, bevel=0.02)
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
@@ -1505,7 +1554,8 @@ BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name 
     "french_fries folded_note wedding_ring bed_monster resignation_letter marble_statue kitty_cat frying_pan rupee_note "
     "engraved_box coin_pouch lantern_glass worn_shoe candle_drip prescription_slip "
     "knight_shield imperial_sword aura_bolt bastion_spear "
-    "boxing_glove iron_glove eviction_notice championship_belt ice_pack").split()}
+    "boxing_glove iron_glove eviction_notice championship_belt ice_pack "
+    "prom_note marry_note heart_lunchbox caf_booth_table").split()}
 
 
 def build(name, parent=None):

@@ -445,6 +445,13 @@ def scale_to(a, t, sc, dur=0.32):
     a.scale_keys.append((t, max(0.18, min(2.4, float(sc))), dur))
 
 
+def tent_to(a, t, stage, dur=0.28):
+    """Drive back-mounted animated pink tentacles kit (0=off, 1=halo sway, 2=prom note, 3=steal fries, 4=marry note)."""
+    if not hasattr(a, "tent_keys"):
+        a.tent_keys = [(0.0, getattr(a, "tent_start", 0.0), 0.0)]
+    a.tent_keys.append((t, float(stage), dur))
+
+
 def sink_to(a, t, depth, dur=0.35):
     if not hasattr(a, "sink_keys"):
         a.sink_keys, a.sink_start = [], getattr(a, "sink_start", 0.0)
@@ -507,6 +514,10 @@ def build_beat(plan, i):
         if name in actors:
             actors[name].scale_start = float(sc)
             scale_to(actors[name], 0.0, float(sc), 0.0)
+    for name, ts in (b.get("tentacles") or {}).items():  # "tentacles": {"mia": 2} = starts beat with tentacles stage
+        if name in actors:
+            actors[name].tent_start = float(ts)
+            tent_to(actors[name], 0.0, float(ts), 0.0)
     at = lambda v: _at(b, v, T0)  # noqa: E731
     dur = S.duration
     # First-frame clickable hero expression rule: Frame 1 of Beat 0 never stays bland idle
@@ -769,6 +780,11 @@ def build_beat(plan, i):
                 S.effect(t, "sfx", name="boing" if st_ < 3 else "whoosh", gain=0.6)
                 S.effect(t, "sparkle", pos=(px, py, 5.2 if st_ < 3 else 3.5), n=2, area=0.8)
             reactions.append((t, a))
+        elif verb == "tentacles":                    # {"to": 0 off | 1 sway | 2 prom | 3 fries | 4 marry, "dur"}
+            st_ = float(d.get("to", 1))
+            tent_to(a, t, st_, float(d.get("dur", 0.28)))
+            if st_ >= 2:
+                reactions.append((t, a))
         elif verb == "cure":                         # drawn cootie shot: spots/antennae/wings gone, lands
             bug_to(a, t, 0.0, 0.15)
             if getattr(a, "fly_keys", None):
@@ -1151,6 +1167,10 @@ def build_thumbnail(plan):
         A.pose(a, -0.5, pose, dur=0.01)
         if face:
             a.face(0.0, face)
+    for name, ts in (th.get("tentacles") or {}).items():
+        if name in actors:
+            actors[name].tent_start = float(ts)
+            tent_to(actors[name], 0.0, float(ts), 0.0)
     for d in th.get("do", []):
         if d.get("do") == "hold" and d.get("who") in actors:
             hold_item(actors[d["who"]], d.get("item", "burnt_noodles"), 0.0, 1.0)

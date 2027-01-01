@@ -338,6 +338,159 @@ for aname, rig in rigs.items():
         _bug_kit(aname, rig)
 
 
+TENTACLES = {}
+
+
+def _tentacle_kit(aname, rig):
+    """Build 8 smooth sleek continuous pink tentacles on Torso back with royal-blue bow + held card/fry sockets."""
+    import proplib
+    tor = rig["parts"].get("Torso")
+    if tor is None:
+        return
+    bb = [Vector(c) for c in tor.bound_box]
+    back_y = min(c.y for c in bb)
+    skin_m = bsets.emit_mat("tent_pink", "#ec4899", 0.22)
+    suck_m = bsets.mat("tent_sucker", "#fbcfe8", 0.28)
+    bow_m = bsets.mat("tent_bow", "#2563eb", 0.32)
+    arms = []
+    # (pivot_x, pivot_z, base_yaw_deg, roll_deg, reach_x, reach_z, curve_dir)
+    # Tight sleek silhouette so all 8 tentacles fan gracefully inside portrait close/medium shots!
+    specs = [
+        (0.45, 0.15, -14.0, 10.0, 2.15, 1.55, 1.0),   # 0: sneaky blue-bow front presenter (right chest height)
+        (-0.45, 0.35, 22.0, -14.0, 1.95, 2.55, -1.0), # 1: upper-left halo curl
+        (0.26, 0.72, -10.0, 6.0, 1.35, 3.05, 0.8),    # 2: crown-right arch
+        (-0.26, 0.74, 10.0, -6.0, 1.35, 3.05, -0.8),  # 3: crown-left arch
+        (0.56, -0.05, -28.0, 18.0, 2.25, 1.55, 1.1),  # 4: mid-right sweep
+        (-0.56, -0.02, 28.0, -18.0, 2.25, 1.55, -1.1),# 5: mid-left sweep
+        (0.42, -0.48, -36.0, 26.0, 2.05, 0.65, 1.2),  # 6: lower-right curl
+        (-0.42, -0.48, 36.0, -26.0, 2.05, 0.65, -1.2),# 7: lower-left curl
+    ]
+    n_seg = 24
+    for idx, (px, pz, yaw_b, roll_b, rx_span, rz_span, cdir) in enumerate(specs):
+        piv = bpy.data.objects.new(f"{aname}_tent_{idx}", None)
+        scene.collection.objects.link(piv)
+        piv.parent = tor
+        piv.location = (px, back_y - 0.06, pz)
+        seg_objs = []
+        pts = []
+        for s_i in range(n_seg):
+            u = s_i / max(1, n_seg - 1)
+            sx = cdir * (rx_span * math.sin(u * math.pi * 0.78) + 0.25 * math.sin(u * math.pi * 2.0))
+            sy = -0.20 - 0.75 * math.sin(u * math.pi * 0.72) + (1.45 * (u ** 1.6) if idx == 0 else -0.15 * u)
+            sz = 0.12 + rz_span * (u ** 0.85)
+            pts.append((sx, sy, sz))
+        for s_i in range(n_seg):
+            u = s_i / max(1, n_seg - 1)
+            rad = 0.23 * (1.0 - 0.68 * u)
+            sx, sy, sz = pts[s_i]
+            p_next = pts[min(n_seg - 1, s_i + 1)]
+            p_prev = pts[max(0, s_i - 1)]
+            tan = Vector((p_next[0] - p_prev[0], p_next[1] - p_prev[1], p_next[2] - p_prev[2]))
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=rad)
+            sp = bpy.context.active_object
+            bpy.ops.object.shade_smooth()
+            # Elongate slightly along tangent so adjacent spheres overlap into a seamless sleek tube
+            step_len = max(0.14, tan.length * 0.55)
+            sp.scale = (1.0, 1.0, max(1.35, step_len / max(0.05, rad)))
+            sp.location = (sx, sy, sz)
+            if tan.length > 1e-4:
+                sp.rotation_mode = "QUATERNION"
+                sp.rotation_quaternion = tan.normalized().to_track_quat("Z", "Y")
+            sp.data.materials.append(skin_m)
+            sp.parent = piv
+            seg_objs.append(sp)
+            if 2 <= s_i <= n_seg - 3 and s_i % 3 == 0:
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=rad * 0.36)
+                su = bpy.context.active_object
+                bpy.ops.object.shade_smooth()
+                su.scale = (1.0, 0.50, 1.0)
+                su.location = (sx, sy + rad * 0.80, sz)
+                su.data.materials.append(suck_m)
+                su.parent = piv
+                seg_objs.append(su)
+        last_pt = pts[-1]
+        extra_props = {}
+        if idx == 0:
+            bx, by, bz = pts[-4]
+            for side in (-1, 1):
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.14)
+                lp = bpy.context.active_object
+                bpy.ops.object.shade_smooth()
+                lp.scale = (1.45, 0.55, 0.85)
+                lp.location = (bx + side * 0.16, by + 0.08, bz)
+                lp.rotation_euler = (0, math.radians(-side * 18), 0)
+                lp.data.materials.append(bow_m)
+                lp.parent = piv
+                seg_objs.append(lp)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=8, radius=0.075)
+            kn = bpy.context.active_object
+            kn.data.materials.append(bow_m)
+            kn.location = (bx, by + 0.10, bz)
+            kn.parent = piv
+            seg_objs.append(kn)
+            for item_nm, off, erot in (
+                ("prom_note", (0.28, 0.44, -0.10), (-6.0, 0.0, 14.0)),
+                ("marry_note", (0.28, 0.46, -0.10), (-6.0, 0.0, 12.0)),
+                ("french_fries", (0.20, 0.36, -0.08), (-16.0, 0.0, 10.0)),
+            ):
+                pob = proplib.build(item_nm, parent=piv)
+                pob.location = (last_pt[0] + off[0], last_pt[1] + off[1], last_pt[2] + off[2])
+                pob.rotation_euler = tuple(math.radians(a) for a in erot)
+                pob.scale = (0.78, 0.78, 0.78)
+                extra_props[item_nm] = [pob] + list(pob.children_recursive)
+        for o in seg_objs:
+            o.hide_render = True
+        for p_list in extra_props.values():
+            for o in p_list:
+                o.hide_render = True
+        arms.append(dict(piv=piv, objs=seg_objs, yaw=yaw_b, roll=roll_b, props=extra_props))
+    TENTACLES[aname] = arms
+
+
+for aname, rig in rigs.items():
+    if any(fr["actors"].get(aname, {}).get("tentacles", 0) > 0 for fr in frames):
+        _tentacle_kit(aname, rig)
+
+
+def _tentacle_update(name, st, vis, t_now):
+    arms = TENTACLES.get(name)
+    if not arms:
+        return
+    tv = float(st.get("tentacles", 0.0))
+    show = vis and tv > 0.05
+    for idx, arm in enumerate(arms):
+        piv = arm["piv"]
+        for o in arm["objs"]:
+            o.hide_render = not show
+        if not show:
+            for p_list in arm["props"].values():
+                for o in p_list:
+                    o.hide_render = True
+            continue
+        ph = idx * 0.85
+        pitch = 4.5 * math.sin(t_now * 2.6 + ph)
+        yaw = arm["yaw"] + 5.5 * math.cos(t_now * 2.1 + ph)
+        roll = arm["roll"] + 4.0 * math.sin(t_now * 1.8 + ph)
+        if idx == 0 and tv >= 1.5:
+            # Sneaky bow tentacle sweeps cleanly forward next to Mia's shoulder so note/fry reads crisp in camera!
+            pitch += 34.0
+            yaw = -42.0 + 3.5 * math.sin(t_now * 3.2)
+            roll = 10.0
+        piv.rotation_euler = (math.radians(pitch), math.radians(roll), math.radians(yaw))
+        if idx == 0:
+            active_prop = None
+            if 1.6 <= tv < 2.55:
+                active_prop = "prom_note"
+            elif 2.55 <= tv < 3.55:
+                active_prop = "french_fries"
+            elif tv >= 3.55:
+                active_prop = "marry_note"
+            for item_nm, p_list in arm["props"].items():
+                on = show and (item_nm == active_prop)
+                for o in p_list:
+                    o.hide_render = not on
+
+
 def _bug_update(name, st, vis, t_now):
     k = BUGS[name]
     g = st.get("bug", 0.0)
@@ -652,6 +805,8 @@ def _apply_frame(scn, *_):
                 root.scale = (rad, rad, 1.0)
         if name in BUGS:
             _bug_update(name, st, vis, t_now)
+        if name in TENTACLES:
+            _tentacle_update(name, st, vis, t_now)
         if name in BELLY:
             g = st.get("girth", 0.0)
             BELLY[name].hide_render = (not vis) or g < 0.03

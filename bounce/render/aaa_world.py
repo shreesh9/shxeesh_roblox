@@ -507,3 +507,444 @@ def build_crown_arena(rng, lk):
     T = S.Batch("ca_foliage")
     S.distant_mountains(T, True, lk)
     T.build()
+
+
+def _realistic_building(B, mats, cx, cy, w, d, floors=3, wall_m=None, roof_m=None,
+                        front="s", awning_col=None, bay_step=10.5, seed=7):
+    """Build complete 4-sided realistic multi-story architecture: granite plinth, brick/plaster facade,
+    corner pilasters, floor cornices, recessed multi-pane lit/reflective windows, mahogany storefronts,
+    projecting cafe awnings, stepped pitched hipped shingle roof, brick chimney & rooftop detail."""
+    import random as _r
+    rng = _r.Random(seed + int(cx * 3 + cy * 5))
+    floor_h = 6.6
+    h = max(12.0, floors * floor_h)
+    wm = wall_m or mats["brick_red"]
+    rm = roof_m or mats["roof_slate"]
+    trim = mats["limestone"]
+    plinth = mats["granite"]
+    bronze = mats["bronze"]
+    gl_dark = mats["glass_dark"]
+    gl_warm = mats["glass_warm"]
+    wood = mats["mahogany"]
+
+    # 1. Granite plinth base + water-table ledge + textured exterior walls
+    B.box((cx, cy, 0.9), (w + 1.1, d + 1.1, 1.8), plinth)
+    B.box((cx, cy, 1.9), (w + 1.4, d + 1.4, 0.35), trim)
+    B.box((cx, cy, 1.8 + h * 0.5), (w, d, h), wm)
+
+    # 2. Corner pilasters + floor belt cornices + overhanging top roofline entablature
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            B.box((cx + sx * (w * 0.5 - 0.35), cy + sy * (d * 0.5 - 0.35), 1.8 + h * 0.5),
+                  (1.5, 1.5, h + 0.3), trim)
+    for fl in range(1, floors + 1):
+        cz = 1.8 + fl * floor_h
+        is_top = (fl == floors)
+        B.box((cx, cy, cz), (w + (1.3 if is_top else 0.75), d + (1.3 if is_top else 0.75),
+                             0.78 if is_top else 0.42), trim)
+    # Overhanging roof eave soffit cornice
+    B.box((cx, cy, 1.8 + h + 0.55), (w + 2.0, d + 2.0, 0.55), trim)
+
+    # 3. Recessed multi-pane windows on ALL 4 sides (North, South, East, West)
+    def _add_window_x(wx, wy, wz, side_y, is_warm):
+        s_y = wy + side_y * 0.14
+        B.box((wx, s_y + side_y * 0.18, wz - 1.75), (3.8, 0.58, 0.30), trim)     # projecting stone sill
+        B.box((wx, s_y + side_y * 0.14, wz + 1.80), (3.9, 0.50, 0.36), trim)     # upper stone lintel
+        B.box((wx, s_y, wz), (3.4, 0.24, 3.3), bronze)                           # bronze casing frame
+        B.box((wx, s_y + side_y * 0.08, wz), (2.95, 0.14, 2.85), gl_warm if is_warm else gl_dark)
+        B.box((wx, s_y + side_y * 0.15, wz), (0.14, 0.10, 2.9), bronze)          # vertical mullion
+        B.box((wx, s_y + side_y * 0.15, wz + 0.22), (3.0, 0.10, 0.14), bronze)   # transom bar
+
+    def _add_window_y(wx, wy, wz, side_x, is_warm):
+        s_x = wx + side_x * 0.14
+        B.box((s_x + side_x * 0.18, wy, wz - 1.75), (0.58, 3.8, 0.30), trim)
+        B.box((s_x + side_x * 0.14, wy, wz + 1.80), (0.50, 3.9, 0.36), trim)
+        B.box((s_x, wy, wz), (0.24, 3.4, 3.3), bronze)
+        B.box((s_x + side_x * 0.08, wy, wz), (0.14, 2.95, 2.85), gl_warm if is_warm else gl_dark)
+        B.box((s_x + side_x * 0.15, wy, wz), (0.10, 0.14, 2.9), bronze)
+        B.box((s_x + side_x * 0.15, wy, wz + 0.22), (0.10, 3.0, 0.14), bronze)
+
+    nx = max(2, int((w - 6.0) // bay_step))
+    ny = max(2, int((d - 6.0) // bay_step))
+    xs = [cx - (w - 9.0) * 0.5 + (w - 9.0) * (k / max(1, nx - 1)) for k in range(nx)]
+    ys = [cy - (d - 9.0) * 0.5 + (d - 9.0) * (k / max(1, ny - 1)) for k in range(ny)]
+
+    for fl in range(floors):
+        wz = 1.8 + fl * floor_h + 3.4
+        for idx_x, wx in enumerate(xs):
+            for side_nm, side_y in (("s", -1), ("n", 1)):
+                if fl == 0 and side_nm == front and abs(wx - cx) < 4.5:
+                    continue  # leave center bay for grand entrance portal
+                _add_window_x(wx, cy + side_y * (d * 0.5), wz, side_y, rng.random() < (0.65 if fl == 0 else 0.40))
+        for idx_y, wy in enumerate(ys):
+            for side_nm, side_x in (("w", -1), ("e", 1)):
+                if fl == 0 and side_nm == front and abs(wy - cy) < 4.5:
+                    continue
+                _add_window_y(cx + side_x * (w * 0.5), wy, wz, side_x, rng.random() < (0.65 if fl == 0 else 0.40))
+
+    # 4. Grand Entrance Portal, Stone Stoop Steps & Optional Cafe Awning on `front`
+    awn_m = mats["awn_red"] if awning_col == "red" else (
+        mats["awn_navy"] if awning_col == "navy" else (mats["awn_green"] if awning_col == "green" else None)
+    )
+    if front in ("s", "n"):
+        sy = -1 if front == "s" else 1
+        ey = cy + sy * (d * 0.5)
+        B.box((cx, ey + sy * 0.9, 0.35), (7.6, 2.2, 0.7), plinth)             # entrance stoop step
+        B.box((cx, ey + sy * 0.16, 3.6), (6.4, 0.55, 5.4), trim)              # carved stone surround
+        B.box((cx, ey + sy * 0.25, 3.3), (5.0, 0.28, 4.7), wood)              # twin mahogany doors
+        B.box((cx, ey + sy * 0.40, 3.3), (0.22, 0.16, 4.6), bronze)           # center astragal + hardware
+        B.box((cx, ey + sy * 0.32, 6.2), (6.8, 0.70, 0.55), trim)             # pediment header
+        if awn_m is not None:
+            B.box((cx, ey + sy * 1.45, 5.65), (min(w * 0.72, 26.0), 2.8, 0.32), awn_m)
+            for ax in (-min(w * 0.30, 10.0), 0.0, min(w * 0.30, 10.0)):
+                B.box((cx + ax, ey + sy * 1.45, 5.50), (0.22, 2.8, 0.22), trim)
+    else:
+        sx = -1 if front == "w" else 1
+        ex = cx + sx * (w * 0.5)
+        B.box((ex + sx * 0.9, cy, 0.35), (2.2, 7.6, 0.7), plinth)
+        B.box((ex + sx * 0.16, cy, 3.6), (0.55, 6.4, 5.4), trim)
+        B.box((ex + sx * 0.25, cy, 3.3), (0.28, 5.0, 4.7), wood)
+        B.box((ex + sx * 0.40, cy, 3.3), (0.16, 0.22, 4.6), bronze)
+        B.box((ex + sx * 0.32, cy, 6.2), (0.70, 6.8, 0.55), trim)
+        if awn_m is not None:
+            B.box((ex + sx * 1.45, cy, 5.65), (2.8, min(d * 0.72, 26.0), 0.32), awn_m)
+
+    # 5. Stepped Pitched Hipped Shingle Roof + Brick Chimney Stack + Rooftop Skylights (ZERO flat slabs!)
+    rz0 = 1.8 + h + 0.85
+    steps = 5
+    roof_h = min(w, d) * 0.26
+    roof_h = max(4.2, min(8.2, roof_h))
+    sh = roof_h / steps
+    for st_i in range(steps):
+        u = st_i / steps
+        inset = u * min(w, d) * 0.38
+        B.box((cx, cy, rz0 + (st_i + 0.5) * sh), (max(2.5, w + 1.4 - inset), max(2.5, d + 1.4 - inset), sh + 0.04), rm)
+    # Gilded ridge crest + brick chimney stack w/ terracotta flue pot + bronze HVAC louver box
+    ridge_w = max(2.2, w - d * 0.5) if w >= d else 1.4
+    ridge_d = 1.4 if w >= d else max(2.2, d - w * 0.5)
+    B.box((cx, cy, rz0 + roof_h + 0.25), (ridge_w, ridge_d, 0.48), trim)
+    ch_x = cx - w * 0.26
+    ch_y = cy + d * 0.18
+    B.box((ch_x, ch_y, rz0 + roof_h * 0.85), (2.6, 2.6, roof_h * 0.95), mats["brick_red"])
+    B.box((ch_x, ch_y, rz0 + roof_h * 1.35), (3.0, 3.0, 0.45), trim)
+    B.box((cx + w * 0.22, cy - d * 0.16, rz0 + roof_h * 0.70), (3.4, 2.8, 1.5), bronze)
+
+
+def build_living_world(extra_districts=None, glow=True, prom_pad=False, rng_seed=2027, include_lamps_lights=True):
+    """Unified, ultra-realistic 11-district Shxeesh Living World shared cleanly across World Map Atlas,
+    World Walkthrough showcase, and urban exterior shots (textured grass/dirt/cement/cobblestone/brick/roofs/roads)."""
+    import random as _r
+    rng = _r.Random(rng_seed)
+
+    # Multi-layered Box-Projected CC0 PBR Materials (crisp on horizontal ground, vertical facades & sloped roofs)
+    grass_m = S.tex_mat("wl_grass", "grass", tile=8.5, tint="#2d6e32", tint_mix=0.54, bright=0.94, rough=0.88, normal=0.85)
+    dirt_m = S.dirt_mat("wl_dirt", tint="#4c311f")
+    road_m = S.wet_puddle_mat("wl_road", prefix="asphalt", tile=10.5, tint="#2b2d36",
+                              tint_mix=0.45, puddle_scale=0.06, puddle_thresh=0.52) if glow else S.tex_mat(
+        "wl_road", "asphalt", tile=10.0, tint="#2c2f38", tint_mix=0.40, bright=0.88, rough=0.72, normal=0.65)
+    cement_m = S.tex_mat("wl_cement", "concrete", tile=9.0, tint="#cfc9be", tint_mix=0.35, bright=1.02, rough=0.84, normal=0.68)
+    joint_m = S.mat("wl_joint", "#7d7973", 0.92)
+    curb_m = S.pbr_mat("wl_curb", "concrete", tile=6.0, tint="#e2ddd3", tint_mix=0.48, rough_mult=0.85, normal=0.72)
+    cob_m = S.pbr_mat("wl_cobble", "stone_tile", tile=8.0, tint="#8c8899", tint_mix=0.35, rough_mult=0.78, normal=0.88)
+    brick_red = S._brick_mat("wl_brick_red", "#9e3f32", "#843025", "#dfd5c9", scale=1.35)
+    brick_dark = S._brick_mat("wl_brick_dk", "#475569", "#334155", "#cbd5e1", scale=1.35)
+    plaster_cream = S.pbr_mat("wl_plaster_cream", "plaster", tile=10.0, tint="#eae0cf", tint_mix=0.65, rough_mult=0.90, normal=0.55)
+    plaster_warm = S.pbr_mat("wl_plaster_warm", "plaster", tile=10.0, tint="#d8bea2", tint_mix=0.65, rough_mult=0.88, normal=0.55)
+    roof_slate = S.pbr_mat("wl_roof_slate", "roof", tile=6.5, tint="#2d364a", tint_mix=0.58, rough_mult=0.82, normal=0.82)
+    roof_terra = S.pbr_mat("wl_roof_terra", "roof", tile=6.5, tint="#924134", tint_mix=0.62, rough_mult=0.82, normal=0.82)
+    limestone = S.pbr_mat("wl_limestone", "concrete", tile=8.0, tint="#e5dfd3", tint_mix=0.55, rough_mult=0.75, normal=0.55)
+    granite = S.pbr_mat("wl_granite", "stone_tile", tile=7.0, tint="#585d6b", tint_mix=0.50, rough_mult=0.85, normal=0.85)
+    mahogany = S.pbr_mat("wl_mahogany", "wood", tile=4.5, tint="#5c331c", tint_mix=0.55, rough_mult=0.55, normal=0.65)
+    patio_wood = S.wood_floor_mat("wl_patio_wood", tile=7.5, tint="#8f5c38", tint_mix=0.35, rough_mult=0.62)
+    bronze = S.mat("wl_bronze", "#27272a", 0.30, metal=0.88)
+    gold_m = S.mat("wl_gold", "#e5b84b", 0.20, metal=0.94)
+    glass_dark = S.mat("wl_glass_dk", "#16293d", 0.05, spec=0.92, coat=0.85)
+    glass_warm = S.emit_mat("wl_glass_warm", "#ffd684", 1.15 if glow else 0.35)
+    water_m = S.mat("wl_water", "#2b8fc7", 0.04, spec=0.95, coat=0.9)
+    hedge_m = S.tex_mat("wl_hedge", "grass", tile=2.5, tint="#24522a", tint_mix=0.62, rough=0.86, normal=0.9)
+    court_m = S.tex_mat("wl_court", "concrete", tile=6.0, tint="#255a8c", tint_mix=0.68, rough=0.64, normal=0.45)
+    track_m = S.tex_mat("wl_track", "concrete", tile=5.5, tint="#a63e34", tint_mix=0.68, rough=0.76, normal=0.65)
+    stripe_m = S.mat("wl_yellow", "#f2c230", 0.45)
+    white_m = S.mat("wl_white", "#f4f4f0", 0.50)
+
+    mats = dict(
+        brick_red=brick_red, brick_dark=brick_dark, plaster_cream=plaster_cream, plaster_warm=plaster_warm,
+        roof_slate=roof_slate, roof_terra=roof_terra, limestone=limestone, granite=granite,
+        mahogany=mahogany, bronze=bronze, gold_m=gold_m, glass_dark=glass_dark, glass_warm=glass_warm,
+        awn_red=S.mat("wl_awn_red", "#991b1b", 0.65), awn_navy=S.mat("wl_awn_navy", "#1e3a8a", 0.65),
+        awn_green=S.mat("wl_awn_green", "#166534", 0.65),
+    )
+
+    S.plane("wl_ground", -680, -680, 680, 680, 0.0, grass_m)
+    B = S.Batch("wl_city_grid")
+
+    # 1. Multi-layer Realistic Streets: Raised Curbs, Scored Cement Sidewalks, Cast-Iron Storm Drains, Asphalt & Crosswalks
+    B.box((0, 0, 0.04), (448.0, 24.0, 0.08), cement_m)       # sidewalk base top=0.08
+    B.box((0, 0, 0.04), (24.0, 448.0, 0.08), cement_m)
+    B.box((0, 0, 0.055), (448.0, 16.0, 0.09), road_m)        # dark asphalt road top=0.10 (above sidewalk base, framed by curbs top=0.24!)
+    B.box((0, 0, 0.055), (16.0, 448.0, 0.09), road_m)
+    for ring_c in (-74.0, 74.0):
+        B.box((0, ring_c, 0.04), (336.0, 15.6, 0.08), cement_m)
+        B.box((ring_c, 0, 0.04), (15.6, 336.0, 0.08), cement_m)
+        B.box((0, ring_c, 0.055), (336.0, 10.0, 0.09), road_m)
+        B.box((ring_c, 0, 0.055), (10.0, 336.0, 0.09), road_m)
+        for side in (-1, 1):
+            B.box((0, ring_c + side * 5.2, 0.12), (336.0, 0.48, 0.24), curb_m)
+            B.box((ring_c + side * 5.2, 0, 0.12), (0.48, 336.0, 0.24), curb_m)
+    # Main avenue granite curbs & cement expansion joints + gutter storm grates
+    for k in range(-210, 211, 12):
+        if abs(k) > 36:
+            B.box((k, 0, 0.108), (5.5, 0.36, 0.02), stripe_m)
+            B.box((0, k, 0.108), (0.36, 5.5, 0.02), stripe_m)
+            for sgn in (-1, 1):
+                B.box((k, sgn * 10.0, 0.088), (0.14, 4.0, 0.015), joint_m)
+                B.box((sgn * 10.0, k, 0.088), (4.0, 0.14, 0.015), joint_m)
+    for side in (-1, 1):
+        for seg0, seg1 in ((-224.0, -82.0), (-66.0, -34.0), (34.0, 66.0), (82.0, 224.0)):
+            ln = seg1 - seg0
+            mid = 0.5 * (seg0 + seg1)
+            B.box((mid, side * 8.2, 0.12), (ln, 0.52, 0.24), curb_m)
+            B.box((side * 8.2, mid, 0.12), (0.52, ln, 0.24), curb_m)
+    for d_off in (-34.0, 34.0, -74.0, 74.0):
+        for cw in range(-6, 7, 3):
+            B.box((d_off, cw, 0.11), (4.2, 1.25, 0.02), white_m)
+            B.box((cw, d_off, 0.11), (1.25, 4.2, 0.02), white_m)
+        for sx in (-6.6, 6.6):
+            B.box((d_off, sx, 0.105), (1.8, 1.1, 0.03), bronze)
+        B.cone((d_off + 3.0, 3.0, 0.10), 1.05, 1.05, 0.025, bronze, sides=16)
+
+    # 2. Central Fountain Plaza (0, 0) + Soil/Mulch Tree Basins + Promenade
+    B.cone((0, 0, 0.06), 36.0, 36.0, 0.12, cob_m, sides=48)       # cobblestone plaza top=0.18
+    if prom_pad:
+        B.box((0, 24.5, 0.10), (44.0, 12.0, 0.18), cob_m)
+    B.cone((0, 0, 0.18), 10.6, 10.2, 0.50, limestone, sides=36)    # rim top=0.68
+    B.cone((0, 0, 0.22), 8.9, 8.9, 0.52, water_m, sides=36)        # water basin top=0.74 (cleanly inside!)
+    B.cone((0, 0, 0.72), 3.4, 2.2, 2.2, limestone, sides=24)
+    B.cone((0, 0, 2.8), 1.4, 0.6, 1.2, limestone, sides=20)
+    for ang_i in range(8):
+        ang = math.radians(ang_i * 45 + 22.5)
+        hx, hy = math.cos(ang) * 24.5, math.sin(ang) * 24.5
+        if prom_pad and hy > 14.0 and abs(hx) < 22.0:
+            continue  # keep North promenade clear for 10-cast lineup & cameras!
+        B.box((hx, hy, 0.20), (4.8, 2.4, 0.40), granite)
+        B.box((hx, hy, 0.42), (4.3, 1.9, 0.14), dirt_m)
+        B.box((hx, hy, 0.78), (3.8, 1.5, 0.65), hedge_m)
+
+    # Helper: textured dirt ring + granite curb around roadside/park trees so no tree sticks bare out of grass
+    def _tree_well(tx, ty, r=2.6):
+        B.cone((tx, ty, 0.08), r + 0.35, r + 0.35, 0.18, granite, sides=16)
+        B.cone((tx, ty, 0.16), r, r, 0.14, dirt_m, sides=16)
+
+    # 3. North: Citadel Hill (0, 128)
+    B.box((0, 128, 0.06), (94.0, 96.0, 0.12), cob_m)
+    B.box((-44, 128, 2.2), (4.6, 88.0, 4.4), granite)
+    B.box((44, 128, 2.2), (4.6, 88.0, 4.4), granite)
+    B.box((-44, 128, 4.6), (5.2, 89.0, 0.55), limestone)
+    B.box((44, 128, 4.6), (5.2, 89.0, 0.55), limestone)
+
+    # 4. West: Shreesh Academy Campus (-128, 0) — Heritage Crimson Brick University Halls
+    B.box((-128, 0, 0.05), (96.0, 84.0, 0.10), cement_m)
+    B.box((-128, 0, 0.07), (52.0, 42.0, 0.10), cob_m)
+    _realistic_building(B, mats, -134, 34, 62.0, 22.0, floors=3, wall_m=brick_red, roof_m=roof_slate, front="s", seed=11)
+    _realistic_building(B, mats, -164, -2, 24.0, 68.0, floors=3, wall_m=brick_red, roof_m=roof_slate, front="e", seed=12)
+    _realistic_building(B, mats, -134, -34, 52.0, 18.0, floors=2, wall_m=brick_red, roof_m=roof_slate, front="n", seed=13)
+
+    # 5. East: Shxeesh Manor Estate (128, 0) — Cream Stucco Villa + Terracotta Shingle Roofs + Wood Deck + Pool
+    B.box((128, 0, 0.05), (98.0, 84.0, 0.10), patio_wood)
+    B.box((128, -8, 0.07), (78.0, 48.0, 0.10), cob_m)
+    _realistic_building(B, mats, 128, 34, 68.0, 22.0, floors=3, wall_m=plaster_cream, roof_m=roof_terra, front="s", seed=21)
+    _realistic_building(B, mats, 166, -2, 22.0, 64.0, floors=3, wall_m=plaster_cream, roof_m=roof_terra, front="w", seed=22)
+    B.box((112, -26, 0.10), (24.5, 12.5, 0.12), limestone)
+    B.box((112, -26, 0.15), (21.5, 9.5, 0.08), water_m)
+
+    # 6. South: Downtown & Cafe Strip (0, -132) — 4-Floor Brick Brownstones w/ Burgundy & Navy Awnings (raised cobblestone plaza z_top=0.13)
+    B.box((0, -132, 0.065), (120.0, 84.0, 0.13), cob_m)
+    _realistic_building(B, mats, 0, -162, 86.0, 24.0, floors=4, wall_m=brick_red, roof_m=roof_slate, front="n", awning_col="red", seed=31)
+    _realistic_building(B, mats, -58, -128, 22.0, 58.0, floors=3, wall_m=plaster_warm, roof_m=roof_terra, front="e", awning_col="navy", seed=32)
+    _realistic_building(B, mats, 58, -128, 22.0, 58.0, floors=3, wall_m=brick_dark, roof_m=roof_slate, front="w", awning_col="green", seed=33)
+
+    # 7. NW: Blossom Park (-126, 126) — Dirt Soil Planters, Pond Curb & Timber Bridge
+    B.box((-126, 126, 0.04), (92.0, 92.0, 0.08), grass_m)
+    B.cone((-126, 126, 0.06), 30.0, 30.0, 0.12, cob_m, sides=40)       # top=0.18
+    B.cone((-126, 126, 0.16), 19.2, 18.8, 0.20, granite, sides=36)    # rim top=0.36
+    B.cone((-126, 126, 0.18), 17.5, 17.5, 0.22, water_m, sides=36)    # water top=0.40 cleanly visible!
+    B.box((-126, 108, 0.42), (8.0, 22.0, 0.18), patio_wood)           # oak bridge spanning pond cleanly above water
+    B.box((-129.8, 108, 1.05), (0.35, 22.0, 1.15), mahogany)
+    B.box((-122.2, 108, 1.05), (0.35, 22.0, 1.15), mahogany)
+    B.box((-98, 126, 0.08), (12.0, 74.0, 0.10), patio_wood)
+    for hx, hy in ((-162, 86), (-90, 86), (-162, 162), (-90, 162)):
+        B.box((hx, hy, 0.22), (19.0, 2.8, 0.44), dirt_m)
+        B.box((hx, hy, 0.85), (18.0, 2.2, 1.4), hedge_m)
+
+    # 8. NE: Skyline Heights Residential Block (126, 126)
+    B.box((126, 126, 0.05), (94.0, 94.0, 0.10), cob_m)
+    _realistic_building(B, mats, 126, 158, 66.0, 22.0, floors=4, wall_m=brick_dark, roof_m=roof_slate, front="s", seed=41)
+    _realistic_building(B, mats, 162, 122, 22.0, 62.0, floors=4, wall_m=plaster_cream, roof_m=roof_terra, front="w", seed=42)
+    _realistic_building(B, mats, 96, 140, 22.0, 42.0, floors=3, wall_m=brick_red, roof_m=roof_terra, front="e", seed=43)
+    B.box((126, 114, 0.08), (38.0, 28.0, 0.10), grass_m)
+    B.box((126, 114, 0.11), (18.0, 10.0, 0.08), dirt_m)
+
+    # 9. SW: Academy Sports Quad (-126, -126) — Textured Tartan Track, Cobalt Court & Pavilion
+    B.box((-126, -126, 0.05), (92.0, 92.0, 0.10), track_m)
+    B.box((-126, -126, 0.08), (64.0, 46.0, 0.08), court_m)
+    B.box((-126, -126, 0.13), (62.0, 0.6, 0.02), white_m)
+    B.box((-126, -126, 0.13), (0.6, 44.0, 0.02), white_m)
+    B.cone((-126, -126, 0.13), 7.5, 7.5, 0.03, white_m, sides=24)
+
+    # 10. SE: Night Market & Tea Courtyard (126, -126) — Lit Shopfronts, Burgundy/Green Awnings & Wood Market Deck
+    B.box((126, -126, 0.05), (94.0, 94.0, 0.10), cob_m)
+    _realistic_building(B, mats, 162, -126, 22.0, 74.0, floors=3, wall_m=plaster_warm, roof_m=roof_terra, front="w", awning_col="red", seed=51)
+    _realistic_building(B, mats, 126, -162, 74.0, 22.0, floors=3, wall_m=brick_red, roof_m=roof_slate, front="n", awning_col="green", seed=52)
+    B.box((116, -112, 0.16), (34.0, 28.0, 0.18), patio_wood)
+
+    # 11. Expansion Districts (Midnight Plaza W, Citadel Bastion E, Crown Arena N): FULL Realistic Architecture + Hero Landmarks!
+    for idx_ed, ed in enumerate(extra_districts or []):
+        cx, cy = ed["center"]
+        did = ed.get("id", "")
+        rx, ry = ed.get("road_to", [0, 0])
+        mx, my = 0.5 * (cx + rx), 0.5 * (cy + ry)
+        rw, rd = max(16.0, abs(cx - rx) + 16.0), max(16.0, abs(cy - ry) + 16.0)
+        B.box((mx, my, 0.04), (rw + 6.0, rd + 6.0, 0.08), cement_m)
+        B.box((mx, my, 0.055), (rw, rd, 0.09), road_m)
+        B.box((cx, cy, 0.05), (92.0, 88.0, 0.10), cement_m)
+        B.box((cx, cy, 0.07), (76.0, 72.0, 0.10), cob_m)
+
+        if did == "crown_arena":
+            _realistic_building(B, mats, cx - 32, cy - 6, 18.0, 52.0, floors=3, wall_m=brick_red, roof_m=roof_slate, front="e", awning_col="red", seed=61)
+            _realistic_building(B, mats, cx + 32, cy - 6, 18.0, 52.0, floors=3, wall_m=brick_red, roof_m=roof_slate, front="w", awning_col="red", seed=62)
+            _realistic_building(B, mats, cx, cy + 28, 66.0, 20.0, floors=3, wall_m=brick_dark, roof_m=roof_slate, front="s", seed=63)
+        elif did == "midnight_plaza":
+            _realistic_building(B, mats, cx, cy + 28, 66.0, 20.0, floors=3, wall_m=granite, roof_m=roof_slate, front="s", seed=71)
+            _realistic_building(B, mats, cx - 32, cy - 6, 18.0, 52.0, floors=3, wall_m=plaster_cream, roof_m=roof_slate, front="e", awning_col="navy", seed=72)
+            _realistic_building(B, mats, cx + 32, cy - 6, 18.0, 52.0, floors=3, wall_m=plaster_cream, roof_m=roof_slate, front="w", awning_col="navy", seed=73)
+        else:
+            wm_ = granite if did == "citadel_bastion" else brick_dark
+            rm_ = roof_slate if idx_ed % 2 == 0 else roof_terra
+            _realistic_building(B, mats, cx, cy + 28, 66.0, 20.0, floors=3, wall_m=wm_, roof_m=rm_, front="s", seed=81 + idx_ed)
+            _realistic_building(B, mats, cx - 32, cy - 6, 18.0, 52.0, floors=3, wall_m=plaster_warm, roof_m=roof_terra, front="e", seed=82 + idx_ed)
+            _realistic_building(B, mats, cx + 32, cy - 6, 18.0, 52.0, floors=3, wall_m=plaster_warm, roof_m=roof_terra, front="w", seed=83 + idx_ed)
+
+    # Soil tree basins across avenues & parklands
+    sakura_spots = [
+        (-36, 36), (36, 36), (-36, -36), (36, -36),
+        (-52, 54), (52, 54), (-52, -54), (52, -54),
+        (-100, 96), (-150, 98), (-154, 148), (-102, 154), (-144, 126),
+        (96, 100), (144, 100), (-92, -92), (-158, -92), (-158, -158), (-92, -158),
+        (92, -94), (92, -154),
+    ]
+    for tx, ty in sakura_spots:
+        _tree_well(tx, ty, 2.7)
+
+    B.build()
+
+    # Hero Landmarks for Crown Arena, Midnight Plaza, Citadel Bastion
+    ed_ids = {d.get("id") for d in (extra_districts or [])}
+    if ed_ids & {"crown_arena", "midnight_plaza", "citadel_bastion"}:
+        L = S.Batch("wl_landmarks")
+        snow_l = S.mat("wl_snow", "#eef2ff", 0.65)
+        red_l = mats["awn_red"]
+        if "crown_arena" in ed_ids:
+            L.box((0.0, 235.0, 0.22), (24.0, 22.0, 0.28), white_m)
+            for px in (-11.5, 11.5):
+                for py in (224.0, 246.0):
+                    L.cone((px, py, 2.8), 0.42, 0.36, 5.4, gold_m, sides=12)
+            for rz in (1.8, 3.0, 4.2):
+                L.box((0.0, 224.0, rz), (23.0, 0.22, 0.22), red_l)
+                L.box((0.0, 246.0, rz), (23.0, 0.22, 0.22), red_l)
+                L.box((-11.5, 235.0, rz), (0.22, 22.0, 0.22), red_l)
+                L.box((11.5, 235.0, rz), (0.22, 22.0, 0.22), red_l)
+        if "midnight_plaza" in ed_ids:
+            L.box((-225.0, 0.0, 12.0), (13.0, 10.0, 24.0), granite)
+            L.box((-225.0, 0.0, 24.2), (14.2, 11.2, 0.75), limestone)
+            L.cone((-225.0, 0.0, 24.6), 6.2, 0.3, 14.0, roof_slate, sides=8)
+            L.cone((-225.0, -5.2, 16.5), 3.6, 3.6, 0.35, gold_m, sides=24)
+            L.cone((-225.0, -5.45, 16.5), 3.0, 3.0, 0.15, S.emit_mat("wl_dial", "#fef3c7", 1.25 if glow else 0.4), sides=24)
+        if "citadel_bastion" in ed_ids:
+            for sx, sy, sr, sh in ((225.0, 18.0, 12.0, 28.0), (246.0, 6.0, 14.0, 34.0), (206.0, 12.0, 10.0, 22.0)):
+                L.cone((sx, sy, 0.0), sr, sr * 0.30, sh * 0.72, granite, sides=7)
+                L.cone((sx, sy, sh * 0.72), sr * 0.30, 0.0, sh * 0.28, snow_l, sides=7)
+        L.build()
+        if "citadel_bastion" in ed_ids:
+            import proplib as _proplib
+            bs_sh = _proplib.build("knight_shield")
+            bs_sh.location = (225.0, -6.0, 0.16)
+            bs_sh.scale = (1.6, 1.6, 1.6)
+
+    def _put(aid, x, y, yaw=0.0, s=1.0):
+        try:
+            place_aaa(aid, loc=(x, y, 0.10), yaw=yaw, scale=s, shadows=True)
+        except Exception:
+            pass
+
+    # Flush Poly Haven CC0 architectural portals, gates, cafes, fire escapes & furniture (no overlapping flat shells)
+    _put("modular_fort_01", 0, 160, yaw=180.0, s=0.58)
+    _put("large_castle_door", 0, 108, yaw=0.0, s=1.35)
+    _put("large_iron_gate", -18, 105, yaw=10.0, s=1.2)
+    _put("large_iron_gate", 18, 105, yaw=-10.0, s=1.2)
+    _put("stone_fire_pit", 0, 92, yaw=0.0, s=1.3)
+    _put("large_iron_gate", -88, 0, yaw=90.0, s=1.25)
+    _put("modular_chainlink_fence", -88, -24, yaw=90.0, s=0.8)
+    _put("WoodenTable_02", -124, -8, yaw=0.0, s=1.4)
+    _put("WoodenTable_02", -114, 6, yaw=0.0, s=1.4)
+    _put("planter_box_01", 112, 12, yaw=0.0, s=1.3)
+    _put("planter_box_01", 122, 12, yaw=0.0, s=1.3)
+    _put("modular_fire_escape", -18, -149, yaw=180.0, s=0.7)
+    _put("CoffeeCart_01", -16, -104, yaw=20.0, s=1.3)
+    _put("WoodenTable_02", 14, -104, yaw=0.0, s=1.5)
+    _put("WoodenTable_02", 26, -104, yaw=0.0, s=1.5)
+    _put("fire_hydrant", 28, -82, yaw=0.0, s=1.25)
+    _put("planter_box_01", 118, 92, yaw=0.0, s=1.25)
+    _put("planter_box_01", 134, 92, yaw=0.0, s=1.25)
+    _put("CoffeeCart_01", 104, -106, yaw=35.0, s=1.3)
+    _put("stone_fire_pit", 118, -114, yaw=0.0, s=1.3)
+    _put("WoodenTable_02", 128, -102, yaw=0.0, s=1.5)
+    _put("WoodenTable_02", 128, -124, yaw=0.0, s=1.5)
+
+    for ed in (extra_districts or []):
+        cx, cy = ed["center"]
+        for dx, dy, aid, s_ in ((-22, 18, "large_iron_gate", 1.1), (22, 18, "large_iron_gate", 1.1),
+                                (0, 22, "large_castle_door", 1.2), (-24, -22, "fir_tree_01", 1.3),
+                                (24, -22, "fir_tree_01", 1.3), (0, -28, "stone_fire_pit", 1.25)):
+            _put(aid, cx + dx, cy + dy, yaw=0.0, s=s_)
+
+    # Ornate Cast-Iron Streetlamps along ALL main avenues & squares + warm pools of light
+    for k_i, (p_x, p_y, yaw) in enumerate((
+        (-36, 11.2, 180), (-110, 11.2, 180), (36, 11.2, 180), (110, 11.2, 180),
+        (-36, -11.2, 0), (-110, -11.2, 0), (36, -11.2, 0), (110, -11.2, 0),
+        (-11.2, 42, -90), (-11.2, 98, -90), (11.2, 42, 90), (11.2, 98, 90),
+        (-11.2, -42, -90), (-11.2, -98, -90), (11.2, -42, 90), (11.2, -98, 90),
+    )):
+        if include_lamps_lights and (k_i % 2 == 0):
+            street_lamp((p_x, p_y, 0.10), yaw=yaw, glow=glow, energy=185.0, scale=1.15)
+        else:
+            _put("street_lamp_01", p_x, p_y, yaw=yaw, s=1.15)
+    for sx, sy in ((-92, 108), (-148, 148), (104, 100), (102, -98)):
+        _put("street_lamp_02", sx, sy, yaw=45.0, s=1.15)
+    _put("Lantern_01", -126, 104, yaw=0.0, s=1.8)
+
+    # Organic Sakura Blossom Trees, Evergreen Conifers, Island Palms/Oaks & Ferns
+    T = S.Batch("wl_trees")
+    for tx, ty in sakura_spots:
+        S.organic_tree(T, tx, ty, rng.uniform(1.35, 1.85), "sakura", rng)
+    S.lantern_string(T, (-24.0, -102.0, 9.8), (24.0, -102.0, 9.8), count=11, sag=1.0)
+    S.lantern_string(T, (104.0, -106.0, 9.8), (138.0, -124.0, 9.8), count=9, sag=0.9)
+    T.build()
+
+    for fx, fy, fs in (
+        (-46, 98, 1.3), (46, 98, 1.3), (-54, 144, 1.35), (54, 144, 1.35),
+        (-166, 124, 1.35), (-130, 166, 1.4), (-104, 136, 1.25),
+        (-168, -124, 1.35), (-126, -168, 1.35), (44, -156, 1.3), (-44, -156, 1.3),
+        (166, 56, 1.3), (-166, 56, 1.3), (166, -56, 1.3), (-166, -56, 1.3),
+    ):
+        _put("fir_tree_01", fx, fy, yaw=fx * 3.1, s=fs)
+    for ix, iy in ((-28, 22), (28, 22), (-28, -22), (28, -22), (-122, -48), (122, -48), (108, 122), (-118, 138)):
+        _put("island_tree_01", ix, iy, yaw=(ix + iy) * 2.0, s=1.2)
+    for fnx, fny in ((-112, 114), (-140, 114), (-112, 138), (-140, 138), (94, 116), (94, -112), (-94, 24), (94, 24)):
+        _put("fern_02", fnx, fny, yaw=fnx * 1.5, s=1.25)
+    for gx, gy in (
+        (-265, -210), (-210, -255), (-145, -255), (-65, -245), (65, -245), (145, -255), (210, -255), (265, -210),
+        (-265, 210), (-210, 255), (-145, 255), (-65, 245), (65, 245), (145, 255), (210, 255), (265, 210),
+        (-270, -65), (-270, 65), (270, -65), (270, 65),
+    ):
+        _put("fir_tree_01", gx, gy, yaw=gx * 2.3, s=1.55)
+        _put("island_tree_01", gx + 14, gy - 12, yaw=gy * 1.7, s=1.35)

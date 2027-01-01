@@ -462,9 +462,9 @@ def _noise_mat(name, c1, c2, scale=40.0, rough=0.85, speck=None, speck_scale=260
 TEX = os.path.join(ROOT, "assets", "textures")
 
 
-def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rough=0.85, normal=0.6):
-    """Image-textured ground (assets/textures/<kind>_col.jpg + _nrm.jpg, CC0), tiled every `tile` studs in object
-    space (planes/batches sit at the origin, so this is world space), optionally tinted toward a Roblox colour."""
+def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rough=0.85, normal=0.6, box_proj=True):
+    """Image-textured material (assets/textures/<kind>_col.jpg + _nrm.jpg, CC0), tiled every `tile` studs in world/object
+    space using triplanar BOX projection so vertical walls and sloped roofs never stretch into stripes."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -480,6 +480,9 @@ def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rou
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     col = nt.nodes.new("ShaderNodeTexImage")
     col.image = bpy.data.images.load(os.path.join(TEX, kind + "_col.jpg"), check_existing=True)
+    if box_proj:
+        col.projection = "BOX"
+        col.projection_blend = 0.16
     nt.links.new(mp.outputs["Vector"], col.inputs["Vector"])
     out = col.outputs["Color"]
     if tint_mix > 0:
@@ -501,6 +504,9 @@ def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rou
         nm = nt.nodes.new("ShaderNodeTexImage")
         nm.image = bpy.data.images.load(np_, check_existing=True)
         nm.image.colorspace_settings.name = "Non-Color"
+        if box_proj:
+            nm.projection = "BOX"
+            nm.projection_blend = 0.16
         nt.links.new(mp.outputs["Vector"], nm.inputs["Vector"])
         nmap = nt.nodes.new("ShaderNodeNormalMap")
         nmap.inputs["Strength"].default_value = normal
@@ -510,8 +516,8 @@ def tex_mat(name, kind, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0, rou
 
 
 def pbr_mat(name, prefix, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0,
-            rough_mult=1.0, normal=0.65, spec=0.38, coat=0.0, metallic=0.0):
-    """Full CC0 PBR material (assets/textures/<prefix>_col.jpg + _nrm.jpg + _rgh.jpg)."""
+            rough_mult=1.0, normal=0.65, spec=0.38, coat=0.0, metallic=0.0, box_proj=True):
+    """Full CC0 PBR material (assets/textures/<prefix>_col.jpg + _nrm.jpg + _rgh.jpg) with triplanar BOX support."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -527,6 +533,9 @@ def pbr_mat(name, prefix, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0,
     if os.path.exists(col_p):
         col = nt.nodes.new("ShaderNodeTexImage")
         col.image = bpy.data.images.load(col_p, check_existing=True)
+        if box_proj:
+            col.projection = "BOX"
+            col.projection_blend = 0.16
         nt.links.new(mp.outputs["Vector"], col.inputs["Vector"])
         out = col.outputs["Color"]
         if tint_mix > 0:
@@ -553,6 +562,9 @@ def pbr_mat(name, prefix, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0,
             rg.image.colorspace_settings.name = "Non-Color"
         except Exception:
             pass
+        if box_proj:
+            rg.projection = "BOX"
+            rg.projection_blend = 0.16
         nt.links.new(mp.outputs["Vector"], rg.inputs["Vector"])
         if abs(rough_mult - 1.0) > 1e-3:
             mul = nt.nodes.new("ShaderNodeMath")
@@ -573,6 +585,9 @@ def pbr_mat(name, prefix, tile=10.0, tint="#ffffff", tint_mix=0.0, bright=1.0,
             nm.image.colorspace_settings.name = "Non-Color"
         except Exception:
             pass
+        if box_proj:
+            nm.projection = "BOX"
+            nm.projection_blend = 0.16
         nt.links.new(mp.outputs["Vector"], nm.inputs["Vector"])
         nmap = nt.nodes.new("ShaderNodeNormalMap")
         nmap.inputs["Strength"].default_value = normal
@@ -717,6 +732,12 @@ def leaf_card_mat(name, tex_name, emit_tint=0.06):
 
 def grass_mat(name="grass"):
     return tex_mat(name, "grass", tile=9.0, tint="#6dc234", tint_mix=0.52, bright=1.22, rough=0.92, normal=0.8)
+
+
+def dirt_mat(name="dirt", tint="#4b301f"):
+    """Layered organic garden soil & mulch PBR material for tree wells, borders, and landscaped beds."""
+    return pbr_mat(name, "concrete", tile=5.5, tint=tint, tint_mix=0.82, bright=0.62,
+                   rough_mult=1.20, normal=0.95, spec=0.18)
 
 
 def concrete_mat(name="concrete", tint="#c9c5cf"):
