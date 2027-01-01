@@ -737,9 +737,9 @@ def build_beat(plan, i):
             reactions.append((t, a))
         elif verb == "stand":
             SI.stand_up(a, t, face=d.get("face"))
-        elif verb in ("lie", "sleep"):              # {"x", "y", "z" (bed top 2.5), "yaw"} or {"on": "bed"}
+        elif verb in ("lie", "sleep"):              # {"x", "y", "z" (bed top 1.65), "yaw"} or {"on": "bed"}
             if d.get("on") == "bed":
-                lx, ly, lz, lyaw = -8.6, -3.6, 2.6, 0.0
+                lx, ly, lz, lyaw = -7.4, -3.5, 1.65, -90.0
             else:
                 lx, ly = d.get("x", a.value("root.x", t)), d.get("y", a.value("root.y", t))
                 lz, lyaw = d.get("z", 0.0), d.get("yaw", 0.0)
@@ -1197,8 +1197,16 @@ def build_thumbnail(plan):
         if d.get("do") == "hold" and d.get("who") in actors:
             hold_item(actors[d["who"]], d.get("item", "burnt_noodles"), 0.0, 1.0)
         elif d.get("do") == "sit" and d.get("who") in actors:
-            st_ = dict(h=float(d.get("h", 0.0)), box=False)
+            on = d.get("on", "floor")
+            st_ = dict(h=float(d.get("h", 0.0)), box=False) if on == "floor" else propinfo.seat(set_name, on, S.props)
+            st_["box"] = False
             SI.sit(actors[d["who"]], 0.0, seat=st_, scene=S, face=d.get("face"))
+        elif d.get("do") in ("lie", "sleep") and d.get("who") in actors:
+            lx, ly, lz, lyaw = (-7.4, -3.5, 1.65, -90.0) if d.get("on") == "bed" else (
+                d.get("x", actors[d["who"]].value("root.x", 0.0)),
+                d.get("y", actors[d["who"]].value("root.y", 0.0)),
+                d.get("z", 0.0), d.get("yaw", 0.0))
+            U.lie(actors[d["who"]], -0.45, lx, ly, lz, lyaw, dur=0.05, face=d.get("face"))
     for pr in th.get("props", []):
         if pr.get("prop"):
             px, py, pz = (list(pr["pos"]) + [0.0])[:3]

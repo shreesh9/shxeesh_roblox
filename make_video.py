@@ -254,9 +254,17 @@ def _next_short_number(dst_dir):
     return max_num + 1
 
 
+def _roblox_export_dir():
+    sys.path.insert(0, ROOT)
+    import settings
+    story_cfg = settings.load().get("story") or {}
+    sub = str(story_cfg.get("export_subdir") or "Roblox animations").strip()
+    return os.path.join(ROOT, "ALL SHORTS", sub) if sub else os.path.join(ROOT, "ALL SHORTS")
+
+
 def _clean_exported_clips():
     """Remove any leftover bounce/clips/<name> folder whose verified MP4 already exists in ALL SHORTS."""
-    dst_dir = os.path.join(ROOT, "ALL SHORTS")
+    dst_dir = _roblox_export_dir()
     if not os.path.isdir(CLIPS) or not os.path.isdir(dst_dir):
         return
     for item in sorted(os.listdir(CLIPS)):
@@ -317,7 +325,7 @@ def _export_final(name, cleanup=True):
     do_clean = cleanup and auto_clean
     src = os.path.join(clip_dir(name), "out.mp4")
     if os.path.exists(src):
-        dst_dir = os.path.join(ROOT, "ALL SHORTS")
+        dst_dir = _roblox_export_dir()
         os.makedirs(dst_dir, exist_ok=True)
         slug = _slug_name(name)
         existing = _find_exported_mp4(dst_dir, name)
@@ -366,7 +374,7 @@ def _record_step_timing(name, step, elapsed_sec, extra=None):
     rec = {"step": step, "elapsed_sec": round(elapsed_sec, 2)}
     if extra:
         rec.update(extra)
-    all_dir = os.path.join(ROOT, "ALL SHORTS")
+    all_dir = _roblox_export_dir()
     os.makedirs(all_dir, exist_ok=True)
     log_path = os.path.join(all_dir, ".build_timings.json")
     try:

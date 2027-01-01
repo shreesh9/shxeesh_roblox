@@ -183,32 +183,36 @@ def _infer_beat_delivery(b, look_name="day", role="narrator"):
         pitch_d -= 0.10
         speed_m *= 0.99
 
-    # Dynamic line intensity matched to character & scene drama
+    # Dynamic line intensity matched to character & scene drama (clamped cleanly so locked voices never distort/slur)
     if tone in ("aura_drop", "cold", "deadpan") or (role == "hero" and any(k in face for k in ("mog_", "cold", "bored", "calm"))):
-        pitch_d -= 0.95 if role != "narrator" else 0.45
-        speed_m *= 0.88 if role != "narrator" else 0.95
-        edge_hz = -12 if role != "narrator" else -4
-    elif tone in ("scream", "rage", "yell", "angry") or (has_caps and "!" in raw_txt) or ("!" in txt and any(w in txt for w in ("bitch", "zero", "shut", "hell", "damn", "now", "run"))):
-        # Aggressive shout: brighter raised vocal pitch + fast punch + edge strain (never muddy/low-energy)
-        pitch_d += 1.65 if role != "narrator" else 0.55
-        speed_m *= 1.12 if role != "narrator" else 1.08
-        edge_hz = 16
+        pitch_d -= 0.55 if role != "narrator" else 0.35
+        speed_m *= 0.94 if role != "narrator" else 0.96
+        edge_hz = -8 if role != "narrator" else -4
+    elif tone in ("scream", "rage", "yell", "angry") or (has_caps and "!" in raw_txt):
+        # Energetic exclamation without stacking harsh double pitch-shift on EricNeural or Mia
+        pitch_d += 0.65 if role != "narrator" else 0.40
+        speed_m *= 1.07 if role != "narrator" else 1.06
+        edge_hz = 10
     elif tone in ("cocky", "smug", "flex") or any(k in face for k in ("cocky", "devious", "triumph", "fang")):
-        pitch_d += 0.45 if role != "narrator" else 0.20
-        speed_m *= 1.05
-        edge_hz = 5
-    elif tone in ("scared", "panic", "worried", "urgent") or any(k in face for k in ("scared", "shocked", "wtf", "worried", "nervous")):
-        pitch_d += 0.70 if role != "narrator" else 0.35
-        speed_m *= 1.10 if role != "narrator" else 1.07
-        edge_hz = 8
-    elif tone in ("hype", "action"):
-        pitch_d += 0.30
-        speed_m *= 1.08
+        pitch_d += 0.30 if role != "narrator" else 0.15
+        speed_m *= 1.03
         edge_hz = 4
+    elif tone in ("scared", "panic", "worried", "urgent") or any(k in face for k in ("scared", "shocked", "wtf", "worried", "nervous")):
+        pitch_d += 0.45 if role != "narrator" else 0.25
+        speed_m *= 1.06 if role != "narrator" else 1.05
+        edge_hz = 6
+    elif tone in ("hype", "action"):
+        pitch_d += 0.25
+        speed_m *= 1.05
+        edge_hz = 3
     elif tone in ("seductive", "tease", "whisper", "tension", "intimate") or any(k in face for k in ("flirty", "shy_uwu", "stare_blush")):
-        pitch_d -= 0.45
-        speed_m *= 0.92
-        edge_hz = -6
+        # Female base is already locked at 0.90x / -1.0st seductive: keep speed >= 0.96x so words stay silky, never dragged
+        pitch_d -= 0.25 if role == "female" else 0.30
+        speed_m *= 0.97 if role == "female" else 0.94
+        edge_hz = -5
+    if role == "female":
+        speed_m = max(0.96, min(1.06, speed_m))
+        pitch_d = max(-0.35, min(0.55, pitch_d))
     return round(pitch_d, 2), round(speed_m, 3), int(edge_hz)
 
 
@@ -230,7 +234,7 @@ def _edge_synth_one(text, voice_name, base_speed, out_wav, pitch_st=0.0, chest_e
         r = 2.0 ** (float(pitch_st) / 12.0)
         chain.append(f"asetrate={int(round(sr * r))},aresample={sr},atempo={1.0 / r:.5f}")
     if aggro:
-        chain.append("highpass=f=90,equalizer=f=2100:t=q:w=1.1:g=4.2,equalizer=f=4200:t=q:w=1.3:g=2.4,acompressor=threshold=-22dB:ratio=4.5:attack=3:release=50")
+        chain.append("highpass=f=85,equalizer=f=1900:t=q:w=1.2:g=2.0,equalizer=f=3800:t=q:w=1.4:g=1.2,acompressor=threshold=-21dB:ratio=3.0:attack=4:release=55")
     elif chest_eq:
         chain.append("highpass=f=75,equalizer=f=155:t=q:w=1.2:g=2.4,equalizer=f=3400:t=q:w=1.4:g=1.6,acompressor=threshold=-20dB:ratio=2.8:attack=5:release=60")
     af = ",".join(chain) if chain else "anull"

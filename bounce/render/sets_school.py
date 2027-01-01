@@ -216,27 +216,23 @@ def school_hall(rng, lk):
         for g0, g1, kind in gaps + [(HX - 2.0, HX, "end")]:
             if g0 - x > 2.0:
                 _lockers(B, x, g0 - 0.3, y, f, lb, ld, dark, metal)
-                posters(B, rng, x, g0, y, 7.9, 11.4, f, pcols)
             mid = (g0 + g1) / 2
             if kind == "door":
                 _door(B, mid, y, f, wood, trim, glass, plate)
             elif kind == "board":
                 B.box((mid, y + f * 0.1, 5.2), (g1 - g0 - 0.6, 0.2, 4.4), trim)
                 B.box((mid, y + f * 0.2, 5.2), (g1 - g0 - 1.0, 0.12, 4.0), cork)
-                for k in range(9):
-                    B.box((mid + rng.uniform(-2.4, 2.4), y + f * 0.3, 5.2 + rng.uniform(-1.4, 1.4)),
-                          (rng.uniform(0.7, 1.2), 0.04, rng.uniform(0.8, 1.3)), rng.choice(paper))
-                posters(B, rng, g0, g1, y, 8.2, 11.4, f, pcols, every=(4, 5))
+                for k in range(7):
+                    B.box((mid + rng.uniform(-2.2, 2.2), y + f * 0.3, 5.2 + rng.uniform(-1.3, 1.3)),
+                          (rng.uniform(0.7, 1.1), 0.04, rng.uniform(0.8, 1.2)), rng.choice(paper))
             elif kind == "fountain":
                 B.box((mid, y + f * 0.7, 3.0), (2.6, 1.4, 0.8), metal)
                 B.box((mid, y + f * 0.4, 1.4), (1.2, 0.8, 2.6), metal)
-                posters(B, rng, g0, g1, y, 6.5, 11.0, f, pcols, every=(4, 5))
             elif kind == "trophy":
                 B.box((mid, y + f * 0.9, 1.6), (g1 - g0, 1.8, 3.2), wood)
                 B.box((mid, y + f * 0.9, 6.0), (g1 - g0, 1.8, 0.25), wood)
                 B.box((mid, y + f * 0.9, 8.6), (g1 - g0, 1.8, 0.3), wood)
                 B.box((mid, y + f * 0.9, 4.5), (g1 - g0 - 0.2, 1.6, 0.15), metal)
-                posters(B, rng, g0, g1, y, 9.2, 11.6, f, pcols, every=(4, 5))
             x = g1 + 0.3
         objs = B.build()
         # mounted models / lights per wall
@@ -301,6 +297,8 @@ def school_hall(rng, lk):
         for sgn in (-1, 1):
             area_light((sgn * (HX - 2.0), 0.0, 6.0), (2 * WY, HH), 600.0, "#7f97ff", shadow=False,
                        rot=(0, sgn * math.radians(90), 0))
+    import aaa_world as _aaa
+    _aaa.upgrade_school_hall_aaa(HX, WY, HH, night, lights)
 
 
 # ------------------------------------------------------------------ cafeteria
@@ -439,13 +437,13 @@ def bedroom(rng, lk):
         fr.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)
         out += fr.build()
         wb = Batch("window")
-        win_col, win_emit = ("#46589e", 0.72) if is_night else ("#ffd6a4", 0.85)
+        win_col, win_emit = ("#25345c", 0.52) if is_night else ("#ffe2bc", 0.72)
         wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", win_col, win_emit))
         wb.box((7.0, -Y + 0.35, 5.6), (5.4, 0.2, 0.25), trim)
         wb.box((7.0, -Y + 0.35, 5.6), (0.25, 0.2, 4.8), trim)
         wb.box((7.0, -Y + 0.35, 4.4), (5.2, 0.18, 0.20), trim)
         wb.box((7.0, -Y + 0.35, 6.8), (5.2, 0.18, 0.20), trim)
-        curtain_m = mat("curtain", "#853848", 0.88)
+        curtain_m = mat("curtain", "#6e2a3b", 0.80)
         wb.box((4.1, -Y + 0.5, 5.4), (1.1, 0.4, 6.0), curtain_m)
         wb.box((9.9, -Y + 0.5, 5.4), (1.1, 0.4, 6.0), curtain_m)
         wb.box((7.0, -Y + 0.55, 8.2), (6.6, 0.35, 0.45), curtain_m)
@@ -455,27 +453,14 @@ def bedroom(rng, lk):
             fx = -10.8 + fk * 2.15
             fz = 7.2 - 0.55 * abs(math.sin(fk * 0.7))
             wb.cone((fx, -Y + 0.6, fz), 0.16, 0.16, 0.16, fairy_m, sides=10)
-        # Framed wall prints with warm wood borders instead of bare flat squares
-        for pk, px in enumerate((-9.2, -5.0)):
-            wb.box((px, -Y + 0.15, 6.2), (2.5, 0.18, 3.1), wood)
-            wb.box((px, -Y + 0.24, 6.2), (2.1, 0.10, 2.7), trim)
-            wb.box((px, -Y + 0.29, 6.2), (1.6, 0.08, 2.1), pcols[pk % len(pcols)])
         out += wb.build()
         return out
 
-    def left():                                  # x = -X: wall art (AAA GothicBed + Nightstand placed via aaa_world)
-        bb = Batch("bed_art")
-        for k in range(3):
-            bb.box((-X + 0.12, 3.0 + k * 2.6, 7.0), (0.14, 2.2, 2.8), mat("art_fr", "#6b4226", 0.45))
-            bb.box((-X + 0.20, 3.0 + k * 2.6, 7.0), (0.08, 1.8, 2.4), pcols[(k + 2) % len(pcols)])
-        return bb.build()
+    def left():                                  # x = -X: AAA GothicBed, Nightstand, fancy_picture_frame_01 via aaa_world
+        return []
 
-    def right():                                 # x = +X: wall art (AAA desk/laptop/chair/cabinet placed via aaa_world)
-        db = Batch("desk_art")
-        for k in range(3):
-            db.box((X - 0.12, -1.0 + k * 3.0, 7.0), (0.14, 2.4, 3.0), mat("art_fr2", "#6b4226", 0.45))
-            db.box((X - 0.20, -1.0 + k * 3.0, 7.0), (0.08, 2.0, 2.6), pcols[k % len(pcols)])
-        return db.build()
+    def right():                                 # x = +X: AAA desk/laptop/chair/cabinet/frame via aaa_world
+        return []
 
     wall("room_back", (0, -Y - 0.25), (2 * X, 0.5), (0, -Y, 0), (0, 1, 0), back)
     def front():                                 # y = +Y: paneled oak door + glowing crack

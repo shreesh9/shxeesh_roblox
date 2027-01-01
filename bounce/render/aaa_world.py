@@ -40,8 +40,8 @@ def street_lamp(loc, yaw=0.0, glow=True, energy=140.0, scale=1.0):
 
 def upgrade_bedroom_aaa(X, Y, is_night, lights):
     """Place luxury PBR furniture inside bedroom (replacing chunky procedural slabs)."""
-    # Left wall hero bed + nightstand + glowing bedside lantern
-    place_aaa("GothicBed_01", (-X + 4.4, -3.5, 0.0), yaw=90.0, scale=1.05, occludable=True)
+    # Left wall hero bed (never occludable so sleepers never float in mid-air!) + nightstand + glowing bedside lantern
+    place_aaa("GothicBed_01", (-X + 4.4, -3.5, 0.0), yaw=90.0, scale=1.05, occludable=False)
     place_aaa("ClassicNightstand_01", (-X + 2.1, -8.8, 0.0), yaw=90.0, scale=1.15, occludable=True)
     place_aaa("Lantern_01", (-X + 2.1, -8.8, 2.88), yaw=20.0, scale=1.1)
     S.point((-X + 2.1, -8.8, 3.6), "#ffc978", energy=150.0 if is_night else 90.0, radius=0.45)
@@ -54,12 +54,50 @@ def upgrade_bedroom_aaa(X, Y, is_night, lights):
     place_aaa("GothicCabinet_01", (X - 2.2, -6.4, 0.0), yaw=-90.0, scale=0.92, occludable=True)
     S.point((X - 2.8, 3.5, 4.9), "#ffd18a", energy=180.0 if is_night else 110.0, radius=0.45)
 
-    # Cozy console/couch + potted botanicals + framed art tucked along corners
-    place_aaa("Sofa_01", (-1.5, 8.6, 0.0), yaw=180.0, scale=1.0, occludable=True)
+    # Cozy couch + low coffee table + armchair + botanicals + real AAA framed wall paintings
+    place_aaa("Sofa_01", (-1.5, 8.6, 0.0), yaw=180.0, scale=1.0, occludable=False)
+    place_aaa("CoffeeTable_01", (-1.5, 5.1, 0.0), yaw=0.0, scale=0.95, occludable=True)
+    place_aaa("book_encyclopedia_set_01", (-1.9, 5.1, 1.52), yaw=14.0, scale=0.95)
+    place_aaa("modern_arm_chair_01", (-5.4, 5.8, 0.0), yaw=-135.0, scale=0.95, occludable=True)
     place_aaa("potted_plant_01", (-X + 2.0, 7.6, 0.0), yaw=25.0, scale=0.95)
     place_aaa("potted_plant_02", (X - 2.2, 7.8, 0.0), yaw=-35.0, scale=1.0)
     place_aaa("boombox", (-X + 2.2, 4.2, 0.0), yaw=65.0, scale=0.95)
     place_aaa("antique_ceramic_vase_01", (X - 2.2, -3.2, 0.0), yaw=0.0, scale=1.1)
+    # Framed oil/landscape paintings replacing flat colored squares on back, left, and right walls
+    place_aaa("fancy_picture_frame_01", (-6.8, -Y + 0.35, 6.2), yaw=0.0, scale=0.95)
+    place_aaa("fancy_picture_frame_01", (-X + 0.35, -3.5, 6.8), yaw=90.0, scale=1.05)
+    place_aaa("fancy_picture_frame_01", (X - 0.35, 2.2, 6.6), yaw=-90.0, scale=1.0)
+
+
+def upgrade_school_hall_aaa(HX, WY, HH, is_night, lights):
+    """Add rich CC0 PBR framed art, console tables, botanicals, study nook & lanterns to school_hall."""
+    glow_e = 120.0 if is_night else 65.0
+    # Ornate framed paintings at high gallery height & open wall bays (replaces blocky primary-colored posters)
+    for fx in (-34.0, -20.0, -4.0, 28.0, 42.0):
+        place_aaa("fancy_picture_frame_01", (fx, -WY + 0.35, 9.2), yaw=0.0, scale=1.10)
+    for fx in (-38.0, -16.0, 12.0, 42.0):
+        place_aaa("fancy_picture_frame_01", (fx, WY - 0.35, 9.2), yaw=180.0, scale=1.10)
+    # Lush indoor botanicals flanking doorway bays & corridor corners (safely outside |y| < 6.0 walk lane)
+    for px, py, yaw, sc in (
+        (-45.0, -WY + 1.4, 20.0, 1.0),
+        (-7.5, -WY + 1.4, -15.0, 1.05),
+        (17.5, -WY + 1.4, 10.0, 1.0),
+        (-23.5, WY - 1.4, -165.0, 1.0),
+        (10.5, WY - 1.4, 160.0, 1.05),
+        (29.5, WY - 1.4, -170.0, 1.0),
+    ):
+        place_aaa("potted_plant_01" if int(abs(px)) % 2 else "potted_plant_02", (px, py, 0.0), yaw=yaw, scale=sc, occludable=True)
+    for fx, fy in ((-15.5, -WY + 1.5), (26.5, -WY + 1.5), (-32.0, WY - 1.5), (38.0, WY - 1.5)):
+        place_aaa("fern_02", (fx, fy, 0.0), yaw=fx * 2.5, scale=0.80)
+    # Walnut hallway display console + books + ceramic vase opposite locker bay + corner study chair
+    place_aaa("ClassicConsole_01", (-20.0, WY - 1.4, 0.0), yaw=180.0, scale=1.05, occludable=True)
+    place_aaa("book_encyclopedia_set_01", (-21.0, WY - 1.4, 3.65), yaw=180.0, scale=0.95)
+    place_aaa("antique_ceramic_vase_01", (-18.8, WY - 1.4, 3.65), yaw=0.0, scale=0.95)
+    place_aaa("SchoolChair_01", (27.5, WY - 1.8, 0.0), yaw=180.0, scale=0.95, occludable=True)
+    # Warm suspended ceiling lanterns along center axis for specular highlights & soft bokeh
+    for cx in (-22.0, 0.0, 22.0):
+        place_aaa("chinese_chandelier", (cx, 0.0, HH - 2.3), yaw=0.0, scale=0.85, shadows=False)
+        S.point((cx, 0.0, HH - 2.9), "#ffdfa8", energy=glow_e, radius=0.75)
 
 
 def upgrade_dining_aaa(X, Y, is_night, lights):
