@@ -279,6 +279,35 @@ def _clean_exported_clips():
             _clean_clip_dir(item)
 
 
+def _clean_completed_references(dst_dir, story_cfg):
+    """Automatically delete R<N> reference files in ALL SHORTS/REFERENCE once shot <N> is verified in ALL SHORTS."""
+    if not bool(story_cfg.get("auto_cleanup_reference", True)):
+        return
+    ref_dir = os.path.join(dst_dir, "REFERENCE")
+    if not os.path.isdir(ref_dir):
+        return
+    completed_nums = set()
+    for fn in os.listdir(dst_dir):
+        m = re.match(r"^(\d+)[_\s]+.+$", fn)
+        if not m or fn == "REFERENCE":
+            continue
+        sub = os.path.join(dst_dir, fn)
+        cand = os.path.join(sub, f"{fn}.mp4") if os.path.isdir(sub) else sub
+        if os.path.isfile(cand) and cand.lower().endswith(".mp4"):
+            ok, _ = _verify_mp4(cand)
+            if ok:
+                completed_nums.add(int(m.group(1)))
+    for fn in sorted(os.listdir(ref_dir)):
+        rm = re.match(r"^R(\d+)\b", fn, re.I)
+        if rm and int(rm.group(1)) in completed_nums:
+            rp = os.path.join(ref_dir, fn)
+            try:
+                os.remove(rp)
+                print("cleaned completed reference ->", rp)
+            except OSError as exc:
+                print("reference cleanup skipped:", rp, exc)
+
+
 def _export_final(name, cleanup=True):
     import shutil
     sys.path.insert(0, ROOT)
@@ -329,6 +358,7 @@ def _export_final(name, cleanup=True):
         if do_clean:
             _clean_clip_dir(name)
             _clean_exported_clips()
+            _clean_completed_references(dst_dir, story_cfg)
 
 
 def _record_step_timing(name, step, elapsed_sec, extra=None):
