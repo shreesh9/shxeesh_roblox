@@ -158,6 +158,52 @@ def check_plan(plan):
     return out
 
 
+_SPOKEN_NAME_RE = re.compile(
+    r"\b(shxeesh|sheesh|harish|mia|max|zoe|leo|lily|mom|dad|grandma|noob)\b", re.I
+)
+_FIGHT_HINT_RE = re.compile(
+    r"\b(fight|punch|uppercut|ko|knockdown|ring|gloves|sword|duel|aura|mog|slam|hit|smash)\b", re.I
+)
+_ROMANCE_HINT_RE = re.compile(
+    r"\b(crush|love|date|prom|kiss|marry|girlfriend|boyfriend|heart|blush|shy|rose)\b", re.I
+)
+
+
+def check_script_style(plan):
+    """Enforce tight low-word-count scripts, minimal spoken names, SFX punch, fight mogging & couple tension."""
+    warns = []
+    beats = plan.get("beats") or []
+    full_text = " ".join(str(b.get("text") or "") for b in beats)
+    words = _words(full_text)
+    max_w, max_names = 88, 3
+    try:
+        root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        cfg = json.load(open(os.path.join(root, "settings.json"), encoding="utf8")).get("story") or {}
+        max_w = int(cfg.get("max_words", max_w))
+        max_names = int(cfg.get("max_spoken_character_names", max_names))
+    except Exception:
+        pass
+    if len(words) > max_w:
+        warns.append(f"SCRIPT WORDY ({len(words)} words > max {max_w}): trim chatter to match reference reel cadence")
+    names_used = _SPOKEN_NAME_RE.findall(full_text)
+    if len(names_used) > max_names:
+        warns.append(f"TOO MANY SPOKEN NAMES ({len(names_used)} > {max_names}: {names_used}): let faces/voices carry identity")
+    sfx_cnt = sum(len(b.get("sfx") or []) for b in beats)
+    all_faces = {
+        str(d.get("face") or "").lower()
+        for b in beats for d in (b.get("do") or []) if d.get("face")
+    }
+    if _FIGHT_HINT_RE.search(full_text):
+        if not any(f.startswith("mog_") for f in all_faces):
+            warns.append("FIGHT MOG MISSING: stage mog_* expressions (mog_aura_smirk/mog_cold_stare) in fight beats")
+        if sfx_cnt < 4:
+            warns.append(f"FIGHT SOUND LIGHT ({sfx_cnt} sfx): layer punchy impacts/booms/snaps on hits and aura reveals")
+    if _ROMANCE_HINT_RE.search(full_text):
+        if not any(f in {"flirty", "stare_blush", "shy_uwu", "shock_blush"} for f in all_faces):
+            warns.append("COUPLE TENSION LIGHT: use flirty/stare_blush/shy_uwu faces and breathing pauses instead of filler talk")
+    return warns
+
+
 if __name__ == "__main__":
     import sys
     p = json.load(open(sys.argv[1], encoding="utf8"))

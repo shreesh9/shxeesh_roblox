@@ -26,6 +26,10 @@ GOLDEN_RICH_RE = re.compile(
     r"\b(sunset|golden|rich|castle|king|crown|champion|win|trophy|million|karma|talent|fly|flying|hero|morning|coin|coins|gold|sun)\b",
     re.I,
 )
+FIGHT_AURA_RE = re.compile(
+    r"\b(fight|punch|uppercut|ko|knockdown|knockout|ring|gloves|glove|sword|duel|blade|aura|mog|mogging|slam|hit|smash|brawl|threat|pit|sparring)\b",
+    re.I,
+)
 
 # Sets that stay indoors should keep their indoor look unless explicitly overridden
 INDOOR_SETS = {"school_hall", "school_hall_night", "cafeteria", "bedroom", "dining_room", "doctor_office", "elevator", "interior"}
@@ -56,11 +60,17 @@ def choose_story_profile(full_text, beat_text="", set_name="baseplate"):
             return dict(look="room" if set_name == "bedroom" else "hall_night", wind="dust_motes", puddles=False, cam_style="soft", hook_faces=hf)
         return dict(look="rainy_twilight", wind="rain", puddles=True, cam_style="glide", hook_faces=hf)
 
-    if ROMANCE_RE.search(beat_text or "") or ROMANCE_RE.search(combined):
-        hf = {"shxeesh": "smug", "mia": "shy_uwu", "max": "furious_scowl", "zoe": "shock_blush", "leo": "cocky_side"}
+    if FIGHT_AURA_RE.search(beat_text or "") or FIGHT_AURA_RE.search(combined):
+        hf = {"shxeesh": "mog_aura_smirk", "mia": "confident", "max": "furious_scowl", "zoe": "shocked", "leo": "excited_yell"}
         if is_indoor:
-            return dict(look="room" if set_name == "bedroom" else "hall", wind="dust_motes", puddles=False, cam_style="glide", hook_faces=hf)
-        return dict(look="sakura_dusk", wind="sakura", puddles=True, cam_style="glide", hook_faces=hf)
+            return dict(look="hall", wind="dust_motes", puddles=False, cam_style="hero", hook_faces=hf, pacing_mode="fight_mog")
+        return dict(look="sakura_dusk", wind="sakura", puddles=True, cam_style="hero", hook_faces=hf, pacing_mode="fight_mog")
+
+    if ROMANCE_RE.search(beat_text or "") or ROMANCE_RE.search(combined):
+        hf = {"shxeesh": "mog_side_eye", "mia": "flirty", "max": "furious_scowl", "zoe": "shock_blush", "leo": "cocky_side"}
+        if is_indoor:
+            return dict(look="room" if set_name == "bedroom" else "hall", wind="dust_motes", puddles=False, cam_style="glide", hook_faces=hf, pacing_mode="couple_tension")
+        return dict(look="sakura_dusk", wind="sakura", puddles=True, cam_style="glide", hook_faces=hf, pacing_mode="couple_tension")
 
     if GOLDEN_RICH_RE.search(beat_text or "") or GOLDEN_RICH_RE.search(combined):
         hf = {"shxeesh": "confident", "mia": "flirty", "max": "shocked", "zoe": "amazed", "leo": "excited_yell"}

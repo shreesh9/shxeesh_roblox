@@ -162,6 +162,8 @@ def cmd_check(a):
                 print("beat %2d picture waiver %r: %s   <- show the user" % (i, word, why))
             for x in warn:
                 print("beat %2d picture warning: %s" % (i, x))
+        for sw in picture_check.check_script_style(json.load(open(pp, encoding="utf8"))):
+            print("SCRIPT STYLE:", sw)
     for i, seg in enumerate(st.SEGMENTS):
         name, t0, t1, set_name = seg[:4]
         os.environ["SEG"] = str(i)
