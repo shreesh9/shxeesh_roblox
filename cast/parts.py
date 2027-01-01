@@ -1,5 +1,6 @@
 """Body, clothes, hair and faces of the sculpted cast, built from cast/kit.py."""
 import math
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -50,6 +51,16 @@ def star(x: Arr, y: Arr, r: float, rot: float) -> Arr:
     qx, qy = ri * math.sin(k / 2), ri * math.cos(k / 2)
     ex, ey = qx, qy - r
     return ((py - r) * ex - px * ey) / math.hypot(ex, ey)
+
+
+def decal(U: Arr, Z: Arr, name: str, u: tuple[float, float], z: tuple[float, float]) -> Arr:
+    """0..1 mask traced from the cast sheet, stretched over the given (u, z) window."""
+    from PIL import Image
+    a = np.asarray(Image.open(os.path.join(os.path.dirname(__file__), "decals", name + ".png")).convert("L"), float) / 255
+    x, y = (U - u[0]) / (u[1] - u[0]), (z[1] - Z) / (z[1] - z[0])
+    h, w = a.shape
+    inside = (x >= 0) & (x < 1) & (y >= 0) & (y < 1)
+    return np.where(inside, a[np.clip((y * h).astype(int), 0, h - 1), np.clip((x * w).astype(int), 0, w - 1)], 0.0)
 
 
 def ribs(U: Arr, n: float) -> Arr:
@@ -186,24 +197,23 @@ def jacket(rig: Rig, z0: float, paint: kit.Paint, lining: str, gap0: float, gap1
     for s in (1, -1):
         pts = [tuple(lf.at(np.array([.5 - s * (gap(z) + .004)]), z)[0][0] + np.array([0, .012, 0])) for z in np.linspace(z0 + .05, 3.75, 9)]
         rig.add("Torso", kit.tube("zip", pts, .009, zipm, 60))
-    hood(rig, lining, .16)
+    hood(rig, lining, gap1 * 2.6)
 
 
 def hood(rig: Rig, color: str, spread: float) -> None:
-    """Thick rolled hood opening round the neck, falling back behind the head."""
+    """Thick folded hood: stands behind the neck, lies over the shoulders and tapers down into a V. spread: half gap at the bottom."""
     m = kit.fabric("hood", color)
-    n = 90
-    for lift, rad, th, y0 in ((0.06, .39, .15, .01), (.12, .30, .08, .0)):
-        a = np.linspace(-2.62, 2.62, n)                       # 0 = behind the neck
-        c = np.cos(a)
-        path = np.stack([np.sign(a) * (rad * 1.18 * np.abs(np.sin(a)) + spread * smooth(1.5, 2.62, np.abs(a))), -rad * 1.02 * c + y0 - .03, 4.05 + lift + .06 * c - .42 * smooth(1.5, 2.62, np.abs(a))], -1)
-        path[:, 1] += .13 * smooth(1.3, 2.3, np.abs(a))
-        out = np.stack([np.sin(a), -c, np.full(n, .75)], -1)
-        taper = 1 - .86 * smooth(1.35, 2.5, np.abs(a))
-        wob = 1 + .10 * np.sin(a * 5 + lift * 30)
-        v, f, uv = kit.sweep(path, th * 1.25 * taper * wob, th * .85 * taper, out, 28, 1.0)
+    n = 120
+    for half, th, pts in ((.150, .050, [(0, -.40, 4.13), (.34, -.34, 4.13), (.50, -.05, 4.11), (.44, .24, 4.03), (.31, .385, 3.84), (spread + .09, .405, 3.60), (spread + .03, .40, 3.40)]),
+                          (.085, .045, [(0, -.30, 4.24), (.27, -.25, 4.23), (.385, -.02, 4.18), (.32, .22, 4.07), (.21, .36, 3.90), (spread + .03, .41, 3.66), (spread, .41, 3.48)])):
+        path = kit.catmull([(-x, y, z) for x, y, z in pts[:0:-1]] + pts, n)
+        t = np.abs(np.linspace(-1, 1, n))
+        out = np.stack([path[:, 0] * .9, path[:, 1], np.full(n, .55)], -1)
+        taper = 1 - .72 * smooth(.45, 1.0, t)
+        wob = 1 + .10 * np.sin(t * 17 + half * 30) + .05 * np.sin(t * 41)
+        v, f, uv = kit.sweep(path, half * taper * wob, th * (1 - .55 * smooth(.5, 1, t)), out, 32, .8)
         rig.add("Torso", kit.mesh("hood_roll", v, f, uv, m))
-    bag = Loft([(3.25, .16, .05, .05, 0, -.42), (3.5, .34, .11, .1, 0, -.44), (3.85, .42, .15, .14, 0, -.42), (4.1, .40, .12, .11, 0, -.37)],
+    bag = Loft([(3.25, .16, .05, .05, 0, -.42), (3.5, .34, .11, .1, 0, -.44), (3.85, .42, .15, .14, 0, -.42), (4.12, .40, .12, .11, 0, -.37)],
                lambda u, z: .03 * (folds(u, z, 3, 1.5, 5) - .5))
     rig.add("Torso", bag.build("hood_bag", m, 50, 120, .08))
 
@@ -219,7 +229,7 @@ def choker(rig: Rig) -> None:
 def necklace(rig: Rig, y: float, drops: list[tuple[float, float]], pendant: bool) -> None:
     st = kit.plain("steel", "#d2d5dd", .2, 1)
     for hw, low in drops:
-        rig.add("Torso", kit.chain("neck_chain", [(.17, .10, 4.02), (hw, y - .09, 3.90), (hw * .8, y, (3.86 + 2 * low) / 3), (0, y + .015, low), (-hw * .8, y, (3.86 + 2 * low) / 3), (-hw, y - .09, 3.90), (-.17, .10, 4.02)], .042, st))
+        rig.add("Torso", kit.chain("neck_chain", [(.17, .10, 4.04), (hw * .95, y - .02, 3.93), (hw * .62, y, (3.90 + 1.6 * low) / 2.6), (0, y + .01, low), (-hw * .62, y, (3.90 + 1.6 * low) / 2.6), (-hw * .95, y - .02, 3.93), (-.17, .10, 4.04)], .042, st))
     if pendant:
         low = drops[-1][1]
         p = kit.mesh("pend", np.array([(0, .012, .05), (.028, 0, 0), (0, .02, 0), (-.028, 0, 0), (0, .01, -.12), (0, -.01, 0)]),
@@ -253,10 +263,10 @@ def belt(rig: Rig, color: str, worn_edge: str) -> None:
 def hip_chains(rig: Rig, right: bool, left: bool) -> None:
     st = kit.plain("steel", "#c6c9d1", .22, 1)
     if right:
-        rig.add("Torso", kit.chain("chain", [(.27, .36, 2.25), (.36, .43, 1.98), (.55, .47, 1.72), (.72, .36, 1.62), (.76, .12, 1.72)], .088, st),
-                kit.chain("chain", [(.27, .36, 2.22), (.40, .42, 2.02), (.58, .44, 1.87), (.74, .25, 1.86)], .072, st))
+        rig.add("Torso", kit.chain("chain", [(.27, .36, 2.25), (.36, .43, 1.98), (.54, .44, 1.70), (.70, .28, 1.64), (.70, .05, 1.74), (.52, -.08, 1.90)], .088, st),
+                kit.chain("chain", [(.27, .36, 2.22), (.40, .42, 2.02), (.56, .40, 1.88), (.67, .20, 1.86), (.54, -.02, 1.98)], .072, st))
     if left:
-        rig.add("Torso", kit.chain("chain", [(-.27, .36, 2.25), (-.34, .42, 2.0), (-.46, .46, 1.80), (-.60, .44, 1.70), (-.72, .30, 1.72)], .08, st))
+        rig.add("Torso", kit.chain("chain", [(-.27, .36, 2.25), (-.34, .42, 2.0), (-.46, .45, 1.80), (-.60, .40, 1.68), (-.70, .18, 1.72), (-.53, -.04, 1.90)], .08, st))
 
 
 @dataclass
@@ -269,19 +279,76 @@ class Pants:
     seed: int
 
 
-def pocket(surface: Loft, side: int, u: float, z: float, w: float, h: float, mat: bpy.types.Material, edge: str) -> list[bpy.types.Object]:
-    uu = u if side > 0 else 1 - u
-    p, n = surface.at(np.array([uu]), z)
-    p, n = p[0], n[0]
-    w, h = w * 1.12, h * 1.1
-    bag = kit.place(kit.rbox("pocket", (w, .13, h), .045, mat), p + n * .025, n, 0)
-    f = p + n * .075 + np.array([0, 0, h * .36])
-    flap = kit.place(kit.rbox("flap", (w * 1.10, .05, h * .40), .022, mat), f, n, 0)
-    btn = kit.place(kit.rbox("btn", (.035, .02, .035), .009, kit.plain("steel", "#9b9ea8", .3, 1)), f + n * .03 - np.array([0, 0, h * .12]), n, 0)
-    pipe = kit.fabric("piping", edge)
-    rim = kit.place(kit.frame_ring("rim", w * 1.06, h * .36, .02, .0075, pipe), f + n * .022, n, 0)
-    rim2 = kit.place(kit.frame_ring("rim", w * .93, h * .93, .03, .006, pipe), p + n * .086, n, 0)
-    return [bag, flap, btn, rim, rim2]
+def patch(surface: Loft, side: int, u: float, z: float, w: float, h: float, lift: float, puff: float, tilt: float, paint: kit.Paint, drape: float, seed_phase: float) -> bpy.types.Object:
+    """Cloth panel sewn onto a loft and following its shape. lift: height of the edge, puff: extra height in the middle."""
+    n, m = 30, 26
+    a, b = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m))
+    a2, b2 = a * np.sqrt(1 - .10 * b * b), b * np.sqrt(1 - .10 * a * a)          # softened corners
+    per = 2 * math.pi * .40
+    dx, dz = a2 * w / 2, b2 * h / 2
+    X, Zz = dx * math.cos(tilt) - dz * math.sin(tilt), dx * math.sin(tilt) + dz * math.cos(tilt)
+    edge = smooth(1.0, .90, np.maximum(np.abs(a), np.abs(b)))
+    H = -.03 + edge * (lift + .03) + puff * (1 - a ** 4) * (1 - b ** 4) * (.55 + .75 * kit.ridge(np.sin(4.2 * a + 2.1 * b + seed_phase) * .7))
+    V = np.empty((m, n, 3))
+    for i in range(m):
+        for j in range(n):
+            zz = z + Zz[i, j] - drape * (1 - a[i, j] ** 2) * (.5 - .5 * b[i, j])
+            uu = u + X[i, j] / per
+            # smooth carrier: average of nearby surface points, so the panel bridges small folds
+            p, nn = surface.at(np.array([uu if side > 0 else 1 - uu] * 3), max(.06, zz))
+            V[i, j] = p[0] + nn[0] * H[i, j]
+    K = np.pad(V, ((2, 2), (2, 2), (0, 0)), "edge")
+    V = sum(K[i:i + m, j:j + n] for i in range(5) for j in range(5)) / 25 * .6 + V * .4
+    uv = np.stack([(a + 1) / 2, (b + 1) / 2], -1).reshape(-1, 2)
+    f = kit.grid_faces(m, n, False)
+    return kit.mesh("patch", V.reshape(-1, 3), f if side < 0 else [q[::-1] for q in f], uv, kit.cloth_mat("patch", paint, 0, 1, 256))
+
+
+def panel(color: str, edge: str, wear: float, seed: int) -> kit.Paint:
+    """Hand-painted panel: rubbed light rim, a stitched line inside it, soft dirt and scratches."""
+    def f(U: Arr, Z: Arr) -> tuple[Arr, Arr]:
+        d = np.minimum(np.minimum(U, 1 - U), np.minimum(Z, 1 - Z))
+        c = np.broadcast_to(hexc(color), (*U.shape, 3)) * (.80 + .55 * Z + .25 * noise(U, Z, 0 * U, 9, seed))[..., None]
+        rub = smooth(-.35, .5, noise(U, Z, 0 * U, 14, seed + 1))
+        rim = smooth(.10, .055, d) * (.35 + .65 * rub)
+        stitch = line(d - .125, .008) * (np.sin((U + Z) * 120) > -.3)
+        scr = smooth(.35, .8, noise(U * 2.5, Z * .7, 0 * U, 26, seed + 2)) * smooth(.1, .7, noise(U, Z, 0 * U, 7, seed + 3))
+        return mix(c, edge, np.clip(wear * (rim + .45 * stitch + .8 * scr), 0, .95)), .5 + .3 * rim - .4 * stitch
+    return f
+
+
+def pocket(surface: Loft, side: int, u: float, z: float, w: float, h: float, color: str, edge: str, seed: int) -> list[bpy.types.Object]:
+    """Cargo pocket: long backing panel, puffed bag, flap with a pointed droop and a snap."""
+    outer = u < .32
+    big, tilt, wear = (1.50, .10, 1.0) if outer else (1.12, 0, .85)
+    w, h = w * big, h * big
+    obs = [patch(surface, side, u + .01, z - h * .22, w * .98, h * 1.65, .022, .01, tilt, panel(color, edge, .45 * wear, seed), 0, 1.0),
+           patch(surface, side, u, z, w, h, .07, .035 if outer else .02, tilt, panel(color, edge, .75 * wear, seed + 1), 0, 2.0),
+           patch(surface, side, u, z + h * .33, w * 1.08, h * .42, .105, .035 if outer else .02, tilt, panel(color, edge, wear, seed + 2), .05, 3.0)]
+    p, n = surface.at(np.array([u if side > 0 else 1 - u]), z + h * .18)
+    btn = kit.place(kit.rbox("btn", (.04, .02, .04), .009, kit.plain("steel", "#9b9ea8", .3, 1)), p[0] + n[0] * .135, n[0], 0)
+    return [*obs, btn]
+
+
+def torn(red: str, dark: str, seed: int) -> kit.Paint:
+    """Red cloth slashed with black, shadowed towards its edges."""
+    def f(U: Arr, Z: Arr) -> tuple[Arr, Arr]:
+        d = np.minimum(np.minimum(U, 1 - U), np.minimum(Z, 1 - Z))
+        c = np.broadcast_to(hexc(red), (*U.shape, 3)) * (.55 + .55 * smooth(0, .25, d) + .25 * noise(U, Z, 0 * U, 8, seed))[..., None]
+        gash = smooth(.15, .35, noise(U * 1.2 + Z * .6, Z * 1.5, 0 * U, 11, seed + 1))
+        rub = smooth(.07, .03, d) * smooth(0, .5, noise(U, Z, 0 * U, 15, seed + 2))
+        return mix(mix(c, dark, gash), "#a86a72", .5 * rub), .5 - .3 * gash
+    return f
+
+
+def ruffles(rig: Rig, legs: dict[int, Loft], red: str, dark: str, seed: int) -> None:
+    """Loose torn layers bunched down the outside of each leg."""
+    rng = np.random.default_rng(seed)
+    for s, lf in legs.items():
+        for i in range(13):
+            ob = patch(lf, s, .16 + .07 * (i % 2) + rng.uniform(-.03, .03), 1.74 - i * .125, rng.uniform(.38, .66), rng.uniform(.24, .36), .05 + .03 * (i % 3), .09 * rng.uniform(.6, 1.4), rng.uniform(-.38, .38),
+                       torn(red, dark, seed + 7 * i + s), .07, rng.uniform(0, 6))
+            rig.add("Right Leg" if s > 0 else "Left Leg", ob)
 
 
 def pants(rig: Rig, spec: Pants) -> dict[int, Loft]:
@@ -303,10 +370,9 @@ def pants(rig: Rig, spec: Pants) -> dict[int, Loft]:
         pf = spec.paint(s)
         mat = kit.cloth_mat(f"pants{s}", creased(lambda U, Z, s=s, pf=pf: pf(U if s > 0 else 1 - U, Z), lambda U, Z, s=s: folds(U if s > 0 else 1 - U, Z, 2.9, 1.2, spec.seed + (s > 0) * 3)), .05, 2.10, 2048)
         rig.add(part, lf.build("leg", mat, 260, 320, .05))
-        pm = kit.worn(f"pocket{s}", spec.pocket, spec.edge, .9)
-        for ps, u, z, w, h in spec.pockets:
+        for k, (ps, u, z, w, h) in enumerate(spec.pockets):
             if ps == s:
-                rig.add(part, *pocket(lf, s, u, z, w, h, pm, spec.edge))
+                rig.add(part, *pocket(lf, s, u, z, w, h, spec.pocket, spec.edge, spec.seed + 10 * k))
         shoe(rig, part, s)
         out[s] = lf
     pants_top(rig, INK_TROUSER)
@@ -366,7 +432,7 @@ def clump_mesh(name: str, cs: list[Clump], mat: bpy.types.Material, centre: Arr)
         n = 26
         p = kit.catmull(c.pts, n)
         t = np.linspace(0, 1, n)
-        prof = (.45 + .55 * smooth(0, .3, t)) * np.clip(1 - t ** 2.8, 0, 1) ** .95
+        prof = (.45 + .55 * smooth(0, .3, t)) * np.clip(1 - t ** 2.1, 0, 1)
         out = p - centre
         out[:, 2] = np.where(p[:, 2] < HEAD_Z - .2, 0.05, out[:, 2])
         v, f, uv = kit.sweep(p, c.width * prof + .002, c.thick * (.35 + .65 * prof) * prof ** .3 + .001, out, 16, .9)
@@ -398,11 +464,14 @@ def short_hair(rig: Rig, mat: bpy.types.Material, seed: int, flick: float, curl:
             tw = rng.normal(0, .12) + curl * rng.choice((-1, 1)) * .3
             e = psi1 * rng.uniform(.78, 1.10)
             f = flick * fl * rng.uniform(.5, 1.4)
-            q = on_scalp(ph + tw * .8, e * .88, rad + .04 + .05 * f)
+            q = on_scalp(ph + tw * .8, e * .88, rad + .04 + .05 * f + .05 * curl)
             away = np.array([math.sin(ph + tw * 2.2), math.cos(ph + tw * 2.2), 0.0])
-            cs.append(Clump([on_scalp(ph * .96 + part_phi * .04, .08, r0), on_scalp(ph, e * .30, r0 + .05), on_scalp(ph + tw * .3, e * .60, rad + .05), q,
-                             q + away * .07 * f + np.array([0, 0, -.15]), q + away * .20 * f + np.array([0, 0, -.29 + .07 * f])],
-                            w * rng.uniform(.75, 1.15), .042 * rng.uniform(.8, 1.25)))
+            along = np.array([away[1], -away[0], 0.0]) * rng.choice((-1, 1)) * curl
+            hook = curl * rng.uniform(.5, 1.2)                     # curly tips swing out, then turn back up
+            cs.append(Clump([on_scalp(ph * .96 + part_phi * .04, .08, r0), on_scalp(ph, e * .30, r0 + .05 + .05 * curl), on_scalp(ph + tw * .3, e * .60, rad + .05 + .03 * curl) + along * .05, q - along * .03,
+                             q + away * (.05 * f + .05 * hook) + along * .04 + np.array([0, 0, -.15 + .02 * hook]),
+                             q + away * (.13 * f + .08 * hook) + along * .10 + np.array([0, 0, -.30 + .05 * f + .12 * hook])],
+                            w * rng.uniform(.75, 1.15) * (1 + .18 * curl), .042 * rng.uniform(.8, 1.25) * (1 + .5 * curl)))
     cs += fringe(bangs, rng)
     for i in range(wisps):
         ph, s = math.radians(part_phi + 18 * (i - wisps / 2 + .5)), (-1 if i % 2 else 1)

@@ -5,7 +5,7 @@ from collections.abc import Callable
 import numpy as np
 
 from cast import kit, parts as P
-from cast.kit import Arr, hexc, smooth, unoise
+from cast.kit import Arr, hexc, noise, smooth, unoise
 from cast.parts import Pants, Rig, line, mix, shade
 
 INK = "#0c0b0e"
@@ -30,12 +30,12 @@ def drip(U: Arr, mid: float, seed: int) -> Arr:
 def scratches(U: Arr, Z: Arr, seed: int, lo: float) -> Arr:
     """Worn distress: thin broken streaks gathered in a few patches."""
     patch = smooth(lo - .25, lo + .15, unoise(U, Z * 1.3, 6, seed))
-    streak = smooth(.45, .80, unoise(U * 1.0, Z * .30, 46, seed + 1)) * smooth(-.4, .3, unoise(U, Z, 20, seed + 2))
+    streak = smooth(.25, .75, noise(U * 70 + Z * 6, Z * 7, 0 * U, 2.2, seed + 1)) * smooth(-.4, .3, unoise(U, Z, 20, seed + 2))
     return np.clip(patch * streak, 0, 1)
 
 
 def shxeesh(rig: Rig, tmp: str) -> None:
-    red, blk = "#860e20", INK
+    red, blk = "#6e0b1a", INK
     skin = kit.skin_mat("skin", SKIN)
     P.skin_body(rig, skin, False)
     P.head(rig, SKIN, P.face_png(os.path.join(tmp, "shxeesh_face.png"), "#d01525", "#140f14", "#0c080b", .95, 1.15, False), False)
@@ -64,7 +64,7 @@ def shxeesh(rig: Rig, tmp: str) -> None:
         return mix(c, "#3d0711", .75 * smooth(.35, .6, unoise(U, Z, 4.5, 31))), np.full(U.shape, .5)
     for s in (1, -1):
         P.cap_sleeve(rig, s, 3.10, .245, .30, cap, 8)
-        P.sleeve(rig, "sleeve", s, 2.14, 3.22, .235, .285, .055, .11, 3.0, low, 11)
+        P.sleeve(rig, "sleeve", s, 2.14, 3.22, .235, .285, .055, .16, 3.0, low, 11)
         P.cuff(rig, s, 2.03, 2.19, .20, .24, "#2a070d", 44)
     P.choker(rig)
     P.necklace(rig, .335, [(.20, 3.62), (.24, 3.46)], False)
@@ -81,7 +81,8 @@ def shxeesh(rig: Rig, tmp: str) -> None:
             seam = line(U - .25, .002)
             return c, .5 - .4 * seam
         return f
-    legs = P.pants(rig, Pants(leg, "#0e0d10", "#8a4a54", [(1, .44, 1.32, .36, .33), (1, .20, 1.28, .34, .36), (1, .20, .78, .34, .32), (-1, .50, 1.32, .30, .33), (-1, .28, 1.26, .32, .36), (-1, .24, .74, .32, .32)], .10, 17))
+    legs = P.pants(rig, Pants(leg, "#0e0d10", "#9a7c84", [(1, .44, 1.32, .36, .33), (1, .20, 1.28, .34, .36), (1, .20, .78, .34, .32), (-1, .50, 1.32, .30, .33), (-1, .28, 1.26, .32, .36), (-1, .24, .74, .32, .32)], .10, 17))
+    P.ruffles(rig, legs, red, "#100c0f", 5)
     straps(rig, legs, red)
 
 
@@ -109,7 +110,9 @@ def dark_cargo(ink: str, grey: float, seed: int) -> Callable[[int], kit.Paint]:
     def leg(side: int) -> kit.Paint:
         def f(U: Arr, Z: Arr) -> Painted:
             c = base(ink, U, Z, seed)
-            c = mix(c, "#6e6b76", grey * scratches(U, Z, seed + 10 * side, .62))
+            c = mix(c, "#6e6b76", .7 * grey * scratches(U, Z, seed + 10 * side, .62))
+            arc = line(Z - .50 + 2.2 * (U - .5) ** 2 * 4 - .02 * unoise(U, Z, 9, seed), .035) * smooth(.17, .10, np.abs(U - .5)) * smooth(-.6, .6, unoise(U, Z, 7, seed + 4)) * (.35 + .65 * smooth(-.2, .5, noise(U * 60, Z * 9, 0 * U, 2.0, seed + 5)))
+            c = mix(c, "#85828e", .38 * arc)
             seam = line(U - .25, .002) + line(U - .47, .0012) * smooth(.5, .6, Z)
             return mix(c, "#56535e", .35 * seam), .5 - .4 * line(U - .25, .002)
         return f
@@ -150,24 +153,8 @@ def mia(rig: Rig, tmp: str) -> None:
             m = smooth(.006, -.006, d + .018 * unoise(U, Z, 16, 3)) * (1 - .55 * scratches(U, Z, 5, .3))
             return mix(c, "#5d5b66", .9 * m), h
         return f
-    P.pants(rig, Pants(leg, "#0e0d10", "#4a4752", [(1, .23, 1.12, .38, .34), (-1, .23, 1.12, .34, .34)], .10, 9))
+    P.pants(rig, Pants(leg, "#0e0d10", "#85828e", [(1, .23, 1.12, .38, .34), (-1, .23, 1.12, .34, .34)], .10, 9))
     P.slim(rig)
-
-
-def emblem(U: Arr, Z: Arr, cz: float) -> Arr:
-    """Spiky brushed sigil on the chest."""
-    x, y = (U - .5) * 3.2, Z - cz
-    w = .035 * unoise(U, Z, 14, 4)
-    x = np.abs(x)
-    strokes = [(0, .10, 0, .47, .035), (0, .33, .10, .36, .022), (.03, .08, .20, .36, .042), (.14, .25, .25, .27, .022), (.05, .04, .30, .13, .038), (.20, .10, .27, .02, .020),
-               (.05, -.02, .29, -.12, .036), (.03, -.06, .15, -.27, .040), (.13, -.23, .25, -.43, .030), (.15, -.27, .05, -.40, .026), (0, -.08, 0, -.30, .028)]
-    d = np.full(U.shape, 9.0)
-    for x0, y0, x1, y1, r in strokes:
-        t = np.clip(((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1)
-        d = np.minimum(d, np.hypot(x - x0 - t * (x1 - x0), y - y0 - t * (y1 - y0)) - r * (1.25 - .9 * t))
-    d = np.minimum(d, np.hypot(x, y - .02) - .085)
-    m = smooth(.010, -.010, d + w) * (1 - .9 * smooth(.012, .0, np.abs(np.hypot(x, y - .02) - .088)))
-    return np.clip(m, 0, 1) * (.86 + .14 * unoise(U, Z, 30, 6)) * smooth(.95, .75, unoise(U, Z, 26, 11))
 
 
 def max_(rig: Rig, tmp: str) -> None:
@@ -178,18 +165,18 @@ def max_(rig: Rig, tmp: str) -> None:
                  [(-60, -64, -.15, .10), (60, 64, -.13, .10), (-44, -42, .01, .11), (42, 44, .0, .11), (-26, -20, .06, .11), (26, 20, .05, .11), (-8, -14, -.01, .11), (10, 4, -.035, .11)], 14, 3)
 
     def tee(U: Arr, Z: Arr) -> Painted:
-        return mix(base("#09080a", U, Z, 1), "#a4a2ae", .95 * emblem(U, Z, 3.14)), np.full(U.shape, .5)
+        return mix(base("#09080a", U, Z, 1), "#a4a2ae", .95 * P.decal(U, Z, "max_emblem", (.395, .605), (2.72, 3.66))), np.full(U.shape, .5)
     P.torso_shell(rig, "tee", 2.25, 4.0, 0, tee, .03, 3, 0)
     P.jacket(rig, 2.34, one(INK, 2), "#0f0d11", .085, .095, 7)
     for s in (1, -1):
         P.cap_sleeve(rig, s, 3.24, .245, .30, one(INK, 4), 8)
-        P.sleeve(rig, "sleeve", s, 2.14, 3.08, .24, .29, .05, .11, 3.0, one(INK, 6), 15)
+        P.sleeve(rig, "sleeve", s, 2.14, 3.08, .24, .29, .05, .16, 3.0, one(INK, 6), 15)
         P.cuff(rig, s, 2.92, 3.10, .262, .312, "#111014", 0)
         P.cuff(rig, s, 2.03, 2.19, .20, .24, INK, 44)
     P.headphones_neck(rig)
     P.belt(rig, "#24222a", "#77747f")
     P.hip_chains(rig, True, True)
-    P.pants(rig, Pants(dark_cargo("#0c0b0e", .6, 33), "#0f0e12", "#5d5a66", POCKETS[:2] + POCKETS[3:5], .10, 21))
+    P.pants(rig, Pants(dark_cargo("#0c0b0e", .6, 33), "#0f0e12", "#8f8c9a", POCKETS[:2] + POCKETS[3:5], .10, 21))
 
 
 def zoe(rig: Rig, tmp: str) -> None:
@@ -283,7 +270,7 @@ def lily(rig: Rig, tmp: str) -> None:
                 c = mix(c, "#a9adc4", .95 * smooth(.006, -.006, P.star((U - .47) * 2.3, Z - 1.50, .15, .1)))
             return mix(c, "#8f97b5", .5 * scratches(U, Z, 44, .68)), .5 - .4 * e
         return f
-    P.pants(rig, Pants(leg, "#0f1120", "#4f5a80", [(1, .23, 1.16, .38, .36), (-1, .42, 1.16, .28, .30), (-1, .22, 1.16, .34, .36)], .11, 13))
+    P.pants(rig, Pants(leg, "#0f1120", "#7d87aa", [(1, .23, 1.16, .38, .36), (-1, .42, 1.16, .28, .30), (-1, .22, 1.16, .34, .36)], .11, 13))
     P.slim(rig)
 
 
@@ -291,14 +278,13 @@ def leo(rig: Rig, tmp: str) -> None:
     navy = "#131d40"
     P.skin_body(rig, kit.skin_mat("skin", SKIN), True)
     P.head(rig, SKIN, P.face_png(os.path.join(tmp, "leo_face.png"), "#b81f28", "#8d6c4c", "#120b0d", 1.0, 1.05, True), False)
-    P.short_hair(rig, kit.hair_mat("hair", "#b39c80", "#e9dcc6"), 21, .8, .5, .90,
+    P.short_hair(rig, kit.hair_mat("hair", "#b39c80", "#e9dcc6"), 21, .9, 1.0, .88,
                  [(-62, -62, -.20, .10), (62, 62, -.20, .10), (-46, -46, -.03, .11), (46, 44, -.03, .11), (-28, -32, .05, .12), (28, 24, .04, .12), (-10, -12, .03, .12), (10, 4, -.02, .12)], 0, 3)
     P.torso_shell(rig, "tee", 2.84, 4.0, .022, one("#09080a", 1), .03, 3, 0)
 
     def jk(U: Arr, Z: Arr) -> Painted:
         c = base(navy, U, Z, 2)
-        x = np.abs(U - .5)
-        m = smooth(.05, .12, unoise(U, Z, 11, 12) + .9 - 9 * np.abs(x - .125) * 2 - 3.4 * np.abs(Z - 3.42 + (x - .12) * 3))
+        m = P.decal(U, Z, "leo_patch", (.335, .44), (2.98, 3.62)) + P.decal(1 - U, Z, "leo_patch", (.335, .44), (3.02, 3.60))
         hem = line(Z - 2.47, .006)
         return mix(mix(c, "#9aa3c6", .9 * m), "#05060e", .6 * hem), .5 - .4 * hem
     P.jacket(rig, 2.34, jk, navy, .085, .09, 11)
@@ -308,20 +294,23 @@ def leo(rig: Rig, tmp: str) -> None:
 
     def low(U: Arr, Z: Arr) -> Painted:
         c = base("#0e1530", U, Z, 6)
-        band = smooth(.05, .04, np.abs(Z - 2.98 + .03 * np.sin(U * 12.6)))
-        d = P.star((U - .32) * 2.0, Z - 2.94, .24, 0)
-        c = mix(c, "#8088a8", band)
-        c = mix(c, "#9aa1bd", smooth(.03, .02, np.abs(Z - 2.72 + .5 * np.abs(U - .32))) * smooth(.17, .12, np.abs(U - .33)))
-        return mix(c, "#0a0f24", smooth(.006, -.006, d + .07) * .0 + smooth(.006, -.006, d + .05) * .9), np.full(U.shape, .5)
+        x = np.abs(U - .36)
+        band = smooth(.065, .055, np.abs(Z - 2.97 + .03 * np.sin(U * 12.6)))
+        wing = smooth(.012, -.004, np.maximum(np.abs(Z - 2.74 + .25 * x) - .085 * (1 - 3.6 * x), x - .26) + .012 * unoise(U, Z, 16, 9))
+        spike = smooth(.01, -.01, np.abs(U - .30) * 2.6 - .5 * np.maximum(0, Z - 2.46)) * (Z < 2.9)
+        star_ = smooth(.006, -.006, P.star((U - .30) * 2.2, Z - 2.90, .22, .2))
+        c = mix(c, "#8b8ea9", np.clip(band + wing + spike, 0, 1) * (.85 + .15 * unoise(U, Z, 20, 2)))
+        c = mix(c, "#dfe2f2", .9 * smooth(.02, .01, np.abs(Z - 2.66 + .2 * np.abs(U - .47))) * smooth(.07, .05, np.abs(U - .47)))
+        return mix(c, "#0a0f24", star_), np.full(U.shape, .5)
     for s in (1, -1):
         P.cap_sleeve(rig, s, 3.18, .245, .30, cap, 8)
-        P.sleeve(rig, "sleeve", s, 2.14, 3.26, .24, .29, .055, .11, 3.0, low, 11)
+        P.sleeve(rig, "sleeve", s, 2.14, 3.26, .24, .29, .055, .16, 3.0, low, 11)
         P.cuff(rig, s, 2.03, 2.19, .20, .24, "#0c1228", 44)
     P.choker(rig)
     P.necklace(rig, .335, [(.20, 3.56)], False)
     P.belt(rig, "#15131a", "#6b6874")
     P.hip_chains(rig, True, True)
-    P.pants(rig, Pants(dark_cargo("#0d0c10", .8, 35), "#121116", "#7d7a87", POCKETS, .11, 19))
+    P.pants(rig, Pants(dark_cargo("#0d0c10", .8, 35), "#121116", "#a5a2b0", POCKETS, .11, 19))
 
 
 def grandma(rig: Rig, tmp: str) -> None:
@@ -349,21 +338,21 @@ def grandma(rig: Rig, tmp: str) -> None:
     P.off_sleeve(rig, one(vio, 3), vio, "#2b114c", 33)
     P.belt(rig, "#121015", "#5b5762")
     P.hip_chains(rig, True, True)
-    P.pants(rig, Pants(dark_cargo("#0d0c10", .5, 37), "#121116", "#5d5a66", POCKETS, .11, 25))
+    P.pants(rig, Pants(dark_cargo("#0d0c10", .5, 37), "#121116", "#8f8c9a", POCKETS, .11, 25))
     P.slim(rig)
 
 
 def dad(rig: Rig, tmp: str) -> None:
     P.skin_body(rig, kit.skin_mat("skin", SKIN), False)
     P.head(rig, SKIN, P.face_png(os.path.join(tmp, "dad_face.png"), "#c01c26", "#16101a", "#0c080b", 1.0, 1.1, True), False)
-    P.short_hair(rig, kit.hair_mat("hair", "#0c0a0e", "#26212b"), 44, 1.0, .5, .90,
+    P.short_hair(rig, kit.hair_mat("hair", "#0c0a0e", "#26212b"), 44, 1.0, 1.0, .86,
                  [(-62, -66, -.20, .12), (62, 66, -.20, .12), (-46, -54, .0, .13), (46, 52, .0, .13), (-20, -38, .10, .14), (22, 34, .08, .14), (4, 12, .02, .11)], 0, 3)
     P.torso_shell(rig, "tee", 2.25, 4.0, 0, one("#09080a", 1), .03, 3, 0)
 
     def jk(U: Arr, Z: Arr) -> Painted:
         c = base(INK, U, Z, 2)
         x = np.abs(U - .5)
-        red = smooth(.0, .08, .55 * unoise(U, Z, 16, 12) + .35 - 22 * np.abs(x - .135) * .5 - 2.6 * np.abs(Z - 3.46))
+        red = smooth(.012, -.004, P.star((x - .125) * 3.0 + .10 * (Z - 3.42), (Z - 3.42) * .62, .058, .3) + .035 * unoise(U, Z, 30, 12))
         gr = smooth(.0, .05, .3 * unoise(U, Z, 8, 14) + .15 - 9 * np.abs(x - .115 - (3.0 - Z) * .05)) * smooth(3.05, 2.8, Z)
         return mix(mix(c, "#4b4954", .85 * gr), "#a31522", .9 * red), np.full(U.shape, .5)
     P.jacket(rig, 2.34, jk, "#0f0d11", .060, .085, 9)
@@ -376,13 +365,13 @@ def dad(rig: Rig, tmp: str) -> None:
         return mix(mix(c, "#57545f", .95 * m), "#5e0f18", .9 * r), np.full(U.shape, .5)
     for s in (1, -1):
         P.cap_sleeve(rig, s, 3.14, .245, .30, one(INK, 4), 8)
-        P.sleeve(rig, "sleeve", s, 2.14, 3.22, .24, .29, .055, .11, 3.0, low, 17)
+        P.sleeve(rig, "sleeve", s, 2.14, 3.22, .24, .29, .055, .16, 3.0, low, 17)
         P.cuff(rig, s, 2.03, 2.19, .20, .24, INK, 44)
     P.choker(rig)
     P.necklace(rig, .335, [(.20, 3.64), (.24, 3.48)], False)
     P.belt(rig, "#15131a", "#6b6874")
     P.hip_chains(rig, True, True)
-    P.pants(rig, Pants(dark_cargo("#0d0c10", .8, 39), "#121116", "#7d7a87", POCKETS, .11, 29))
+    P.pants(rig, Pants(dark_cargo("#0d0c10", .8, 39), "#121116", "#a5a2b0", POCKETS, .11, 29))
 
 
 def mom(rig: Rig, tmp: str) -> None:
@@ -397,7 +386,7 @@ def mom(rig: Rig, tmp: str) -> None:
     P.off_sleeve(rig, one(green, 3), green, "#1b2513", 37)
     P.belt(rig, "#121015", "#5b5762")
     P.hip_chains(rig, True, True)
-    P.pants(rig, Pants(dark_cargo("#0d0c10", .5, 43), "#171a15", "#5d6157", [(1, .46, 1.52, .30, .28), (1, .46, 1.20, .30, .30), *POCKETS[1:3], (-1, .47, 1.46, .28, .28), (-1, .47, 1.14, .28, .30), *POCKETS[4:]], .11, 35))
+    P.pants(rig, Pants(dark_cargo("#0d0c10", .5, 43), "#171a15", "#8d9188", [(1, .46, 1.52, .30, .28), (1, .46, 1.20, .30, .30), *POCKETS[1:3], (-1, .47, 1.46, .28, .28), (-1, .47, 1.14, .28, .30), *POCKETS[4:]], .11, 35))
     P.slim(rig)
 
 
@@ -411,7 +400,7 @@ def noob(rig: Rig, tmp: str) -> None:
         s = sum(line(U - x, .0015) for x in (.445, .555)) * smooth(3.7, 3.6, Z) * 0
         return mix(c, "#2b2830", .6 * s), .5 - .4 * s
     P.torso_shell(rig, "hoodie", 2.30, 4.0, .05, body, .03, 13, 0)
-    P.hood(rig, "#0f0d11", -.12)
+    P.hood(rig, "#0f0d11", .03)
     w = kit.plain("string", "#b9bac4", .5, 0)
     for s in (1, -1):
         rig.add("Torso", kit.tube("string", [(s * .17, .365, 3.80), (s * .18, .385, 3.55), (s * .18, .385, 3.28)], .013, w, 20))
@@ -424,7 +413,7 @@ def noob(rig: Rig, tmp: str) -> None:
         m = smooth(.008, -.008, np.minimum(d, d2) + .012 * unoise(U, Z, 20, 3)) * ((t > 0) & (t < 1))
         return mix(base(INK, U, Z, 4), "#9c1020", .95 * m), np.full(U.shape, .5)
     for s in (1, -1):
-        P.sleeve(rig, "sleeve", s, 2.36, 4.03, .245, .295, .03, .09, 2.6, arm, 19)
+        P.sleeve(rig, "sleeve", s, 2.36, 4.03, .245, .295, .03, .13, 2.8, arm, 19)
         P.cuff(rig, s, 2.22, 2.42, .225, .27, INK, 44)
     P.belt(rig, "#4a0c16", "#0d080a")
     P.hip_chains(rig, True, True)
@@ -437,8 +426,9 @@ def noob(rig: Rig, tmp: str) -> None:
             c = mix(c, base("#8e0f22", U, Z, 13), .95 * m)
             return mix(c, "#56535e", .5 * scratches(U, Z, 61, .7)), np.full(U.shape, .5)
         return f
-    legs = P.pants(rig, Pants(leg, "#0e0d10", "#5d4a50", POCKETS, .12, 47))
-    straps(rig, legs, "#8e0f22")
+    legs = P.pants(rig, Pants(leg, "#0e0d10", "#94808a", POCKETS, .12, 47))
+    P.ruffles(rig, legs, "#760c1c", "#100c0f", 9)
+    straps(rig, legs, "#760c1c")
 
 
 CAST = {"shxeesh": shxeesh, "mia": mia, "max": max_, "zoe": zoe, "lily": lily, "leo": leo, "grandma": grandma, "dad": dad, "mom": mom, "noob": noob}

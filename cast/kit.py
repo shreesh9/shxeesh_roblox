@@ -405,7 +405,7 @@ def worn(name: str, color: str, edge: str, amount: float) -> bpy.types.Material:
 
 def hair_mat(name: str, dark: str, light: str) -> bpy.types.Material:
     """Stylised clump hair: root-to-tip gradient, fine strand grooves, soft sheen."""
-    m, nt, b = principled(name, 0.5, 0.35, 0.0, 0.0)
+    m, nt, b = principled(name, 0.55, 0.22, 0.0, 0.0)
     uv = nt.nodes.new("ShaderNodeUVMap")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(uv.outputs[0], sep.inputs[0])
