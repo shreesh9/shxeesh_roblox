@@ -145,7 +145,7 @@ def _warm_close_mic_eq(path, deep_seductive=False):
 
 
 _FEMALE_SPEAKERS = {"mia", "zoe", "lily", "mom", "grandma", "female", "girl", "crush", "princess", "seductive"}
-_HERO_SPEAKERS = {"shxeesh", "harish", "hero"}
+_HERO_SPEAKERS = {"shxeesh", "hero"}
 _OTHER_MALE_SPEAKERS = {"max", "leo", "dad", "noob"}
 _ALL_TAG_SPEAKERS = _FEMALE_SPEAKERS | _HERO_SPEAKERS | _OTHER_MALE_SPEAKERS | {"narrator"}
 

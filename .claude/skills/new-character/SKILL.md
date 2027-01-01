@@ -17,7 +17,7 @@ clothes/hair to mix, and show the user if they want to choose).
 **A. Mix and match (always works, offline, no account).** Start from someone close, then swap pieces:
 
 ```
-python new_character.py coach --like dad --shirt-from principal --pants-from jax --hair-from gary --skin brown --height 1.15 --role "the gym coach"
+python new_character.py coach --like dad --shirt-from max --pants-from leo --hair-from noob --skin brown --height 1.15 --role "the gym coach"
 ```
 
 - `--like` = start from this person. `--shirt-from`, `--pants-from`, `--hair-from` copy that piece from someone else.
@@ -27,7 +27,7 @@ python new_character.py coach --like dad --shirt-from principal --pants-from jax
 **B. Their own clothing picture.** A Roblox shirt or pants template image (.png, 585x559) they made or downloaded:
 
 ```
-python new_character.py sam --like ben --shirt path/to/shirt.png --pants path/to/pants.png
+python new_character.py my_hero --like leo --shirt path/to/shirt.png --pants path/to/pants.png
 ```
 
 **C. Any Roblox item, or copy a Roblox account's look.** Needs a free Roblox API key in `keys.env`
@@ -35,8 +35,8 @@ python new_character.py sam --like ben --shirt path/to/shirt.png --pants path/to
 at a time. They paste the key into keys.env themselves; never into the chat. Then:
 
 ```
-python new_character.py sam --like ben --shirt <catalog id> --pants <id> --hair <id>
-python new_character.py sam --copy-user <RobloxUsername>
+python new_character.py my_hero --like leo --shirt <catalog id> --pants <id> --hair <id>
+python new_character.py my_hero --copy-user <RobloxUsername>
 ```
 
 A catalog id is the number in the item's web address: roblox.com/catalog/**6456894334**/...

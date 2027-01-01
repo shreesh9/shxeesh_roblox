@@ -14,12 +14,12 @@ python make_video.py cast
 Take a character and swap their shirt, pants, hair or skin with pieces from other characters:
 
 ```
-python new_character.py coach --like dad --shirt-from principal --hair-from gary --skin brown --height 1.15
+python new_character.py coach --like dad --shirt-from max --hair-from noob --skin brown --height 1.15
 ```
 
 | option | what it does |
 |---|---|
-| `--like ben` | start from Ben |
+| `--like leo` | start from Leo |
 | `--shirt-from mia` | wear Mia's shirt |
 | `--pants-from dad` | wear Dad's pants |
 | `--hair-from zoe` | Zoe's hair (and hats) |
@@ -38,7 +38,7 @@ Then see them: `python tools/cast_picture.py coach` (saves `cast_lineup.png`).
 If you have a Roblox shirt or pants template image (a .png, 585x559 pixels; you can draw your own):
 
 ```
-python new_character.py sam --like ben --shirt my_shirt.png --pants my_pants.png
+python new_character.py my_hero --like leo --shirt my_shirt.png --pants my_pants.png
 ```
 
 ## Way 3: Use any Roblox item (needs a free Roblox API key)
@@ -68,8 +68,8 @@ It must be a key on **your own** account (keys made for a group don't work for t
 **Use it:** the catalog id is the number in an item's web address: roblox.com/catalog/**6456894334**/Cool-Shirt
 
 ```
-python new_character.py sam --like ben --shirt 6456894334 --pants 6460587931 --hair 119537025570923
-python new_character.py sam --copy-user SomeRobloxName      # copies what that account is wearing
+python new_character.py my_hero --like leo --shirt 6456894334 --pants 6460587931 --hair 119537025570923
+python new_character.py my_hero --copy-user SomeRobloxName      # copies what that account is wearing
 ```
 
 **If it says "refused the API key":** check step 4 (legacy-asset, manage) and step 5 (IP addresses), and that the
