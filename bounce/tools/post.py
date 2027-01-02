@@ -257,11 +257,13 @@ def _draw_caps(img, live, t, fps, wm_spec=None, wm_vis=0.0):
         and wm_spec[2].get("handle")
     )
     order = {"title": 0, "big": 1, "voice": 2, "scream": 2, "word": 2, "sub": 3}
-    for t0, t1, text, style in sorted(live, key=lambda c: order.get(c[3], 9)):
+    for t0, t1, text, style, *tint in sorted(live, key=lambda c: order.get(c[3], 9)):
         style = style if style in STYLES else "title"
         st = STYLES[style]
         render_text = text.upper() if (style == "word" and cfg.get("uppercase", True)) else text
         color, accent_scale = _word_accent(text, style, st["color"])
+        if tint and color == st["color"]:            # a speaker's own colour, unless the word is a highlight
+            color = tuple(int(tint[0][i:i + 2], 16) for i in (1, 3, 5))
         scale = 1.0
         tilt = 0.0
         if st.get("pop"):
@@ -641,6 +643,11 @@ def _apply_impact_frames(img, impacts, t, fps):
                 bg_c, mid_c, fg_c, edge_c = (10, 8, 14), (200, 22, 36), (252, 248, 246), (252, 248, 246)
             else:
                 bg_c, mid_c, fg_c, edge_c = (242, 26, 40), (14, 10, 16), (255, 255, 255), (8, 8, 12)
+        elif style == "pink":                       # cutesy videos
+            if phase in (0, 2):
+                bg_c, mid_c, fg_c, edge_c = (255, 246, 250), (255, 176, 208), (150, 24, 84), (150, 24, 84)
+            else:
+                bg_c, mid_c, fg_c, edge_c = (255, 84, 150), (255, 190, 216), (255, 255, 255), (110, 12, 60)
         else:
             if phase == 0:
                 bg_c, mid_c, fg_c, edge_c = (252, 250, 246), (210, 212, 220), (8, 10, 14), (8, 10, 14)
