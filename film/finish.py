@@ -6,13 +6,14 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ProcessPoolExecutor
 
 import cv2
 import numpy as np
 
 from bounce.tools import post
 
-CAPTION_LINE = .61                            # how far down the picture words sit: on the chest, just under the faces
+CAPTION_LINE = .665                           # how far down the picture words sit: on the chest, just under the faces
 
 
 SWING = .15                                     # seconds a thrown cut takes on each side of it
@@ -52,10 +53,10 @@ def faded(a: np.ndarray) -> np.ndarray:
     """An old memory: pale, warm, soft at the edges."""
     h, w = a.shape[:2]
     grey = (a @ np.array([.114, .587, .299], np.float32))[..., None]
-    warm = grey ** .82 * np.array([.70, .88, 1.0], np.float32) + np.array([.07, .06, .05], np.float32)
+    warm = grey ** .82 * np.array([.70, .88, 1.0], np.float32) + np.array([.02, .01, .0], np.float32)
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     edge = np.clip(((x / w - .5) ** 2 * 3.2 + (y / h - .5) ** 2 * 2.2), 0, .55)[..., None]
-    return np.clip((a * .34 + warm * .66) * (1 - edge) + np.array([.80, .92, 1.0], np.float32) * edge, 0, 1)
+    return np.clip((a * .5 + warm * .5) * (1 - edge) + np.array([.80, .92, 1.0], np.float32) * edge, 0, 1)
 
 
 def drenched(a: np.ndarray, x: float) -> np.ndarray:
@@ -114,10 +115,11 @@ def main() -> None:
     silent = out + ".silent.mp4"
     with tempfile.TemporaryDirectory() as tmp:
         ready = [os.path.join(tmp, os.path.basename(p)) for p in paths]
-        for i, (src, dst) in enumerate(zip(paths, ready)):
-            develop(src, dst, i / float(fps), ep.whips(lines), ep.memories(lines), int(width))
+        cuts, past, n = ep.whips(lines), ep.memories(lines), len(paths)
+        with ProcessPoolExecutor(os.cpu_count(), initializer=cv2.setNumThreads, initargs=(1,)) as pool:
+            list(pool.map(develop, paths, ready, [i / float(fps) for i in range(n)], [cuts] * n, [past] * n, [int(width)] * n, chunksize=8))
         post.encode_stream(ready, silent, {"fps": float(fps), "captions": [[t0, t1, text, "word", ep.HOT.get(text.strip(".,?!").upper(), tint)] for t0, t1, text, tint in words], "effects": ep.impacts(lines)}, watermark=True, grade_preset="none")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", out], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-movflags", "+faststart", out], check=True)
     os.remove(silent)
 
 

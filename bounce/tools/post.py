@@ -748,7 +748,7 @@ def _frame_needs_burn(t, caps, flashes, vignettes, speeds, glitches, banners, wm
     has_vig = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 1.5)))) for e in vignettes)
     has_spd = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.8)))) for e in speeds)
     has_glt = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 0.14)))) for e in glitches)
-    has_imp = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + max(0.10, min(0.36, float(e.get("dur", 0.24)))))) for e in impacts)
+    has_imp = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t0", e.get("t", 0.0))) + max(0.10, min(0.36, float(e.get("dur", 0.24)))))) for e in impacts)
     has_ban = any(float(e.get("t0", e.get("t", 0.0))) <= t <= float(e.get("t1", float(e.get("t", 0.0)) + float(e.get("dur", 2.4)))) for e in banners)
     active = bool(live) or fa > 0 or wm_vis > 0.01 or has_vig or has_spd or has_glt or has_imp or has_ban or thumb_hook
     return active, (live, fa, fcol, wm_vis, has_vig, has_spd, has_glt, has_imp, has_ban, thumb_hook)
