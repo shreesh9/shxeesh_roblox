@@ -48,3 +48,6 @@ CHAT_EXPORT*.md
 
 # Built locally with: python -m cast.build
 assets/cast3d/
+
+# Downloaded by: python setup_check.py --fix
+assets/aaa_glb/

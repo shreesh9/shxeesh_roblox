@@ -42,6 +42,7 @@ python setup_check.py --fix
 What this does automatically:
 - Creates your private `settings.json` (from `settings.example.json`) and `keys.env` (from `.env.example`) — both ignored by Git.
 - Verifies Python, FFmpeg, and Blender.
+- Downloads the free 3D street and furniture models from Poly Haven into `assets/aaa_glb/` (one time).
 - Downloads the free offline **Kokoro TTS** voice files (`~340 MB` one-time download into `.cache/kokoro/`).
 
 When every line shows `[OK]`, you will see **`ALL READY!`**.

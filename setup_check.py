@@ -1,7 +1,7 @@
 """Checks that everything this project needs is on your computer, and fixes what it can.
 
     python setup_check.py           look only, change nothing
-    python setup_check.py --fix     also install what is missing (Python packages, FFmpeg, Blender)
+    python setup_check.py --fix     also install what is missing (Python packages, FFmpeg, Blender, 3D models)
     python setup_check.py --kokoro  also set up the free offline voice (Kokoro, ~340 MB download)
 
 Every line says OK, or what is wrong and exactly what to do about it.
@@ -139,6 +139,24 @@ def check_blender(fix):
     ok("Blender %s" % ver)
 
 
+def missing_models():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import fetch_aaa_world as world
+    return [m for m in world.AAA_ASSETS if not os.path.exists(os.path.join(world.OUT_DIR, m, ".complete"))]
+
+
+def check_models(fix):
+    missing = missing_models()
+    if missing and fix:
+        print("  downloading the free 3D street and furniture models (Poly Haven, one time only)...")
+        run([sys.executable, os.path.join(ROOT, "tools", "fetch_aaa_world.py")])
+        missing = missing_models()
+    if missing:
+        return bad("%d 3D street and furniture models (videos can't be drawn without them)" % len(missing),
+                   "Check your internet, then run:  python setup_check.py --fix")
+    ok("3D street and furniture models")
+
+
 def check_voice(kokoro, fix=False):
     import settings
     cfg = settings.load()["voice"]
@@ -203,6 +221,7 @@ def main():
     check_packages(a.fix)
     check_ffmpeg(a.fix)
     check_blender(a.fix)
+    check_models(a.fix)
     if not any("package" in p for p in problems):
         check_voice(a.kokoro, fix=a.fix)
     check_extras()
